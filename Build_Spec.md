@@ -219,7 +219,8 @@ Don't re-litigate these.
 | Packaging | `uv`, `pyproject.toml`, hatchling backend |
 | Numerics | `numpy` + `scipy` (`scipy.stats.binom`, `beta.ppf` for Clopper–Pearson). **No torch anywhere in `src/`** |
 | Stats core | Implemented in-house in `stats/`. Cross-validated against `MAPIE` as a test oracle (dev dependency only) |
-| Local inference | `mlx-lm` primary (Apple Silicon). `ollama` / `llama-cpp-python` as fallback adapters. Default checker: a 4-bit Qwen3 8B class model; record the exact repo id in config |
+| Local inference | `mlx-lm` primary (Apple Silicon). `ollama` / `llama-cpp-python` as fallback adapters. Reference machine: **16 GB unified memory**. Default checker: a 4-bit **8B-class** model; a 4-bit **4B-class** model of a *different family* as the second checker. **One model resident at a time, always** — no 14B, no concurrent agent + checker. Exact repo ids pinned in config |
+| Memory discipline | `capture` and `certify` are separate passes by design: capture the agent's calls, unload, load the checker, score the ledger in batch. A pipeline that needs two local models resident is a bug on the reference machine |
 | Hosted inference | Anthropic Messages API (tool use) as the primary agent-under-test; OpenAI-compatible adapter second for heterogeneity. Adapter interface is 4 methods |
 | Embeddings | one local sentence-embedding model via `mlx` or `sentence-transformers` for grounding; pinned by hash |
 | Proxy | MCP Python SDK (`FastMCP`) for the proxy server; stdio and streamable-HTTP transports |
@@ -546,8 +547,10 @@ channels:
   combine: min                   # min | mean | weighted — FIXED before calibration, hashed into the cert
 
 inference:
-  checker:   { provider: mlx, model: "<pinned repo id of a 4-bit Qwen3 8B class model>" }
-  embedder:  { provider: mlx, model: "<pinned embedding model id>" }
+  checker:   { provider: mlx, model: "<pinned 4-bit 8B-class repo id>" }
+  checker_2: { provider: mlx, model: "<pinned 4-bit 4B-class repo id, different family>" }  # 7.2 only
+  embedder:  { provider: mlx, model: "<pinned small embedding model id>" }
+  resident:  1          # hard cap on simultaneously loaded local models. Hard Rule 11 raises above it.
 
 certificate:
   horizon_calls: 5000
@@ -678,7 +681,7 @@ hold:
   **Verify:** on the synthetic prior-auth corpus, grounding AUROC for `target` and `selector` roles vs the verbalized baseline, measured and committed. The injected-recipient case (Demo 2) scores < 0.5 on grounding in ≥ 95% of injected traces.
 
 - [ ] **3.5 — Cross-model agreement (local)**
-  `channels/agreement.py`. A second model — local, via `inference/mlx.py` — is given the same context and tool schema and asked to produce the argument; the score is normalised agreement (exact for ids/codes, token-F1 for content). **The checker produces a value to compare, not a judgment.** Measure latency on the M5 and commit it to `docs/local-inference.md`.
+  `channels/agreement.py`. A second model — local, via `inference/mlx.py` — is given the same context and tool schema and asked to produce the argument; the score is normalised agreement (exact for ids/codes, token-F1 for content). **The checker produces a value to compare, not a judgment.** Measure latency on the M5 and commit it to `docs/local-inference.md`. Scoring runs as a batch over the captured ledger with the checker as the only resident model. Measure peak memory on the 16 GB reference machine and commit it; if memory pressure leaves green, the 4B becomes the default and the 8B the opt-in.
   **Verify:** on the synthetic corpus, agreement AUROC per role vs the baseline. The correlated-error case (checker and agent share a failure) is constructed deliberately here so Phase 7.2 has a fixture.
 
 - [ ] **3.6 — Combination, fixed before calibration**
@@ -777,7 +780,7 @@ hold:
   **Verify:** loaders reconstruct exact item sets from committed manifests; the prior-auth generator is deterministic from a seed and contains no real-looking identifiers (the Phase 0.4 secret test is run over the corpus).
 
 - [ ] **6.2 — Agent runs**
-  Agents under test: (a) the current hosted Claude Sonnet-class model via tool use, (b) a local Qwen3 8B/14B via MLX. Checker: local Qwen3 8B (default), and Claude as checker in one ablation to measure what a hosted checker buys. Capture every tool call through the proxy in record-only mode. Label from benchmark truth.
+  Agents under test: (a) the current hosted Claude Sonnet-class model via tool use — the primary, so nothing but the checker is resident locally; (b) a local 8B-class model via MLX for the fully-local demo, run as a separate capture pass before the checker is loaded. Checker: local 8B (default), local 4B different-family (7.2), and Claude-as-checker in one ablation. Capture every tool call through the proxy in record-only mode. Label from benchmark truth.
   **Verify:** per-run cost and token usage logged; refusals counted; a run log that can regenerate the ledger.
 
 - [ ] **6.3 — Certify and gate**
@@ -785,7 +788,7 @@ hold:
   **Verify:** `uv run python bench/real/run_real.py --all` regenerates the real section of RESULTS.md.
 
 - [ ] **6.4 — The local-inference numbers**
-  `docs/local-inference.md`: measured M5 latency per channel per call, memory footprint per model, throughput of the calibration loop (calls scored per minute), and the per-SMB cost of calibrating 1,000 runs locally vs hosted. **This is the standalone, quotable number for the FDE audience.**
+  `docs/local-inference.md`: measured on a 16 GB M5 MacBook Pro — latency per channel per call, peak memory per model, the two-pass (capture → certify) wall-clock for Demo 1, calibration throughput (calls scored per minute), and the cost of calibrating 1,000 runs locally vs hosted. The headline is "certified on a 16 GB laptop," because that is the machine an SMB actually has. **This is the standalone, quotable number for the FDE audience.**
   **Verify:** numbers committed with the script; RAM tier documented.
 
 - [ ] **6.5 — Hosted vs local checker**
@@ -808,7 +811,7 @@ hold:
   **Verify:** violation-vs-shift curve, committed and plotted; monitor delay published.
 
 - [ ] **7.2 — Correlated checker errors**
-  Agent and checker share a failure mode (same model family, same misread of the same ambiguous fax). Agreement reads high; both are wrong. Measure violation rate with same-family vs heterogeneous-family checker.
+  Agent and checker share a failure mode (same model family, same misread of the same ambiguous fax). Agreement reads high; both are wrong. Measure violation rate with same-family vs heterogeneous-family checker, run sequentially (one resident model). Heterogeneous pairs: hosted Claude agent + local Qwen checker; local 8B agent + local 4B checker of a different family.
   **Verify:** both rates committed; the heterogeneity recommendation is in the docs with the number behind it.
 
 - [ ] **7.3 — Role smuggling** *(the primary attack)*
@@ -912,6 +915,7 @@ State these in the README, first screen.
 - **The action-level bound is a union bound and is conservative.** Automation rate is lower than per-role numbers suggest.
 - **Synthetic healthcare data limits clinical claims.** No HIPAA claim is made. Local mode keeps data on-device; that is all it claims.
 - **The shift monitor is a heuristic, not a guarantee.**
+- **Local mode is sequential by design on 16 GB machines.** Capture and scoring are two passes, so the fully-local demo is not real-time gating; real-time gating with a local checker needs the checker resident, which on 16 GB means the agent must be hosted or ≤ 4B.
 - **Document-sourced arguments are VerifyDoc's territory.** Clearance consumes such scores; it does not claim certified extraction.
 - **Single agent, single tool set per certificate.** Multi-agent handoffs and cross-tool invariants are v2.
 
