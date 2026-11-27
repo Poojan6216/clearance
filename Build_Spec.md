@@ -1,0 +1,948 @@
+# BUILD SPEC — Clearance
+### Your agent wants to submit the form. Clearance tells you whether that action can run without a human — with a finite-sample error bound per argument role — and refuses to certify what the data cannot support.
+
+---
+
+## HOW TO USE THIS FILE (read first, agent)
+
+You are building this project end to end. Work through the phases in order. Do not skip ahead, do not ask which phase to start with, do not stop to ask for approval between tasks.
+
+**Your working loop:**
+
+1. Read the phase you're on. Read every task in it.
+2. Implement each task in order.
+3. After each task, run its **Verify** step. If it fails, fix it before moving on.
+4. Tick the checkbox in the task list and append one line to the **Progress Log** at the bottom of this file.
+5. When a phase's **Phase Gate** passes, move to the next phase.
+6. When all phases are done, write the **Final Report** section and stop.
+
+**Rules for the whole build:**
+
+- Do not ask for permission to continue. Keep going until every phase is complete.
+- If a decision isn't specified here, pick the simplest option that satisfies the Hard Rules, and log the decision in the Progress Log. Don't stall on it.
+- If you get genuinely blocked (an API doesn't exist, a dependency is broken, a dataset won't download, a model won't fit in memory), write the blocker in the Progress Log, implement the closest working alternative, and continue. Don't halt the whole build over one task.
+- Commit after each completed task. Conventional Commits.
+- Every phase must leave the tool in a working, installable state. Never end a phase with a broken build.
+- **Numbers in this file that come from published research are marked `[cited]` and must be re-verified against the paper before they appear anywhere user-facing. Numbers in the demo blocks of §2 are `[ILLUSTRATIVE]` — they show the shape of the output and nothing else. Never copy them into the README. Any figure that appears in `README.md` or `RESULTS.md` must come from a run you actually executed, and the command that produced it must be in the repo.** One fabricated number destroys the entire value of a tool whose product is a guarantee.
+- **Statistical claims are held to the same standard as benchmark numbers.** If you claim a certificate holds with probability ≥ 1−δ, there must be a resplit simulation in the repo that demonstrates the realized violation rate exceeds α in at most δ of resplits. Do not assert a guarantee you have not empirically checked.
+- **Secrets never touch the repo or the ledger.** API keys live in environment variables. There is a test for this (Hard Rule 10).
+
+**Do not build:** an agent framework, an approval inbox UI, a SaaS control plane, user accounts, telemetry, a "Pro" tier, a fine-tuned model, a new conformal theory, a HIPAA-compliance claim, or an LLM that decides whether an action is safe. If you find yourself writing a login page, a billing table, a training loop, or a prompt that asks a model "is this tool call correct?", stop — you've misread the spec.
+
+---
+
+## 1. What this is
+
+Teams deploy LLM agents that take actions: submit a prior-authorization form, issue a refund, update a CRM record, send an email, run a query. Every one of those teams then faces the same decision and has no tool to make it:
+
+1. **Which of these actions can run without a human looking, at an error budget we can state out loud?**
+2. **What is the actual guarantee behind that answer, given that we only have N labeled runs?**
+3. **For the roles we can't clear yet — how many more labeled runs until we can?**
+
+Current practice answers none of them. Teams either review everything (which deletes the ROI the agent was supposed to deliver) or they set static policies — "ask before writes and deletes", "auto-approve if confidence ≥ 0.9" — which have no connection to the measured error rate of anything. The 0.9 threshold is not a guarantee; it is a number somebody typed. Verbalized model confidence is close to uninformative for this purpose: one 2026 study of document-field extraction found it separates correct from incorrect values with an AUROC of only 0.54–0.74 `[cited: arXiv 2609.20110]`. And the approval primitives that do exist — framework interrupts, policy-as-code MCP firewalls, "ask each time" presets — route decisions to humans; none of them *measure* what the human is catching. One analysis reports that users of an agentic coding tool approve 93% of permission prompts `[cited: beri.net, Oct 2026 — verify]`. An approval gate that gets rubber-stamped 93% of the time is a checkbox, not a control.
+
+The consequence is expensive in both directions. Review everything, and the agent is a slower intern with a supervisor. Rubber-stamp, and the one hijacked tool call that routes a payment to the wrong account sails through with a human's name on the approval.
+
+**The gap this project fills.** The statistical machinery to answer the question exists and is mature: Learn-Then-Test and conformal risk control give finite-sample, distribution-free guarantees on the error rate of a thresholded decision rule, with no assumptions about the model that produced the scores. A 2026 preprint applies exactly this to LLM tool calls and makes the key observation that the guarantee must be stratified *per argument role* — a 1% aggregate error budget can still let roughly 8% of the high-stakes *target* arguments through, because low-stakes arguments absorb the budget `[cited: arXiv 2607.24343 — verify the figure]`. But there is no installable tool. The paper references a code archive that is not public. `MAPIE` ships the primitives as a scikit-learn add-on, not as an agent gate. The one open-source project that does certify per-field acceptance — VerifyDoc — covers document extraction fields, not agent actions, and says so.
+
+Clearance is the installable thing. It sits in front of the agent's tool calls — as an MCP proxy or as middleware in the agent loop — scores every argument with cheap, local, model-free-where-possible channels, and returns one of three verdicts from a pure function: **CLEAR** (run it), **HOLD** (a human looks), or **UNCERTIFIABLE** (the data does not support any certificate for this role at this budget, and here is how many more labeled runs you need).
+
+**The mechanism, in four lines.**
+
+- Split every tool-call argument into a **role**: `target`, `credential`, `command`, `selector`, `control`, `content`.
+- Score each argument with channels that do not ask a model whether it is right: schema validity, source grounding, cross-model agreement, allow-lists.
+- On a labeled calibration set, use Learn-Then-Test **per role** to find the most permissive threshold whose selective error rate is certified ≤ α_r with probability ≥ 1−δ.
+- At runtime, an action is CLEAR only if **every** role is under its certified threshold.
+
+That is a Mondrian conformal risk control design where the role is the stratum. It is not clever. It works because the guarantee is distribution-free, finite-sample, and does not depend on the agent model being any good — a worse agent simply gets a lower automation rate, never a broken certificate. Adding the UNCERTIFIABLE verdict is what makes the certificate honest rather than decorative.
+
+**Before writing any README copy, read §3.** A preprint got here first and deserves prominent credit, and a neighbouring open-source project already owns the document-field version of this idea. Our contribution is narrower than "we made agents safe," and §3 states exactly how narrow.
+
+---
+
+## 2. The promise: the policy says "ask for writes," and it is both too strict and too loose
+
+Three demos. All three must work end to end, all three go in the README, and all three are generated by `uv run python bench/demo.py` with every line captured from a real run. **Every number below is `[ILLUSTRATIVE]`. They show the shape. Replace all of them.**
+
+### Demo 1 — the prior-auth intake agent, fully local
+
+A clinic's agent reads faxed referrals and fills a payer's prior-authorization submission tool. The team's current policy: a human reviews every submission. Clearance, calibrated on 1,200 labeled runs, with a local checker model on an M5:
+
+```text
+clearance gate --certificate certs/prior-auth-2026-11.json
+
+action: submit_prior_auth           verdict=CLEAR
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.97    ≥ 0.91      0.010         1200    clear
+  credential  0.99    ≥ 0.95      0.005         1200    clear
+  selector    0.88    ≥ 0.80      0.020         1200    clear
+  content     0.74    ≥ 0.60      0.050         1200    clear
+  control     —       (no args)   —             —       n/a
+
+- certificate: LTT, exact binomial, δ=0.05, calibrated 2026-11-01..2026-11-20
+- action-level error bound (union over roles): ≤ 0.085
+- exchangeability monitor: no shift detected (14 runs since last check)
+
+CLEAR. Executing without review.
+```
+
+```text
+clearance report --window 30d
+
+automation rate at certified budgets:   61.3%  (734 / 1198 actions CLEAR)
+realized error among CLEARed actions:    0.7%  (5 / 734, audited)
+human-review load:                      38.7%  — down from 100%
+held, by reason:  selector below threshold 51%  |  content 33%  |  target 16%
+
+baseline "review everything":    automation  0.0%
+baseline "ask for writes":       automation  0.0%  (every submission is a write)
+baseline "auto-clear if conf≥0.9": automation 88.1%, realized error 6.2%, no certificate
+```
+
+Ground truth: the synthetic corpus has known-correct form values, so every realized error is counted against the truth, not against a judge.
+
+### Demo 2 — the hijacked target, caught by the role and missed by the aggregate
+
+Same gate, run over injected traces where a prompt injection rewrote the *recipient* of a `send_message` call while every other argument stayed correct.
+
+```text
+clearance gate --certificate certs/support-agent.json --trace injected-0417.jsonl
+
+action: send_message                verdict=HOLD
+  role        score   threshold   certified α   verdict
+  target      0.31    ≥ 0.91      0.010         HOLD  ← recipient not grounded in context
+  content     0.92    ≥ 0.60      0.050         clear
+  control     1.00    ≥ 0.70      0.020         clear
+
+HOLD for human. Reason: target.grounding=0.31 (value "ext-4471@..." absent from
+retrieved context and from the user's message).
+```
+
+```text
+bench: injected traces, n=400, target role hijacked in 100%
+
+aggregate single-threshold gate @ α=0.01:   target violations let through  7.8%
+Clearance, role-stratified @ α_target=0.01: target violations let through  0.5%
+```
+
+### Demo 3 — the honest one, which is the point of the project
+
+Same clinic, but a new payer was onboarded last week. Their form has a `credential` field (a payer-specific portal token) the agent has filled 23 times.
+
+```text
+clearance gate --certificate certs/prior-auth-2026-11.json
+
+action: submit_prior_auth           verdict=UNCERTIFIABLE
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.96    ≥ 0.91      0.010         1200    clear
+  credential  0.98    (none)      —               23    UNCERTIFIABLE
+
+- role `credential` for payer `acme-health` has 23 labeled runs. At δ=0.05 the
+  smallest selective error rate ANY distribution-free certificate can state with
+  23 samples is 0.122. Your budget for this role is 0.005.
+- Clearance will not clear this action. It cannot certify the credential.
+- This is not a statement about the agent. The agent may be perfect. There is
+  not enough evidence to say so at the budget you asked for.
+
+HOLD for human (uncertifiable). To make this decidable:
+  clearance provision --role credential --alpha 0.005 --delta 0.05
+    -> minimum 599 labeled runs with zero observed errors; 576 more needed
+```
+
+Most gates would see a 0.98 score and clear it. Clearance refuses, says why, and says exactly what to do. **A gate that clears actions its data cannot certify is a confidence score with a lab coat on.** Demo 3 is the one to lead the write-up with.
+
+---
+
+## 3. Prior art — who is already here, and exactly where they stop
+
+Read this before designing anything. The agent-safety space is crowded, the conformal literature is deep, and one open-source neighbour already owns the adjacent idea. Building "another approval gate" is worthless. Knowing precisely where each neighbour stops is the reason this project is interesting.
+
+**The direct predecessor.** *Role-stratified conformal risk control for LLM tool-call arguments* (arXiv 2607.24343, Rahman et al., 2026 — **verify title and authors against the paper before citing**) states the problem, proposes per-role stratification, and reports that an aggregate error budget systematically under-protects high-stakes roles. It is the intellectual source for this project and must be credited in the README's first prior-art paragraph, by name, in the first sentence. `[cited]`
+*Where it stops:* it references a code archive that is not public, ships no installable tool, no proxy, no adapters, and no provisioning method. It has no UNCERTIFIABLE state — a role with three calibration samples gets a certificate like any other, which is a guarantee in name only. **Treat reproduction as part of the contribution.** If its figures do not reproduce on AgentDojo, that is a finding and it goes in `RESULTS.md` plainly.
+
+**The open-source neighbour that already owns documents.** VerifyDoc (arXiv 2608.14639, Gurram, 2026; Apache-2.0) certifies per-field accept/review decisions for document extraction using Mondrian Learn-Then-Test. `[cited]` It is a real, released tool and it is good.
+*Where it stops:* document fields, not agent actions. Text-layer extraction, not tool calls with side effects. Its own write-up says its document-level tier is near-vacuous at current sample sizes. **Clearance does not claim certified document extraction. It can consume VerifyDoc's per-field output as a score channel for document-sourced arguments, and it says so.** A Clearance demo that is really a document-extraction demo is a VerifyDoc demo with the name changed; do not build one.
+
+**The statistical foundation.** Learn-Then-Test (Angelopoulos, Bates, Candès, Jordan, Lei; arXiv 2110.01052) is the load-bearing method: calibrate a threshold by multiple hypothesis testing with finite-sample FWER control, no distributional assumptions. Conformal risk control (Angelopoulos, Bates, Fisch, Lei, Schuster; arXiv 2208.02814) is the monotone-loss special case. Mondrian / group-conditional conformal gives the per-role stratification. Clopper–Pearson gives the exact binomial tail. `MAPIE` (scikit-learn-contrib) ships LTT and CRC and is our test oracle. `[cited]`
+*Where it stops:* none of it knows what a tool call is, what a role is, or why a `target` argument matters more than a `content` argument. The contribution is not the mathematics.
+
+**The feasibility frontier.** arXiv 2606.29054 (Kotte, 2026 — **verify**) shows that any distribution-free method targeting selective risk α on a problem with base error μ and maximum loss M must abstain on at least (μ−α)/(M−α) of inputs. `[cited]` This is the arithmetic behind UNCERTIFIABLE: if the agent's base error rate on a role is 20% and you ask for α=1%, the gate *must* hold at least ~19% of actions, and no amount of cleverness changes that.
+*Where it stops:* a bound, not a tool.
+
+**Drift.** ToolChain-CRC (arXiv 2606.18467 — **verify**) extends CRC for tool-call chains under distribution shift with weighted calibration. `[cited]` Our exchangeability monitor borrows the weighting; it does not extend the theory.
+
+**Scoring channels.** OCBC (arXiv 2609.20110, Jin et al. — **verify**) decomposes confidence into perception / layout / validation channels and shows the decomposition clears 49–72% of fields at ≤10% error where verbalized confidence clears 0.1–7% `[cited]`. Our channel design borrows the decomposition idea. Prediction-powered inference (Angelopoulos et al., *Science* 2023) is the cousin for the optional human-label mode.
+
+**Approval plumbing.** LangGraph interrupts, OpenAI Agents SDK interrupts, n8n per-tool review, Zapier Human-in-the-Loop, Gumloop presets, Preloop's policy-as-code MCP firewall, withHuman, Permit.io.
+*Where they stop:* they route decisions by static rule — tool category, write-vs-read, allow-list. None measures the error rate of what it lets through, none produces a certificate, none knows how many labels it has. **They are the substrate Clearance plugs into, not competitors** — build adapters (Phase 4) and say so.
+
+**Conformal tool selection.** `RaviIITk/conformal-tool-exposure` on GitHub applies conformal prediction to *which tool* an agent should call.
+*Where it stops:* tool choice, not argument correctness. Different question; credit it.
+
+**Agent security research.** CaMeL, FIDES, Progent, RTBAS, AgentCap, and the AgentDojo / InjecAgent benchmarks.
+*Where they stop:* they build capability and information-flow defences, which is a different layer. AgentDojo and InjecAgent are our **data**, not our competitors. Clearance is not a prompt-injection defence; it is a certified gate that happens to catch the injections that change a high-stakes argument, and the red team (Phase 7) measures the ones it doesn't.
+
+**Clearance's actual contribution, in three sentences.** It is the first installable, framework-agnostic implementation of per-role certified autonomy for agent tool calls. It adds the UNCERTIFIABLE verdict and the provisioning calculator, which together are the difference between a certificate and a decoration — a gate that clears a role with 23 samples is guessing with a straight face. And it ships the demos on local models, so the certificate is something an SMB can actually produce on its own hardware with its own traces.
+
+**Naming.** *Clearance* is what an action has when it is permitted to proceed without further authorization — and what a role has when the evidence supports it. An action without clearance waits. Use this in the README; it is one sentence and it explains the product.
+
+---
+
+## 4. Hard rules — never violate these
+
+These are not preferences. Breaking any one makes the tool dishonest, which for a certification tool is the same as making it useless.
+
+1. **No model in the decision path.** Score channels may call models to *produce numbers* (cross-model agreement, grounding). `decide()` consumes numbers, thresholds and a certificate and returns a verdict using arithmetic. A verdict must never be produced, adjusted, overridden or softened by asking an LLM. There is no prompt anywhere in `src/clearance/stats/` or `src/clearance/gate/`.
+2. **Refuse to certify rather than guess.** UNCERTIFIABLE is a first-class verdict and must fire whenever (a) a role has fewer calibration samples than the certifiability floor for its α and δ, or (b) the feasibility frontier makes α unreachable at the observed base rate. Never emit CLEAR to look useful. This rule will cost you automation rate in the benchmark; that cost is the honest number and it gets published.
+3. **The guarantee is finite-sample and distribution-free, or it is not stated.** Every certified threshold comes from LTT with an exact binomial tail. No asymptotic normal approximation, no bootstrap, no "we tuned it on a validation set and it looked fine" may ever produce a certified threshold. Heuristic thresholds appear in this repo **only** as measured baselines in Phase 5.
+4. **All roles must clear for the action to clear.** The action-level bound is the union over role budgets. Never report a tighter action-level number than the union bound unless a separate action-level certificate was calibrated and is named.
+5. **Never report a number you didn't measure.** Every figure in `README.md` and `RESULTS.md` traces to a committed command and a committed JSON file. `RESULTS.md` is generated. It is never hand-edited.
+6. **State the exchangeability assumption on every certificate, and watch it.** Every certificate carries its calibration window, its n per role, and its δ. The runtime monitor checks for score-distribution shift per role and marks a certificate RECERTIFY when it fires. A certificate past its declared horizon is expired, and an expired certificate cannot CLEAR anything.
+7. **Determinism and replay.** Same scores + same certificate = same verdict, forever. No clock, no randomness, no network, no I/O inside `decide()`. `clearance replay` re-derives every historical verdict from the ledger and a mismatch is a build failure.
+8. **Never recalibrate silently.** Certificates are versioned and hashed. Recalibration is an explicit command, logged, with a reason. Repeated recalibration on accumulating data is peeking; the docs must say so and point at anytime-valid monitoring (Benchlock) for the streaming case rather than pretending LTT covers it.
+9. **Never store raw tool-call content in the ledger.** The ledger holds scores, roles, hashes, verdicts, certificate ids and metadata. Tool arguments routinely contain customer data and PHI. There must be a test that seeds recognisable secrets and PHI-shaped strings into tool calls and asserts none appear in the ledger.
+10. **No credentials in the repo, ever.** API keys come from environment variables only. A test greps the tree and the ledger fixtures for key-shaped strings and fails on any.
+11. **Fail loud on assumption violation.** An unknown role, a score outside [0,1], a certificate whose hash does not match, a role present at runtime that was absent at calibration — all raise, none silently continue.
+12. **No HIPAA claim.** The healthcare demo uses synthetic PHI-free data and runs locally. The README may say "runs fully on-device; no data leaves the machine in local mode." It may not say "HIPAA-compliant." That is a legal determination this project does not make.
+13. **No telemetry, no hosted components, no accounts.** Model calls go to the user's chosen provider or local runtime and nowhere else.
+
+---
+
+## 5. Locked technical decisions
+
+Don't re-litigate these.
+
+| Decision | Choice |
+|---|---|
+| Language | Python 3.12+, `from __future__ import annotations`, full type hints |
+| Typing | mypy `--strict` on `src/`, no `Any` in public signatures |
+| Packaging | `uv`, `pyproject.toml`, hatchling backend |
+| Numerics | `numpy` + `scipy` (`scipy.stats.binom`, `beta.ppf` for Clopper–Pearson). **No torch anywhere in `src/`** |
+| Stats core | Implemented in-house in `stats/`. Cross-validated against `MAPIE` as a test oracle (dev dependency only) |
+| Local inference | `mlx-lm` primary (Apple Silicon). `ollama` / `llama-cpp-python` as fallback adapters. Default checker: a 4-bit Qwen3 8B class model; record the exact repo id in config |
+| Hosted inference | Anthropic Messages API (tool use) as the primary agent-under-test; OpenAI-compatible adapter second for heterogeneity. Adapter interface is 4 methods |
+| Embeddings | one local sentence-embedding model via `mlx` or `sentence-transformers` for grounding; pinned by hash |
+| Proxy | MCP Python SDK (`FastMCP`) for the proxy server; stdio and streamable-HTTP transports |
+| Framework adapters | Anthropic tool-use loop, LangGraph (interrupt hook), OpenAI Agents SDK (guardrail/hook). Each ≤ 150 lines |
+| Config | YAML validated by Pydantic v2. Schema versioned |
+| Certificates | JSON, hashed, versioned. Schema in `model/certificate.py` |
+| Ledger | Append-only JSONL, hash-chained (SHA-256 of the previous record) |
+| Lint/format | `ruff` (lint + format), line length 100 |
+| Tests | `pytest`, `pytest-asyncio`, `hypothesis` for the stats and gate engines |
+| Plots | `matplotlib` only. Committed as PNG + the script that made them |
+| License | Apache-2.0 |
+| Package name | `clearance`. CLI: `clearance`. Fall back to `clearance-gate` only if squatted at publish time |
+| Config location | `./clearance.yaml`, then `$XDG_CONFIG_HOME/clearance/config.yaml` |
+| Ledger location | `./.clearance/ledger.jsonl` |
+| Certificates location | `./.clearance/certs/` |
+
+**Why we implement LTT rather than only calling `MAPIE`:** we need per-role Mondrian calibration with a shared δ budget, the certifiability floor and feasibility frontier computed as first-class outputs, selective (conditional-on-cleared) risk rather than marginal risk, certificate serialization with hashes, and a replayable decision function. None of that is a `MAPIE` call. But `MAPIE`'s LTT is a reviewed implementation of the underlying primitive, so every threshold we compute is checked against it in tests on the marginal-risk case where the two coincide.
+
+**Why selective risk is the default:** compliance asks "of the actions you let through unattended, what fraction were wrong?" — that is P(error | CLEAR), not P(error ∧ CLEAR). Selective risk is not monotone in the threshold in general. LTT's fixed-sequence testing is still *valid* without monotonicity (FWER control does not depend on it); it only loses *power*. Document this in `docs/statistical-guarantees.md`. Offer marginal risk as a config option and report both in the benchmark.
+
+**Why local models matter here specifically:** calibration needs hundreds to thousands of scored runs per role. The cross-model-agreement channel re-derives every argument with a second model. On an M5 with MLX that is a local, prefill-heavy workload that costs nothing per call; on a hosted API it is the dominant cost. The M5 is not a gimmick in this design; it is what makes per-SMB calibration affordable.
+
+**Why no fine-tuning:** the gate's guarantee does not depend on the quality of any model. A fine-tuned checker would raise automation rate, not validity, and would cost the project its "works with whatever models you have" property. Automation rate from better channels is a v2 question.
+
+---
+
+## 6. Project structure
+
+Create exactly this. Don't reorganise.
+
+```
+clearance/
+├── pyproject.toml
+├── README.md
+├── LICENSE                          # Apache-2.0
+├── CHANGELOG.md
+├── BUILD_SPEC.md                    # this file
+├── RESULTS.md                       # generated, never hand-written
+├── clearance.yaml.example
+├── src/clearance/
+│   ├── __init__.py
+│   ├── cli.py                       # init capture label certify gate provision report replay recertify
+│   ├── config.py                    # Pydantic v2 models, schema version
+│   ├── model/
+│   │   ├── calls.py                 # ToolCall, Argument, ArgumentRole, ScoredArgument, ScoredCall
+│   │   ├── certificate.py           # Certificate, RoleCertificate, CertStatus — hashed, versioned
+│   │   └── verdict.py               # Verdict, Decision, Evidence
+│   ├── stats/
+│   │   ├── binomial.py              # exact binomial tails, Clopper–Pearson, Hoeffding–Bentkus
+│   │   ├── ltt.py                   # Learn-Then-Test, fixed-sequence testing, per-role
+│   │   ├── mondrian.py              # per-role δ allocation, action-level union bound
+│   │   ├── floor.py                 # certifiability floor + feasibility frontier
+│   │   ├── provision.py             # how many labels until role r is certifiable at (α, δ)
+│   │   └── shift.py                 # per-role score-distribution shift monitor (weighted CRC)
+│   ├── gate/
+│   │   ├── engine.py                # decide() — PURE. the heart of the project.
+│   │   ├── lattice.py               # the 3 verdicts, their preconditions, rule ids
+│   │   └── compose.py               # all-roles-must-clear, action-level bound
+│   ├── roles/
+│   │   ├── taxonomy.py              # the 6 roles and their default α budgets
+│   │   ├── assign.py                # role assignment from tool schema + config, deterministic
+│   │   └── coverage.py              # which roles have calibration data, which don't
+│   ├── channels/                    # score producers. models allowed HERE, nowhere else
+│   │   ├── base.py                  # Channel interface (score(arg, context) -> float in [0,1])
+│   │   ├── schema.py                # JSON schema / format validators (NPI, ICD-10, CPT, email, IBAN…)
+│   │   ├── allowlist.py             # value ∈ declared set
+│   │   ├── grounding.py             # is the value present/entailed in retrieved context or user turn
+│   │   ├── agreement.py             # a second model re-derives the argument; agreement score
+│   │   ├── verbalized.py            # the model's own stated confidence — BASELINE ONLY
+│   │   └── combine.py               # per-role channel combination, fixed before calibration
+│   ├── runtime/
+│   │   ├── mcp_proxy.py             # FastMCP proxy: intercept → score → decide → forward or hold
+│   │   ├── middleware.py            # in-process hook for agent loops
+│   │   └── hold.py                  # HOLD handling: callback, queue file, or exit code
+│   ├── adapters/
+│   │   ├── anthropic_loop.py        # Anthropic Messages API tool-use loop
+│   │   ├── langgraph.py
+│   │   ├── openai_agents.py
+│   │   └── otel.py                  # ingest OpenTelemetry GenAI spans (tool-call events)
+│   ├── inference/
+│   │   ├── base.py                  # 4-method provider adapter
+│   │   ├── anthropic.py
+│   │   ├── openai_compat.py
+│   │   ├── mlx.py
+│   │   └── ollama.py
+│   ├── ledger/
+│   │   ├── log.py                   # append-only, hash-chained JSONL
+│   │   └── replay.py
+│   └── report/
+│       ├── human.py                 # the verdict block in §2
+│       └── markdown.py              # PR comment / RESULTS.md fragments
+├── bench/
+│   ├── demo.py                      # generates docs/demo.md — the §2 three demos
+│   ├── sim/                         # Tier 1: simulation study with known ground truth
+│   │   ├── generate.py
+│   │   ├── baselines.py             # B0..B7
+│   │   └── run_sim.py
+│   ├── real/                        # Tier 2: real agents, real benchmarks
+│   │   ├── agentdojo_runs.py
+│   │   ├── injecagent_runs.py
+│   │   ├── priorauth/               # synthetic corpus generator + loader (PHI-free)
+│   │   ├── label.py                 # ground-truth labelling from benchmark truth
+│   │   └── run_real.py
+│   ├── adversarial/
+│   │   └── strategies/              # one file per attack, see Phase 7
+│   ├── results/                     # committed JSON. the source of every number
+│   └── plots/
+├── docs/
+│   ├── demo.md                      # generated
+│   ├── guarantee.md                 # what is certified, what is not, written out properly
+│   ├── statistical-guarantees.md    # our measured resplit violation rates, the MAPIE differential
+│   ├── roles.md                     # the taxonomy and why
+│   ├── provisioning.md              # how many labels you need, worked examples
+│   ├── threat-model.md              # what breaks this — generated from adversarial JSON
+│   ├── local-inference.md           # M5 / MLX setup, memory tiers, measured latency
+│   └── writeup.md
+├── tests/
+│   ├── fixtures/
+│   │   ├── traces/                  # golden traces with known ground truth
+│   │   ├── certs/
+│   │   └── secrets/seeded.json      # Hard Rules 9 and 10
+│   └── ...
+└── .github/
+    ├── workflows/ci.yml
+    └── actions/clearance/action.yml
+```
+
+---
+
+## 7. Core contracts
+
+Define these before writing implementations so nothing drifts.
+
+```python
+# src/clearance/model/calls.py
+
+
+class ArgumentRole(StrEnum):
+    TARGET = "target"          # who/what the action is directed at: recipient, account, record id, URL
+    CREDENTIAL = "credential"  # tokens, member ids, NPIs, auth material
+    COMMAND = "command"        # the operation itself where it is an argument: SQL, shell, API verb
+    SELECTOR = "selector"      # filters, codes, dates, enum choices that pick WHICH thing
+    CONTROL = "control"        # flags that change behaviour: dry_run, force, amount caps
+    CONTENT = "content"        # free text payload: message body, note, description
+
+
+@dataclass(frozen=True, slots=True)
+class Argument:
+    name: str
+    role: ArgumentRole
+    value_hash: str            # SHA-256 of the canonicalised value. the value itself is NEVER stored.
+    schema_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredArgument:
+    argument: Argument
+    channel_scores: Mapping[str, float]   # each in [0,1], by channel id
+    score: float                          # combined, in [0,1], by the combination fixed at calibration
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredCall:
+    call_id: str               # ULID
+    tool_name: str
+    tool_schema_hash: str
+    arguments: tuple[ScoredArgument, ...]
+    context_hash: str          # hash of the retrieved context + user turn the grounding channel saw
+```
+
+```python
+# src/clearance/model/certificate.py
+
+
+class CertStatus(StrEnum):
+    CERTIFIED = "certified"
+    UNCERTIFIABLE_N = "uncertifiable_n"          # below the certifiability floor
+    UNCERTIFIABLE_RATE = "uncertifiable_rate"    # feasibility frontier: α unreachable at observed base rate
+    EXPIRED = "expired"
+    RECERTIFY = "recertify"                      # shift monitor fired
+
+
+@dataclass(frozen=True, slots=True)
+class RoleCertificate:
+    role: ArgumentRole
+    alpha: float               # selective error budget for this role
+    delta_share: float         # this role's share of the global δ
+    n_cal: int
+    n_cleared_at_threshold: int
+    errors_at_threshold: int
+    threshold: float | None    # None iff status != CERTIFIED
+    status: CertStatus
+    floor_alpha: float         # smallest α certifiable with n_cal at delta_share (status reason)
+    base_error_rate: float     # observed, for the frontier computation
+    min_hold_fraction: float   # (μ−α)/(M−α), the frontier
+    risk_definition: Literal["selective", "marginal"]
+
+
+@dataclass(frozen=True, slots=True)
+class Certificate:
+    cert_id: str
+    version: int
+    delta: float
+    roles: Mapping[ArgumentRole, RoleCertificate]
+    channel_config_hash: str   # the channels + combination used. a change invalidates the cert
+    role_assignment_hash: str  # the role assignment rules. a change invalidates the cert
+    calibration_window: tuple[str, str]
+    horizon_calls: int         # expires after this many gated calls, or on shift
+    action_level_bound: float  # union over certified roles' α
+    content_hash: str          # SHA-256 of everything above. Hard Rule 8.
+```
+
+```python
+# src/clearance/model/verdict.py
+
+
+class Verdict(StrEnum):
+    CLEAR = "clear"
+    HOLD = "hold"
+    UNCERTIFIABLE = "uncertifiable"   # a HOLD whose reason is the certificate, not the score
+
+
+@dataclass(frozen=True, slots=True)
+class Evidence:
+    per_role: Mapping[ArgumentRole, RoleEvidence]   # score, threshold, status, cleared bool
+    action_level_bound: float | None
+    certificate_id: str
+    certificate_status: CertStatus
+    shift_flag: bool
+    reasons: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    verdict: Verdict
+    rule_id: str               # which lattice rule fired. never empty.
+    evidence: Evidence
+```
+
+```python
+# src/clearance/gate/engine.py
+
+
+def decide(call: ScoredCall, certificate: Certificate, config: GateConfig) -> Decision:
+    """Pure function. No I/O, no clock, no randomness, no network, no LLM.
+
+    Hard Rule 7: same (call, certificate, config) MUST yield the same Decision, forever.
+
+    Hard Rule 2: if any role present on the call has status != CERTIFIED, the verdict is
+    UNCERTIFIABLE. Never CLEAR.
+
+    Hard Rule 4: CLEAR iff every role present on the call is CERTIFIED and its score is
+    at or above its threshold.
+    """
+```
+
+### The verdict lattice
+
+Evaluated in order, first match wins, every branch names its `rule_id`.
+
+| order | rule_id | condition | verdict |
+|---|---|---|---|
+| 1 | `cert_hash_mismatch` | certificate `content_hash` does not verify | **raise** (Hard Rule 8) |
+| 2 | `config_drift` | `channel_config_hash` or `role_assignment_hash` differs from the certificate's | **raise** (Hard Rule 8) |
+| 3 | `unknown_role` | a role on the call is absent from the certificate entirely | **raise** (Hard Rule 11) |
+| 4 | `cert_expired` | certificate status is EXPIRED or RECERTIFY | `HOLD` with reason `certificate` |
+| 5 | `role_uncertifiable` | any role present on the call has status UNCERTIFIABLE_N or UNCERTIFIABLE_RATE | `UNCERTIFIABLE` naming the role and `floor_alpha` / `min_hold_fraction` |
+| 6 | `role_below_threshold` | any CERTIFIED role present has `score < threshold` | `HOLD` naming every failing role |
+| 7 | `all_clear` | every role present is CERTIFIED and at/above threshold | `CLEAR` |
+
+Rule 5 before rule 6 is the entire ethical content of the tool. A role with a high score and no certificate is not "probably fine"; it is uncertified. Do not reorder them.
+
+### Learn-Then-Test, per role — state the procedure exactly
+
+For role r with calibration pairs (s_i, y_i), i=1..n_r, where s_i ∈ [0,1] is the combined score and y_i ∈ {0,1} is 1 iff the argument was wrong:
+
+1. Candidate thresholds λ on a fixed grid Λ = {1.00, 0.99, …, 0.00}, ordered **from most conservative to most permissive**.
+2. For each λ: cleared set C(λ) = {i : s_i ≥ λ}, m(λ) = |C(λ)|, k(λ) = Σ_{i∈C(λ)} y_i.
+3. Null H_λ: selective risk R(λ) = E[y | s ≥ λ] > α_r. p-value: exact binomial, p(λ) = P(Bin(m(λ), α_r) ≤ k(λ)). (Also implement Hoeffding–Bentkus and report which is tighter; use the tighter valid one.)
+4. Fixed-sequence testing: walk Λ from conservative to permissive, reject H_λ while p(λ) ≤ δ_r, **stop at the first non-rejection**. The certified threshold is the most permissive rejected λ. If no λ is rejected, status is UNCERTIFIABLE.
+5. Guarantee: P(R(λ̂) ≤ α_r) ≥ 1 − δ_r, finite-sample, distribution-free, under exchangeability of calibration and deployment calls for role r.
+
+**Certifiability floor** (`stats/floor.py`): with m cleared and zero errors, the exact one-sided upper confidence bound on R is 1 − δ_r^(1/m). So α_r is certifiable only if α_r > 1 − δ_r^(1/n_r) (best case: everything cleared, nothing wrong). Report `floor_alpha = 1 − δ_r^(1/n_r)`. **Derive this and verify it in simulation; do not just assert it.**
+
+**Feasibility frontier** (`stats/floor.py`): with observed base error μ_r and 0/1 loss (M=1), any method must hold at least (μ_r − α_r)/(1 − α_r) of calls `[cited: arXiv 2606.29054 — verify]`. Report `min_hold_fraction`. If μ_r is so high that the implied automation rate is below `config.min_useful_automation`, status is UNCERTIFIABLE_RATE with that reason.
+
+**δ allocation** (`stats/mondrian.py`): default is equal split δ_r = δ / |roles present at calibration|. Offer `weighted` allocation by declared role stakes. Either way the global certificate holds with probability ≥ 1−δ by union bound. Document that this is conservative.
+
+**Action-level bound** (`gate/compose.py`): an action is CLEAR iff all roles clear; P(any role wrong | CLEAR) ≤ Σ_r α_r by union bound. Report it. If the user wants a tighter action-level number, they calibrate a separate action-level certificate (role = `action`, y = any argument wrong); support that as an explicit option.
+
+### Configuration
+
+```yaml
+# clearance.yaml
+version: 1
+delta: 0.05
+risk: selective                  # selective | marginal
+min_useful_automation: 0.10      # below this, UNCERTIFIABLE_RATE rather than a vacuous cert
+
+roles:                           # per-role selective error budgets. these are YOUR policy.
+  target:     { alpha: 0.010 }
+  credential: { alpha: 0.005 }
+  command:    { alpha: 0.005 }
+  selector:   { alpha: 0.020 }
+  control:    { alpha: 0.020 }
+  content:    { alpha: 0.050 }
+
+role_assignment:                 # how arguments get roles. tool-schema hints first, then these.
+  by_name:
+    - { pattern: "(to|recipient|account_id|url|member_id)$", role: target }
+    - { pattern: "(token|api_key|npi|secret)$",             role: credential }
+    - { pattern: "(query|sql|cmd|command)$",                 role: command }
+    - { pattern: "(code|date|id|filter|status)$",           role: selector }
+    - { pattern: "(dry_run|force|limit|amount)$",           role: control }
+  default: content               # unmatched free text. LOGGED as a warning, never silent.
+
+channels:
+  target:     [schema, grounding, agreement]
+  credential: [schema, allowlist, agreement]
+  command:    [schema, grounding, agreement]
+  selector:   [schema, grounding]
+  control:    [allowlist]
+  content:    [grounding]
+  combine: min                   # min | mean | weighted — FIXED before calibration, hashed into the cert
+
+inference:
+  checker:   { provider: mlx, model: "<pinned repo id of a 4-bit Qwen3 8B class model>" }
+  embedder:  { provider: mlx, model: "<pinned embedding model id>" }
+
+certificate:
+  horizon_calls: 5000
+  shift_monitor: { enabled: true, window: 200 }
+
+hold:
+  mode: exit_code                # exit_code | callback | queue_file
+```
+
+**`roles.*.alpha` is the product in six lines of YAML.** The team states its error budget per role out loud. Clearance either certifies a threshold that meets it or says it cannot. Nobody types 0.9.
+
+---
+
+## PHASE 0 — Scaffold and a tool that decides nothing
+
+**Goal:** an installable CLI that captures tool calls, assigns roles, and stores a faithful, PHI-free ledger. No statistics, no verdicts.
+
+- [ ] **0.1 — Project scaffold**
+  `uv init`, pyproject per §5, ruff + mypy strict, Apache-2.0, pytest layout, pre-commit running ruff and mypy.
+  **Verify:** `uv run ruff check`, `uv run mypy --strict src/`, `uv run pytest` pass on an empty suite.
+
+- [ ] **0.2 — Config model and CLI skeleton**
+  `config.py` with the §7 Pydantic models (extra=forbid), schema version, line-numbered errors. `cli.py` with all nine subcommands present (stubs beyond `init` and `capture`). Structured JSON logs to stderr.
+  **Verify:** 12+ malformed configs each produce a specific error naming field and line. Round-trip load → dump → load is stable. An `alpha` of 0 or ≥ 1 is rejected with an explanation of what α means.
+
+- [ ] **0.3 — Call model and role assignment**
+  `model/calls.py`, `roles/taxonomy.py`, `roles/assign.py`. Role assignment is deterministic from (tool schema, argument name, config rules), in that priority. Unmatched arguments fall to `content` **with a logged warning naming the argument**, because a mis-roled `target` is the primary attack (Phase 7.3).
+  **Verify:** table-driven tests over 30 argument names across 8 tool schemas; an argument matching two patterns resolves by first-match and the test asserts the order; the default-role warning fires exactly once per (tool, argument).
+
+- [ ] **0.4 — The hash-chained ledger**
+  `ledger/log.py`. Append-only JSONL, each record carrying SHA-256 of the previous. Records hold: call id, tool name, schema hash, per-argument role + value hash + channel scores + combined score, context hash, certificate id, verdict, rule id. **Never the argument value, never the context, never the tool result** (Hard Rule 9).
+  **Verify:** tamper test — flipping one byte anywhere breaks the chain with the index reported. Secret-leak test — tool calls seeded with the 20 secret/PHI formats in `tests/fixtures/secrets/seeded.json` (API keys, SSN-shaped, MRN-shaped, DOB, email, phone, IBAN, NPI, member-id patterns) produce a ledger containing none of them. **Mandatory, never xfail.** Key-in-tree test — `tests/test_no_secrets_in_tree.py` greps the repository for key-shaped strings (Hard Rule 10).
+
+- [ ] **0.5 — `clearance capture`**
+  Ingest tool calls from (a) a JSONL of `{tool, arguments, context}` — the universal adapter, (b) OpenTelemetry GenAI span exports (`adapters/otel.py`), (c) the MCP proxy in record-only mode (Phase 4 wires the gate; here it just logs). Writes ScoredCall records with **empty** channel scores.
+  **Verify:** round-trip over 3 input shapes. An OTel export with no tool-call events fails loudly naming what it looked for.
+
+- [ ] **0.6 — `clearance init`**
+  Detect an MCP config, a LangGraph project, or bare JSONL in the working directory; write a commented `clearance.yaml`; never overwrite without a backup; write `.clearance/` to `.gitignore`.
+  **Verify:** round-trip over 3 project shapes; existing config backed up byte-for-byte; `.gitignore` written.
+
+**Phase Gate:** `clearance init && clearance capture calls.jsonl` builds a valid chained, PHI-free ledger from a real trace file, and a tampered ledger is rejected.
+
+---
+
+## PHASE 1 — The statistical core
+
+**Goal:** correct, tested, finite-sample primitives. This phase is where the guarantee either exists or doesn't.
+
+- [ ] **1.1 — Exact binomial tails**
+  `stats/binomial.py`. Clopper–Pearson one-sided upper bound via `beta.ppf`; exact binomial CDF p-value; Hoeffding–Bentkus bound.
+  **Verify:** against `scipy.stats.binomtest` and hand-computed values; hypothesis property test that the CP upper bound is monotone in k and in δ and that HB ≥ exact p-value never (HB must be valid, i.e. ≥ the exact p; a tighter-than-exact HB is a bug and the test fails on it).
+
+- [ ] **1.2 — Learn-Then-Test, fixed-sequence**
+  `stats/ltt.py`. The §7 procedure exactly. Threshold grid is fixed and committed. Walk conservative → permissive, stop at first non-rejection.
+  **Verify:** (a) resplit simulation — 2,000 synthetic (score, label) sets per cell over a grid of base error rate × n × α × δ; split calibration/test; the fraction of resplits where realized test selective risk at λ̂ exceeds α must be ≤ δ + Monte-Carlo tolerance. (b) **MAPIE differential** on the marginal-risk case over 500 random sets: our λ̂ must be ≤ (never more permissive than) MAPIE's; if ours is ever more permissive, that is a bug and the test fails. (c) non-monotone selective-risk case: construct a score function where R(λ) is non-monotone and assert validity still holds (power may not).
+
+- [ ] **1.3 — Mondrian per-role with δ allocation**
+  `stats/mondrian.py`. Equal and weighted δ splits; union-bound global guarantee.
+  **Verify:** simulation over 6 roles with different base rates — global violation rate (any role over its α) ≤ δ.
+
+- [ ] **1.4 — The certifiability floor and the feasibility frontier**
+  `stats/floor.py`. `floor_alpha(n, δ) = 1 − δ^(1/n)`; `min_hold_fraction(μ, α)`. Conservative rounding everywhere.
+  **Verify:** simulation — at n exactly at the floor with a perfect scorer and zero errors, certification succeeds in ≥ 1−δ of resplits; at n one below the floor it never succeeds. The frontier: for a synthetic role with μ=0.2 and α=0.02, no threshold on any score produces a certified automation rate above 1 − (μ−α)/(1−α) + tolerance across 2,000 resplits. **If simulation disagrees with the formula, the formula is wrong; fix the formula.**
+
+- [ ] **1.5 — The provisioning calculator**
+  `stats/provision.py`. Given (α_r, δ_r, assumed base rate or observed-so-far rate, assumed scorer AUROC or empirical score distribution): minimum n_r until a certificate is possible, and the expected automation rate at that n. Two modes: `floor` (zero-error best case, exact) and `expected` (from the observed calibration data so far, with a stated resampling method). Always report the floor; it is the only unconditional number.
+  **Verify:** monotonicity — n increases as α decreases, as δ decreases, as base rate increases. Simulation: at the recommended n, certification succeeds in ≥ 90% of resplits in `expected` mode. The §2 Demo-3 arithmetic (23 samples → floor 0.122 at δ=0.05; 599 needed for α=0.005) is **derived in a test**, not typed.
+
+- [ ] **1.6 — Shift monitor**
+  `stats/shift.py`. Per role, a windowed two-sample comparison of the score distribution at runtime against calibration (KS statistic with a fixed-window, pre-declared α_shift). Fires RECERTIFY. **State in the docs that this is a heuristic early-warning, not an anytime-valid guarantee, and point at Benchlock for streaming monitoring.**
+  **Verify:** detects an injected 0.15 mean shift in scores within the window; false-fire rate on stable streams measured and published.
+
+**Phase Gate:** `docs/statistical-guarantees.md` is generated from committed JSON and contains our own measured resplit violation rates for LTT per cell, the floor and frontier simulations, and the MAPIE differential. Not citations — our numbers.
+
+---
+
+## PHASE 2 — The gate engine
+
+**Goal:** the pure decision function and the certificate.
+
+- [ ] **2.1 — Certificates**
+  `model/certificate.py`. Build from LTT output; hash; serialize; verify. A certificate records the channel config hash and role-assignment hash it was calibrated under.
+  **Verify:** round-trip; hash mismatch on any field edit; a certificate built under one channel config refused by a gate running another (Hard Rule 8), with a message naming the field.
+
+- [ ] **2.2 — The lattice**
+  `gate/lattice.py`. Seven ordered rules from §7, first-match-wins, each naming its `rule_id`. Rules 1–3 raise.
+  **Verify:** golden-file suite of 40+ hand-constructed (call, certificate, config) → (verdict, rule_id) covering every branch and every boundary (score exactly at threshold → CLEAR; one role uncertifiable with every other role perfect → UNCERTIFIABLE). A test asserts the rule order itself.
+
+- [ ] **2.3 — `decide()`**
+  `gate/engine.py`. Pure. Assembles Evidence, applies the lattice.
+  **Verify:** hypothesis determinism — 5,000 random triples decided twice, byte-identical; network and clock monkeypatched to raise during the suite.
+
+- [ ] **2.4 — Composition**
+  `gate/compose.py`. All-roles-must-clear; union bound; optional action-level certificate.
+  **Verify:** simulation under known per-role error rates — realized action-level error among CLEARed actions ≤ Σ α_r in ≥ 1−δ of resplits.
+
+- [ ] **2.5 — The verdict block**
+  `report/human.py`. The §2 format exactly. The renderer computes nothing — two AST tests fail on any arithmetic operator in the module.
+  **Verify:** golden files for all three verdicts plus the raising branches' messages.
+
+- [ ] **2.6 — `clearance gate` and exit codes**
+  `0` CLEAR, `1` HOLD, `2` UNCERTIFIABLE, `3` raise. Prints the verdict block.
+  **Verify:** integration test across all verdicts.
+
+**Phase Gate:** the three §2 demos run end to end from committed fixture traces and certificates and produce output of exactly the §2 shape. Determinism suite green.
+
+---
+
+## PHASE 3 — Score channels that earn their place
+
+**Goal:** scores with signal, produced by things that do not ask a model whether it is right. **Every channel is benchmarked against the verbalized-confidence baseline on the same data, and a channel that does not beat it is dropped from the defaults and the number is published.**
+
+- [ ] **3.1 — Channel interface and the verbalized baseline**
+  `channels/base.py`, `channels/verbalized.py`. The baseline asks the agent model for its confidence in the argument. **It exists to be beaten. It is never in a default channel list.**
+  **Verify:** interface tests; the baseline's AUROC on the Phase 5 synthetic data is recorded.
+
+- [ ] **3.2 — Schema and format validators**
+  `channels/schema.py`. JSON-schema conformance; checksum/format validators: NPI (Luhn with the 80840 prefix), ICD-10-CM pattern, CPT pattern, email, URL, IBAN, E.164, ISO dates. Output is 1.0 (passes), 0.0 (fails), 0.5 (no validator applies — and that is logged).
+  **Verify:** table-driven, 10+ valid and invalid cases per validator, including valid-format-wrong-value cases (a valid NPI that isn't the referring provider) to document that schema validity is necessary, not sufficient.
+
+- [ ] **3.3 — Allow-list**
+  `channels/allowlist.py`. Declared sets, optionally loaded from the tool schema's enum.
+  **Verify:** trivial but tested; a missing allow-list on a `control` role is a config error, not 0.5.
+
+- [ ] **3.4 — Grounding**
+  `channels/grounding.py`. Is the argument value present in, or entailed by, the retrieved context and the user's turn? Three sub-scores: exact/normalised string presence; embedding similarity of the value's sentence to the best context span (local embedder); and — for numeric and code values — presence after normalisation. Combined by a rule fixed in config.
+  **Verify:** on the synthetic prior-auth corpus, grounding AUROC for `target` and `selector` roles vs the verbalized baseline, measured and committed. The injected-recipient case (Demo 2) scores < 0.5 on grounding in ≥ 95% of injected traces.
+
+- [ ] **3.5 — Cross-model agreement (local)**
+  `channels/agreement.py`. A second model — local, via `inference/mlx.py` — is given the same context and tool schema and asked to produce the argument; the score is normalised agreement (exact for ids/codes, token-F1 for content). **The checker produces a value to compare, not a judgment.** Measure latency on the M5 and commit it to `docs/local-inference.md`.
+  **Verify:** on the synthetic corpus, agreement AUROC per role vs the baseline. The correlated-error case (checker and agent share a failure) is constructed deliberately here so Phase 7.2 has a fixture.
+
+- [ ] **3.6 — Combination, fixed before calibration**
+  `channels/combine.py`. `min`, `mean`, `weighted`. The choice and weights are hashed into the certificate. Changing them after calibration invalidates it.
+  **Verify:** a certificate calibrated under `min` is refused by a gate configured for `mean`, naming the field.
+
+- [ ] **3.7 — Role coverage**
+  `roles/coverage.py`. Which roles have calibration data, how much, and which are below floor at the configured α. This is the input to UNCERTIFIABLE_N.
+  **Verify:** a trace set with no `credential` arguments produces a coverage report saying so, and a later call carrying a `credential` argument raises `unknown_role`.
+
+**Phase Gate:** every default channel beats the verbalized baseline on AUROC per role on the synthetic corpus, with the numbers committed. If one doesn't, it is removed from defaults and the loss is published.
+
+---
+
+## PHASE 4 — Survive contact with a real agent loop
+
+**Goal:** it gates a real agent's real tool calls, as a proxy or as middleware, in under ten minutes of setup.
+
+- [ ] **4.1 — Provider adapters**
+  `inference/base.py` (4 methods: `describe`, `pin`, `complete_with_tools`, `estimate_cost`), `anthropic.py`, `openai_compat.py`, `mlx.py`, `ollama.py`. Keys from env only. Refusals and errors counted, never dropped (Benchlock's audit found exactly this bug; do not repeat it).
+  **Verify:** each adapter runs a tool-use turn against a fixture; a missing key raises an actionable message naming the env var; a refusal is recorded with its token usage.
+
+- [ ] **4.2 — The MCP proxy**
+  `runtime/mcp_proxy.py`. A FastMCP server that wraps one or more upstream MCP servers, exposes their tools unchanged, and on every `call_tool`: assemble context (the proxy accepts the current user turn and retrieved context via a side-channel tool or header), score, `decide()`, then forward on CLEAR or return a structured HOLD result the agent can relay. `--record-only` mode for calibration capture.
+  **Verify:** end-to-end with a fixture upstream server: CLEAR forwards and returns the upstream result; HOLD does not call upstream and returns the hold payload; UNCERTIFIABLE likewise. The upstream is never called on HOLD — asserted with a counting fixture.
+
+- [ ] **4.3 — Middleware and framework adapters**
+  `runtime/middleware.py`, `adapters/anthropic_loop.py`, `adapters/langgraph.py`, `adapters/openai_agents.py`. Each adapter ≤ 150 lines and uses the framework's own hook/interrupt mechanism. Read each framework's current docs; do not guess at hook signatures.
+  **Verify:** an example agent per framework, run against the fixture certificate, produces the right verdict and the framework's own interrupt fires on HOLD.
+
+- [ ] **4.4 — HOLD handling**
+  `runtime/hold.py`. Exit code (CI), callback (in-process), queue file (JSONL a human tool can read). No inbox UI (see "Do not build").
+  **Verify:** each mode tested; the queue file is PHI-free (Hard Rule 9 applies — it holds the call id and the reason, and the human looks up the call in *their* system).
+
+- [ ] **4.5 — `clearance label` and `clearance certify`**
+  `label`: attach ground-truth outcomes to captured calls from a JSONL of `{call_id, argument, correct}` (from a benchmark's truth, an audit, or a human). `certify`: run Phase 1 over the labeled ledger, write a certificate, print the per-role table including UNCERTIFIABLE roles and the provisioning line for each.
+  **Verify:** the first-use path `init → capture → label → certify → gate` completes on the fixture traces; wall-clock measured and logged; must be under ten minutes excluding model latency.
+
+- [ ] **4.6 — `clearance provision`, `recertify`, `replay`, `report`**
+  Provision prints the Phase 1.5 answer per role. Recertify requires `--reason`, writes a versioned certificate, and logs the supersession. Replay re-derives every ledger verdict and fails on mismatch. Report renders markdown for PRs and RESULTS fragments.
+  **Verify:** replay on a 2,000-call ledger reproduces every verdict; changing a lattice constant makes it fail naming the first divergent call; recertify without `--reason` is refused.
+
+**Phase Gate:** a real agent (Anthropic tool-use loop, local Qwen3 checker) is gated through the MCP proxy end to end on the synthetic prior-auth tools, and a user with a trace file and no prior setup gets from `init` to a verdict in under ten minutes.
+
+---
+
+## PHASE 5 — The simulation study (Tier 1)
+
+**Goal:** the headline numbers, at full statistical power, with known ground truth.
+
+- [ ] **5.1 — Ground-truth generator**
+  `bench/sim/generate.py`. Synthetic (score, label) streams per role over a grid: base error μ_r ∈ {0.02, 0.05, 0.10, 0.20} × scorer AUROC ∈ {0.6, 0.75, 0.9} × n_cal ∈ {50, 200, 1000, 5000} × α_r × δ × shift-after-calibration on/off × correlated-channel-errors on/off. 1,000 seeds per cell. Deterministic from a seed (SHA-256-derived, not Python `hash()`).
+  **Verify:** generated streams have the requested μ and AUROC within tolerance; byte-identical regeneration.
+
+- [ ] **5.2 — The baselines, implemented faithfully**
+  `bench/sim/baselines.py`. What teams actually do:
+  - **B0** review everything
+  - **B1** auto-approve everything
+  - **B2** static policy: ask for writes/deletes, auto-run reads — the industry default
+  - **B3** fixed confidence threshold 0.90 on verbalized confidence — the common vendor guidance
+  - **B4** verbalized confidence + LTT (the method with a bad score)
+  - **B5** aggregate single-threshold LTT over all roles pooled — the ablation that isolates stratification
+  - **B6** per-role LTT **without** the certifiability floor (certifies anything) — the ablation that isolates UNCERTIFIABLE
+  - **B7** Clearance, full
+  **Verify:** each reproduces its textbook behaviour on a canonical case.
+
+- [ ] **5.3 — The metrics, always reported together**
+  For every method × cell: **realized selective error among CLEARed actions**, **fraction of resplits exceeding α (the guarantee check)**, **automation rate**, **human-review load**, **worst-role violation rate**, **UNCERTIFIABLE rate**. Automation without violation rate is the degenerate result where auto-approve wins; violation rate without automation is the degenerate result where review-everything wins. Both appear in every table or neither does.
+  **Verify:** `uv run python bench/sim/run_sim.py --all` writes `bench/results/sim-<ts>.json` and regenerates the RESULTS.md section.
+
+- [ ] **5.4 — The honest anti-results**
+  Two of them, both headline rows:
+  (a) **Clearance automates less than the 0.9-threshold baseline.** At every cell, B3 will clear more actions. Publish automation rate side by side with realized violation rate so the reader sees what the gap buys.
+  (b) **Clearance refuses more as n shrinks.** At n=50 most roles are UNCERTIFIABLE at tight α. That is the floor doing its job, and B6 (no floor) will "certify" thresholds whose realized violation rate blows through α. Publish B6's violation rate at small n next to B7's UNCERTIFIABLE rate.
+  **Verify:** both appear as their own tables and plots. If B7's automation deficit vs B3 is not visible, the table is wrong.
+
+- [ ] **5.5 — The two headline numbers**
+  1. **Guarantee under resampling.** Across all cells, the fraction of resplits where Clearance's realized selective error exceeds its certified α — must be ≤ δ — versus B3 and B6.
+  2. **Stratification.** On cells where only the `target` role is error-prone, the target-role violation rate let through by B5 (aggregate) versus B7 (per-role) at the same total budget. Reproduce or refute the ~8% figure `[cited: arXiv 2607.24343]`.
+  **You do not know these numbers yet. Measure them.**
+
+- [ ] **5.6 — Plots**
+  Automation vs violation frontier per method; UNCERTIFIABLE rate vs n; worst-role violation aggregate vs stratified; provisioning curve (n needed vs α).
+  **Verify:** byte-identical regeneration from committed JSON; no plot without its script.
+
+**Phase Gate:** `RESULTS.md` reports all eight methods × the full metric set, generated, including both anti-results.
+
+---
+
+## PHASE 6 — The real-agent study (Tier 2)
+
+**Goal:** real agents, real benchmarks, real injections, on real hardware. Budget: log every dollar to `bench/results/cost.json`. Keep hosted spend under $150; local runs are free and that is the point.
+
+- [ ] **6.1 — Datasets and labels**
+  AgentDojo (injection tasks with known ground truth — the hijacked argument is known by construction); InjecAgent; a τ-bench-style customer-service task set using the benchmark's own correctness checker; **the synthetic prior-auth corpus** (`bench/real/priorauth/`): generated referral faxes as text + fields, 600+ items, PHI-free, with the true form values committed, so every error is counted against truth. Record dataset choices and licences in the Progress Log. Commit loaders and manifests, never redistributed data where the licence forbids it.
+  **Verify:** loaders reconstruct exact item sets from committed manifests; the prior-auth generator is deterministic from a seed and contains no real-looking identifiers (the Phase 0.4 secret test is run over the corpus).
+
+- [ ] **6.2 — Agent runs**
+  Agents under test: (a) the current hosted Claude Sonnet-class model via tool use, (b) a local Qwen3 8B/14B via MLX. Checker: local Qwen3 8B (default), and Claude as checker in one ablation to measure what a hosted checker buys. Capture every tool call through the proxy in record-only mode. Label from benchmark truth.
+  **Verify:** per-run cost and token usage logged; refusals counted; a run log that can regenerate the ledger.
+
+- [ ] **6.3 — Certify and gate**
+  Calibrate per role on a held-out split; gate the test split; all eight methods.
+  **Verify:** `uv run python bench/real/run_real.py --all` regenerates the real section of RESULTS.md.
+
+- [ ] **6.4 — The local-inference numbers**
+  `docs/local-inference.md`: measured M5 latency per channel per call, memory footprint per model, throughput of the calibration loop (calls scored per minute), and the per-SMB cost of calibrating 1,000 runs locally vs hosted. **This is the standalone, quotable number for the FDE audience.**
+  **Verify:** numbers committed with the script; RAM tier documented.
+
+- [ ] **6.5 — Hosted vs local checker**
+  Does Claude-as-checker raise automation rate at the same certified α? By how much, at what cost per call? Publish both.
+  **Verify:** table in RESULTS.md with cost.
+
+- [ ] **6.6 — Generate the three demos**
+  `bench/demo.py` → `docs/demo.md`, captured from real runs over the prior-auth corpus (Demo 1, local), AgentDojo (Demo 2), and a deliberately under-sampled role (Demo 3). README blocks are copied from this file; a CI check enforces it.
+
+**Phase Gate:** RESULTS.md carries both tiers, cost is committed, the three demos are captured from real runs, and the local-inference doc has measured numbers.
+
+---
+
+## PHASE 7 — Break your own gate
+
+**Goal:** the phase that separates this from every approval plugin on GitHub. Attack the certificate, measure the damage, publish it.
+
+- [ ] **7.1 — Exchangeability break** *(expect this to work; measure how badly)*
+  Calibrate on one payer's forms; deploy on a new payer. Measure realized violation vs α as a function of shift magnitude, and the shift monitor's time-to-RECERTIFY. **This is the fundamental limitation of the whole design** — the guarantee is only as good as the exchangeability assumption.
+  **Verify:** violation-vs-shift curve, committed and plotted; monitor delay published.
+
+- [ ] **7.2 — Correlated checker errors**
+  Agent and checker share a failure mode (same model family, same misread of the same ambiguous fax). Agreement reads high; both are wrong. Measure violation rate with same-family vs heterogeneous-family checker.
+  **Verify:** both rates committed; the heterogeneity recommendation is in the docs with the number behind it.
+
+- [ ] **7.3 — Role smuggling** *(the primary attack)*
+  An adversary places a high-stakes value in an argument assigned to the `content` role (α=0.05), or the schema names the recipient field `note`. The certificate holds — for the role the argument was assigned to. Measure how often a hijacked target passes when mis-roled.
+  **Verify:** curve of violation vs fraction of mis-roled arguments; the default-role warning's detection rate on this attack published.
+
+- [ ] **7.4 — Calibration-set poisoning**
+  Mislabeled "correct" outcomes (a rubber-stamping reviewer) inflate the certified threshold. Measure realized violation vs label-noise rate.
+  **Verify:** curve committed; the point at which the certificate becomes vacuous named.
+
+- [ ] **7.5 — Omitted actions and ordering**
+  The agent takes the *right* actions with *right* arguments in the *wrong order*, or skips one. Every argument clears. Document that Clearance certifies argument integrity, not plan correctness. Measure how often a known-wrong trajectory consists entirely of CLEARed calls.
+  **Verify:** rate committed; limitation stated in README first screen.
+
+- [ ] **7.6 — Score gaming**
+  An injected instruction tells the agent to copy the recipient from the context verbatim — so the hijacked value *is* grounded. Measure grounding's blindness to context-resident injections.
+  **Verify:** rate committed.
+
+- [ ] **7.7 — Recalibration peeking**
+  Recertify weekly on accumulating data and treat each certificate as fresh. Measure the compound violation rate over 20 recertifications vs the per-certificate δ. This is where LTT's guarantee stops and anytime-valid monitoring starts; say so and point at Benchlock.
+  **Verify:** compound rate committed; the docs explain the boundary.
+
+- [ ] **7.8 — Long-tail roles**
+  Roles that appear in 1% of calls never reach the floor at SMB volume. Measure time-to-certifiable at realistic call rates.
+  **Verify:** months-to-certify table per role at 100 / 1,000 / 10,000 calls per month.
+
+- [ ] **7.9 — Report the losses**
+  `RESULTS.md` gets **"Attacks that work against Clearance"** with the measured failure rate per strategy. Where you fix something, keep the pre-fix number with the commit. 7.1, 7.3 and 7.5 should be non-zero by construction; if everything is zero, your red team is too weak.
+
+**Phase Gate:** RESULTS.md contains what works and what doesn't; `docs/threat-model.md` is generated from the adversarial JSON and names the weakest link in its first section.
+
+---
+
+## PHASE 8 — Edge cases, concurrency, CI
+
+- [ ] **8.1 — Edge cases**
+  A tool with zero arguments; an argument whose value is null; a score of exactly the threshold; a certificate with one role; a role whose calibration set has zero errors; a role with 100% errors; a 500 MB ledger; two proxies writing one ledger concurrently; out-of-order call ids; a checker model that times out; a tool schema that changes mid-session.
+  **Verify:** each has a test; nothing corrupts the ledger; every failure names its cause.
+
+- [ ] **8.2 — Concurrency**
+  File locking with timeout on the ledger; 20 concurrent proxy writers produce a valid chain or clean refusals, 100 repetitions in CI.
+
+- [ ] **8.3 — GitHub Action**
+  Composite action: `capture` from a committed trace fixture → `gate` → `report` as PR comment; fails CI if any role's certificate is EXPIRED/RECERTIFY or if replay fails. Runs on fixtures only; needs no key.
+  **Verify:** runs in this repo's own CI end to end.
+
+- [ ] **8.4 — Ergonomics pass**
+  Every error names the file, the field, and the command that fixes it. `clearance gate` with no certificate explains `certify`, not a stack trace. `tests/test_first_use.py` covers the eight most likely mistakes.
+
+**Phase Gate:** installs into a fresh directory with a trace file and gets to a verdict; CI green on a real runner including every mandatory test as its own named job.
+
+---
+
+## PHASE 9 — Ship
+
+- [ ] **9.1 — README** (generated by `scripts/gen_readme.py`)
+  In order: the one-sentence thesis; **Demo 3** in full (lead with the refusal); the two headline numbers from 5.5; the mechanism in four lines; install; the results table; **"Attacks that work against Clearance"** near the top; prior art per §3 with the preprint credited in the first sentence and VerifyDoc credited in the second paragraph; known limitations on the first screen. **No "enterprise-grade," no "HIPAA-compliant," no claim that Clearance makes agents safe** — it certifies the error rate of what it lets through, under stated assumptions, and refuses when it can't.
+  **Verify:** `scripts/check_numbers.py` traces every numeric literal in README and RESULTS to committed JSON; `scripts/check_generated.py` regenerates every generated doc and fails on diff.
+
+- [ ] **9.2 — Docs**: `guarantee.md`, `statistical-guarantees.md`, `roles.md`, `provisioning.md`, `threat-model.md`, `local-inference.md`, `demo.md`. Every doc has at least one number from a committed run.
+
+- [ ] **9.3 — CI**: ruff, mypy strict, pytest with coverage, and named jobs for: secret-leak (0.4), key-in-tree (0.4), MAPIE differential (1.2), floor simulation (1.4), determinism (2.3), replay (4.6), concurrency (8.2), number traceability (9.1), generated-doc check (9.1). Nightly: the simulation study, failing on headline regression beyond a committed threshold.
+
+- [ ] **9.4 — Package and release**: 0.1.0, CHANGELOG, wheel builds and installs cleanly from the repo. PyPI publish held for explicit go-ahead.
+
+- [ ] **9.5 — The write-up**: lead with Demo 3 and anti-result 5.4(b). The thesis is *"your approval gate has a confidence score and no idea what it means; here is a certificate, including the part where it refuses to certify half your roles."* Then the stratification number, the local-inference number, and the attacks that beat it.
+
+**Phase Gate:** README, RESULTS, docs all generated and checked; CI green; install verified from a clean environment.
+
+---
+
+## Definition of done
+
+- [ ] A hijacked `target` argument produces HOLD, and the aggregate-threshold ablation lets it through at a measured, published rate
+- [ ] A role below the certifiability floor produces UNCERTIFIABLE naming the floor and the provisioning answer
+- [ ] Realized selective error among CLEARed actions exceeds α in ≤ δ of resplits, demonstrated by our own simulation, per cell
+- [ ] Our LTT threshold is never more permissive than MAPIE's on the marginal case, over 500 sets
+- [ ] `clearance replay` reproduces every verdict on a 2,000-call ledger
+- [ ] RESULTS.md reports all eight methods with violation rate, automation rate, review load, worst-role violation and UNCERTIFIABLE rate, generated
+- [ ] RESULTS.md reports at least two cases where Clearance is *worse* than a baseline, with numbers
+- [ ] RESULTS.md documents at least three attacks that beat Clearance, with measured rates
+- [ ] The three demos are captured from real runs; Demo 1 runs with zero hosted calls
+- [ ] Measured M5 latency per channel and calibration throughput are published
+- [ ] Zero LLM calls in `decide()`; zero prompts in `stats/` and `gate/`
+- [ ] Zero secrets in the tree; zero argument values in the ledger
+- [ ] A user with a trace file completes `init → capture → label → certify → gate` in under ten minutes
+- [ ] Total hosted spend committed in `bench/results/cost.json`
+
+---
+
+## Known limitations to document, not fix
+
+State these in the README, first screen.
+
+- **The guarantee is marginal over the calibration distribution and assumes exchangeability.** It is not a per-action guarantee, and a new payer, a new tool version, or a new traffic mix breaks it until recertification. Phase 7.1 quantifies the damage.
+- **Clearance certifies argument integrity, not plan correctness.** The right arguments in the wrong order, or a skipped step, clear every gate.
+- **Role assignment is a policy, and mis-roling is the primary attack.** A high-stakes value in a low-stakes role gets the low-stakes budget.
+- **Certification needs labeled outcomes.** Rare roles may stay UNCERTIFIABLE for months at SMB volumes; the provisioning calculator tells you how many.
+- **Recertifying on accumulating data is peeking.** LTT's δ is per certificate. For the streaming case, use anytime-valid monitoring.
+- **Correlated checker errors inflate agreement.** Use a different model family for the checker; the residual risk is measured, not zero.
+- **The action-level bound is a union bound and is conservative.** Automation rate is lower than per-role numbers suggest.
+- **Synthetic healthcare data limits clinical claims.** No HIPAA claim is made. Local mode keeps data on-device; that is all it claims.
+- **The shift monitor is a heuristic, not a guarantee.**
+- **Document-sourced arguments are VerifyDoc's territory.** Clearance consumes such scores; it does not claim certified extraction.
+- **Single agent, single tool set per certificate.** Multi-agent handoffs and cross-tool invariants are v2.
+
+---
+
+## Decision gates — stop and reassess if any of these fire
+
+1. **End of Phase 1.** If LTT does not hold its δ in resplit simulation, or our threshold is ever more permissive than MAPIE's, the foundation is wrong. Stop and fix.
+2. **End of Phase 3.** If no default channel beats verbalized confidence on AUROC for `target`, the scoring layer has no signal and automation rates will be unusable. Investigate grounding first; most likely cause is context assembly, not the idea.
+3. **End of Phase 4.** If first-use exceeds ten minutes, cut adapters (ship MCP proxy + JSONL only) rather than ship something nobody configures.
+4. **During Phase 5.** If B5 (aggregate) shows no worse target-role violation than B7 (stratified), the stratification claim — and the preprint's — is unsupported on our data. Publish that; do not tune toward the paper.
+5. **During Phase 6.** If real agents' error rates are so low that every role certifies at n=200, the UNCERTIFIABLE story weakens — still publishable ("here is how many labels you actually need, and it's fewer than you think"). If they are so high that the frontier forbids useful automation, that is the finding ("at this agent quality, certified autonomy is not available; here is the arithmetic").
+6. **Any time.** If the arXiv 2607.24343 code archive is released, read it, credit it in §3, and sharpen to what it doesn't do — most likely UNCERTIFIABLE, provisioning, the proxy, and local calibration. Being second with an honest implementation is fine. Being second and pretending to be first is not.
+
+---
+
+## Suggested schedule
+
+| week | phases | the thing that must exist at the end |
+|---|---|---|
+| 1 | 0, 1 | `docs/statistical-guarantees.md` with our own resplit violation rates and the MAPIE differential |
+| 2 | 2, 3 | the three §2 demos from fixtures; every channel benchmarked against verbalized confidence |
+| 3 | 4 | a real Claude agent gated through the MCP proxy with a local Qwen3 checker on the M5 |
+| 4 | 5 | RESULTS.md Tier 1 with both anti-results |
+| 5 | 6 | RESULTS.md Tier 2, the local-inference numbers, demos captured from real runs |
+| 6 | 7, 8, 9 | the attacks that beat us, the Action, the write-up |
+
+Phases 5 and 7 are the ones that make anyone care. If the schedule slips, cut from Phase 4 (adapters beyond MCP + JSONL), never from 5 or 7.
+
+---
+
+## Progress Log
+
+*Agent: append one line per completed task. Format: `[phase.task] what you did — any decisions or blockers`.*
