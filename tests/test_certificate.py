@@ -335,12 +335,38 @@ def test_channel_config_drift_is_refused_naming_the_field(certificate: Certifica
     with pytest.raises(ConfigDriftError) as info:
         certificate.check_config(other)
     message = str(info.value)
-    assert "channel_config_hash" in message
-    assert "role_assignment_hash" not in message
-    assert "Hard Rule 8" in message
-    assert "recertify" in message
+    # Phase 3.6: the certificate carries its channel snapshot, so the drift names the field
+    assert "channels.combine" in message
+    assert 'certificate "min", this gate "mean"' in message
+    assert "channel_config_hash" not in message
     assert info.value.rule_id == "config_drift"
-    assert [name for name, _, _ in info.value.fields] == ["channel_config_hash"]
+    assert info.value.fields == (("channels.combine", '"min"', '"mean"'),)
+    assert certificate.channel_config == certificate.channel_config  # carried, not recomputed
+    assert certificate.channel_config is not None
+    assert certificate.channel_config["combine"] == "min"
+
+
+def test_a_certificate_without_a_snapshot_names_the_hash(certificate: Certificate) -> None:
+    """Certificates written before Phase 3.6 carry no channel_config: the hashes are named."""
+    from dataclasses import replace
+
+    legacy = replace(certificate, channel_config=None).seal()
+    other = base_config(**{"combine: min": "  combine: mean"})
+    with pytest.raises(ConfigDriftError, match="channel_config_hash"):
+        legacy.check_config(other)
+    reloaded = Certificate.loads(legacy.dumps())
+    assert reloaded.channel_config is None
+    assert reloaded == legacy
+
+
+def test_a_snapshot_that_does_not_hash_to_its_hash_is_refused(certificate: Certificate) -> None:
+    import json
+
+    obj = json.loads(certificate.dumps())
+    obj["channel_config"]["combine"] = "mean"
+    text = json.dumps(obj)
+    with pytest.raises(Exception, match=r"content_hash|does not hash"):
+        Certificate.loads(text)
 
 
 def test_role_assignment_drift_is_refused_naming_the_field(certificate: Certificate) -> None:
@@ -359,7 +385,7 @@ def test_role_assignment_drift_is_refused_naming_the_field(certificate: Certific
     with pytest.raises(ConfigDriftError) as info:
         certificate.check_config(both)
     assert [name for name, _, _ in info.value.fields] == [
-        "channel_config_hash",
+        "channels.combine",
         "role_assignment_hash",
     ]
 

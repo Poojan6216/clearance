@@ -332,6 +332,26 @@ class ChannelsConfig(StrictModel):
             )
         if self.weights and any(w <= 0 for w in self.weights.values()):
             raise ValueError("every channels.weights value must be positive")
+        if self.weights:
+            listed = {
+                channel
+                for channels in (
+                    self.target,
+                    self.credential,
+                    self.command,
+                    self.selector,
+                    self.control,
+                    self.content,
+                )
+                for channel in channels
+            }
+            unweighted = sorted(c.value for c in listed if c not in self.weights)
+            if unweighted:
+                raise ValueError(
+                    f"channels.combine is 'weighted' but channels.weights gives no weight to "
+                    f"{', '.join(unweighted)}, which some role lists; every listed channel needs "
+                    "a positive weight"
+                )
         return self
 
     def for_role(self, role: ArgumentRole) -> tuple[ChannelId, ...]:
@@ -458,11 +478,13 @@ class ClearanceConfig(StrictModel):
             )
         return value
 
-    def channel_config_hash(self) -> str:
-        """Hash of the channel lists, the combination rule and the allow-lists. Baked into every
-        certificate. Fields added after schema version 1 shipped are left out while at their
-        default, so upgrading Clearance alone never invalidates a certificate; setting one does."""
-        data = self.channels.model_dump(mode="json")
+    def channel_config_snapshot(self) -> dict[str, object]:
+        """The channel configuration exactly as it is hashed: the per-role channel lists, the
+        combination rule and weights, the allow-lists and the grounding rule. Fields added after
+        schema version 1 shipped are left out while at their default, so upgrading Clearance
+        alone never invalidates a certificate; setting one does. Certificates carry this
+        snapshot so a drift can be named field by field (``channels.combine: min → mean``)."""
+        data: dict[str, object] = self.channels.model_dump(mode="json")
         defaults = ChannelsConfig.model_fields
         for field_name in CHANNEL_HASH_OPTIONAL_FIELDS:
             default = defaults[field_name].get_default(call_default_factory=True)
@@ -470,7 +492,11 @@ class ClearanceConfig(StrictModel):
                 default = default.model_dump(mode="json")
             if data.get(field_name) == default:
                 data.pop(field_name, None)
-        return hash_json(data)
+        return data
+
+    def channel_config_hash(self) -> str:
+        """Hash of ``channel_config_snapshot()``. Baked into every certificate."""
+        return hash_json(self.channel_config_snapshot())
 
     def role_assignment_hash(self) -> str:
         """Hash of the role-assignment rules. Baked into every certificate."""

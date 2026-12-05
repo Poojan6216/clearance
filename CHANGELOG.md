@@ -101,6 +101,13 @@ All notable changes to this project are documented here. The format follows
   `bench/results/channels-priorauth.json`: grounding beats the verbalized baseline on `target`
   (0.936 vs 0.506), `credential` and `content`, not on `selector` (0.750 vs 0.803) or `control`;
   the injected recipient scores below 0.5 in 400 of 400 traces (Phase 3.4).
+- Combination fixed before calibration: `channels/combine.py` with `min`, `mean` and
+  `weighted` (weights renormalised over the channels that scored; every listed channel must
+  carry a weight, checked at config load) and `score_call`, the scoring pass that runs each
+  role's channels once per call and writes a value-free `ScoredCall`. Certificates now carry
+  the channel-configuration snapshot behind `channel_config_hash`, so a gate running a
+  different rule refuses them naming the field (`channels.combine: "min" → "mean"`); older
+  certificates without the snapshot still name the hash (Phase 3.6).
 
 ### Fixed
 

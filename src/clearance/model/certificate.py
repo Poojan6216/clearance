@@ -39,7 +39,7 @@ from ulid import ULID
 
 from clearance.config import ClearanceConfig, DeltaAllocation, RiskDefinition
 from clearance.errors import AssumptionViolationError, ClearanceError, LatticeError
-from clearance.hashing import hash_json
+from clearance.hashing import canonical_json, hash_json
 from clearance.model.calls import ArgumentRole
 from clearance.model.jsonio import StrictReader
 from clearance.stats.floor import describe_floor, max_automation_rate, min_hold_fraction
@@ -98,7 +98,7 @@ class ConfigDriftError(LatticeError):
         self.fields: tuple[tuple[str, str, str], ...] = tuple(fields)
         names = ", ".join(name for name, _, _ in self.fields)
         details = "; ".join(
-            f"{name}: certificate {theirs[:12]}…, this gate {ours[:12]}…"
+            f"{name}: certificate {_short(theirs)}, this gate {_short(ours)}"
             for name, theirs, ours in self.fields
         )
         super().__init__(
@@ -108,6 +108,31 @@ class ConfigDriftError(LatticeError):
             "with that configuration, or recertify under this one with "
             "`clearance recertify --reason ...`"
         )
+
+
+def _short(value: str) -> str:
+    """A hash is shown by its first twelve characters; a field value is shown whole."""
+    return f"{value[:12]}…" if len(value) == _HEX64 else value
+
+
+def channel_config_drift(
+    certificate: Mapping[str, object] | None,
+    certificate_hash: str,
+    gate: Mapping[str, object] | None,
+    gate_hash: str,
+) -> list[tuple[str, str, str]]:
+    """The hashed channel fields that differ, named one by one when both snapshots are known
+    (``channels.combine``: ``min`` vs ``mean``), else the two hashes. Empty when they agree."""
+    if certificate_hash == gate_hash:
+        return []
+    if certificate is None or gate is None:
+        return [("channel_config_hash", certificate_hash, gate_hash)]
+    drift: list[tuple[str, str, str]] = []
+    for key in sorted(set(certificate) | set(gate)):
+        theirs, ours = certificate.get(key), gate.get(key)
+        if theirs != ours:
+            drift.append((f"channels.{key}", canonical_json(theirs), canonical_json(ours)))
+    return drift or [("channel_config_hash", certificate_hash, gate_hash)]
 
 
 class UnknownRoleError(LatticeError):
@@ -352,6 +377,10 @@ class Certificate:
     action: ActionCertificate | None = None
     """The optional separately calibrated action-level certificate (BUILD_SPEC §7)."""
 
+    channel_config: Mapping[str, object] | None = None
+    """The channel configuration ``channel_config_hash`` is the hash of, so a drift can be named
+    field by field. Certificates written before Phase 3.6 do not carry it."""
+
     def __post_init__(self) -> None:
         if not self.cert_id:
             raise AssumptionViolationError("cert_id must be non-empty")
@@ -454,6 +483,7 @@ class Certificate:
             "horizon_calls": self.horizon_calls,
             "action_level_bound": self.action_level_bound,
             "action": self.action.to_json() if self.action is not None else None,
+            **({"channel_config": self.channel_config} if self.channel_config is not None else {}),
         }
 
     def expected_hash(self) -> str:
@@ -478,10 +508,12 @@ class Certificate:
 
     def check_config(self, config: ClearanceConfig) -> None:
         """Raise ``ConfigDriftError`` naming every hashed config field that differs (rule 2)."""
-        drift: list[tuple[str, str, str]] = []
-        ours_channels = config.channel_config_hash()
-        if ours_channels != self.channel_config_hash:
-            drift.append(("channel_config_hash", self.channel_config_hash, ours_channels))
+        drift = channel_config_drift(
+            self.channel_config,
+            self.channel_config_hash,
+            config.channel_config_snapshot(),
+            config.channel_config_hash(),
+        )
         ours_roles = config.role_assignment_hash()
         if ours_roles != self.role_assignment_hash:
             drift.append(("role_assignment_hash", self.role_assignment_hash, ours_roles))
@@ -574,6 +606,17 @@ class Certificate:
             if action_raw is not None
             else None
         )
+        snapshot_raw = reader.raw("channel_config") if "channel_config" in content else None
+        if snapshot_raw is not None and not isinstance(snapshot_raw, Mapping):
+            raise ValueError("channel_config must be an object")
+        snapshot: Mapping[str, object] | None = (
+            {str(k): v for k, v in snapshot_raw.items()} if snapshot_raw is not None else None
+        )
+        if snapshot is not None and hash_json(snapshot) != reader.string("channel_config_hash"):
+            raise ValueError(
+                "channel_config does not hash to channel_config_hash; the certificate is "
+                "inconsistent with itself"
+            )
         cert = cls(
             cert_id=reader.string("cert_id"),
             version=reader.integer("version"),
@@ -591,6 +634,7 @@ class Certificate:
             action_level_bound=_number(reader, "action_level_bound"),
             content_hash=stored,
             action=action,
+            channel_config=snapshot,
         )
         reader.done()
         return cert
@@ -771,5 +815,6 @@ def build_certificate(
         action_level_bound=bound,
         content_hash="",
         action=action,
+        channel_config=config.channel_config_snapshot(),
     )
     return unsealed.seal()

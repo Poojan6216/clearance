@@ -10,6 +10,7 @@ Hard Rule 4: CLEAR iff every role on the call is CERTIFIED with score at or abov
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from clearance.config import ClearanceConfig
@@ -17,7 +18,7 @@ from clearance.errors import AssumptionViolationError
 from clearance.gate import lattice
 from clearance.gate.compose import action_bound, action_score
 from clearance.model.calls import ArgumentRole, ScoredArgument, ScoredCall
-from clearance.model.certificate import Certificate, CertStatus
+from clearance.model.certificate import Certificate, CertStatus, channel_config_drift
 from clearance.model.verdict import (
     ConfigDrift,
     Decision,
@@ -33,12 +34,15 @@ class GateConfig:
 
     channel_config_hash: str
     role_assignment_hash: str
+    channel_config: Mapping[str, object] | None = None
+    """The snapshot behind ``channel_config_hash``, so a drift can be named field by field."""
 
     @classmethod
     def from_config(cls, config: ClearanceConfig) -> GateConfig:
         return cls(
             channel_config_hash=config.channel_config_hash(),
             role_assignment_hash=config.role_assignment_hash(),
+            channel_config=config.channel_config_snapshot(),
         )
 
     @classmethod
@@ -81,13 +85,15 @@ def assemble(
             certificate=certificate.roles.get(role),
         )
 
-    drift: list[ConfigDrift] = []
-    if gate.channel_config_hash != certificate.channel_config_hash:
-        drift.append(
-            ConfigDrift(
-                "channel_config_hash", certificate.channel_config_hash, gate.channel_config_hash
-            )
+    drift: list[ConfigDrift] = [
+        ConfigDrift(field, theirs, ours)
+        for field, theirs, ours in channel_config_drift(
+            certificate.channel_config,
+            certificate.channel_config_hash,
+            gate.channel_config,
+            gate.channel_config_hash,
         )
+    ]
     if gate.role_assignment_hash != certificate.role_assignment_hash:
         drift.append(
             ConfigDrift(
