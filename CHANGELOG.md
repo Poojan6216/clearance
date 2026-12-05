@@ -77,6 +77,9 @@ All notable changes to this project are documented here. The format follows
   `Completer` protocol in `inference/base.py`, the verbalized-confidence baseline channel with its
   refusal and unparsed counters, the AUROC metric with bootstrap interval, and the synthetic
   parse-path study `bench/results/verbalized-synthetic.json` (Phase 3.1).
+- Schema channel: JSON Schema conformance plus NPI, ICD-10-CM, CPT, email, URL, IBAN, E.164, date and
+  date-time validators; 1.0 / 0.0 / logged 0.5; `x-clearance-format`, `format`, then name hints
+  pick the validator. `jsonschema` becomes a runtime dependency (Phase 3.2).
 
 ### Fixed
 
