@@ -47,6 +47,10 @@ local = [
 providers = [
     "anthropic>=2.17",
 ]
+adapters = [
+    "langgraph>=1.2",
+    "openai-agents>=0.26",
+]
 
 [project.scripts]
 clearance = "clearance.cli:app"

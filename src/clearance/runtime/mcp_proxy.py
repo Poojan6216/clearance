@@ -24,7 +24,6 @@ schemas verbatim cannot use.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -37,17 +36,15 @@ from mcp.server.stdio import stdio_server
 
 from clearance.channels.base import Channel
 from clearance.channels.build import build_channels
-from clearance.channels.combine import score_call
 from clearance.config import ChannelId, ClearanceConfig
 from clearance.errors import ClearanceError
 from clearance.ledger.log import Ledger, MetaValue, RecordKind
 from clearance.logs import get_logger
 from clearance.model.calls import ScoredCall, ToolCall, new_call_id
 from clearance.model.certificate import Certificate
-from clearance.model.verdict import Decision
 from clearance.roles.assign import RoleAssigner
-from clearance.runtime.gate_run import gate_one
-from clearance.runtime.hold import HoldCallback, HoldHandler, HoldNotice, handler_for, notice_for
+from clearance.runtime.hold import HoldCallback, HoldHandler, handler_for
+from clearance.runtime.middleware import Gated, Gatekeeper, UnscorableCallError
 
 log = get_logger("mcp_proxy")
 
@@ -89,35 +86,13 @@ def _error(text: str) -> types.CallToolResult:
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=True)
 
 
-HOLD_MESSAGES: Mapping[str, str] = {
-    "hold": (
-        "Clearance held this call: it was NOT forwarded to the tool. A person must review it in "
-        "the system of record by call id. Do not retry with the same arguments."
-    ),
-    "uncertifiable": (
-        "Clearance cannot certify this call under the current certificate: it was NOT forwarded "
-        "to the tool. A person must perform this action. Do not retry."
-    ),
-    "refused": (
-        "Clearance refused to decide this call and did NOT forward it to the tool: a precondition "
-        "of the certificate failed. Tell the user; a person must act."
-    ),
-}
-
-
-def hold_payload(notice: HoldNotice, block: str, *, ts: str) -> dict[str, object]:
-    """What the agent gets back instead of the tool's result. Value-free: the notice's own
-    keys, the §2 block, and one sentence saying what to do."""
-    payload: dict[str, object] = dict(notice.to_json(ts=ts))
-    payload["clearance"] = notice.verdict
-    payload["message"] = HOLD_MESSAGES[notice.verdict]
-    payload["block"] = block
-    return payload
-
-
-def hold_result(notice: HoldNotice, block: str, *, ts: str) -> types.CallToolResult:
-    text = json.dumps(hold_payload(notice, block, ts=ts), ensure_ascii=False, indent=2)
-    return types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=True)
+def hold_result(gated: Gated) -> types.CallToolResult:
+    """The agent's result for a call that did not CLEAR: the payload as JSON text, ``is_error``
+    because the tool did not run. Not ``structuredContent``: a client would validate that
+    against the upstream tool's ``outputSchema``."""
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=gated.payload_text())], is_error=True
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,6 +172,20 @@ class ClearanceProxy:
         self._ledger = ledger
         self._assigner = assigner
         self._gate = gate
+        self._keeper: Gatekeeper | None = (
+            None
+            if gate is None
+            else Gatekeeper(
+                gate.certificate,
+                gate.config,
+                ledger=ledger,
+                channels=gate.channels,
+                holds=gate.holds,
+                assigner=assigner,
+                source="mcp",
+                caller="the MCP proxy",
+            )
+        )
         self._routes: dict[str, _Route] = {}
         self._context = ""
         self.counters = ProxyCounters()
@@ -299,14 +288,6 @@ class ClearanceProxy:
                 f"unknown tool {params.name!r}; this proxy exposes {sorted(self._routes)}"
             )
 
-        call = ToolCall(
-            call_id=new_call_id(),
-            tool_name=route.tool.name,
-            arguments=arguments,
-            context=self._context,
-            tool_schema=route.tool.input_schema,
-        )
-        assigned = self._assigner.assign_call(call)
         meta: dict[str, MetaValue] = {
             "source": "mcp",
             "adapter": "mcp",
@@ -314,76 +295,42 @@ class ClearanceProxy:
             "exposed_as": params.name,
         }
 
-        if self._gate is None:
-            self._ledger.append(
-                RecordKind.CAPTURE, call=ScoredCall.unscored(call, assigned), meta=meta
+        if self._keeper is None:
+            call = ToolCall(
+                call_id=new_call_id(),
+                tool_name=route.tool.name,
+                arguments=arguments,
+                context=self._context,
+                tool_schema=route.tool.input_schema,
             )
+            scored = ScoredCall.unscored(call, self._assigner.assign_call(call))
+            self._ledger.append(RecordKind.CAPTURE, call=scored, meta=meta)
             self.counters.captured += 1
             # The result goes straight back to the agent. It is never logged or inspected.
             return await route.upstream.session.call_tool(route.tool.name, arguments)
 
-        gate = self._gate
         try:
-            scored = score_call(call, assigned, gate.channels, gate.config.channels)
-        except ClearanceError as exc:
+            gated = self._keeper.gate(
+                route.tool.name,
+                arguments,
+                context=self._context,
+                tool_schema=route.tool.input_schema,
+                origin=route.upstream.name,
+                meta={"adapter": "mcp", "upstream": route.upstream.name, "exposed_as": params.name},
+            )
+        except UnscorableCallError as exc:
             self.counters.unscorable += 1
-            log.error(
-                "call could not be scored; not forwarded",
-                extra={
-                    "event": "proxy.unscorable",
-                    "call_id": call.call_id,
-                    "tool": route.tool.name,
-                    "error": type(exc).__name__,
-                },
-            )
-            return _error(
-                f"Clearance could not score this call and did NOT forward it to the tool: {exc}"
-            )
+            return _error(str(exc))
 
-        result, outcome = gate_one(scored, gate.certificate, gate.config)
-        meta["certificate_hash"] = gate.certificate.content_hash
-        meta["certificate_version"] = gate.certificate.version
-        meta["exit_code"] = int(outcome.exit_code)
-        if isinstance(result, Decision):
-            meta["action_level_bound"] = result.evidence.action_level_bound
-            meta["action_level_source"] = result.evidence.action_level_source
-        record = self._ledger.append(
-            RecordKind.VERDICT,
-            call=scored,
-            certificate_id=gate.certificate.cert_id,
-            verdict=outcome.verdict,
-            rule_id=outcome.rule_id,
-            meta=meta,
-        )
-        self.counters.verdicts[outcome.verdict] = self.counters.verdicts.get(outcome.verdict, 0) + 1
-        log.info(
-            "verdict",
-            extra={
-                "event": "proxy.verdict",
-                "call_id": call.call_id,
-                "tool": route.tool.name,
-                "verdict": outcome.verdict,
-                "rule_id": outcome.rule_id,
-                "certificate_id": gate.certificate.cert_id,
-            },
-        )
-        notice = notice_for(
-            result,
-            call_id=call.call_id,
-            tool_name=route.tool.name,
-            exit_code=outcome.exit_code,
-            source=route.upstream.name,
-            record=record,
-        )
-        if notice is None:
+        self.counters.verdicts[gated.verdict] = self.counters.verdicts.get(gated.verdict, 0) + 1
+        if gated.cleared:
             self.counters.forwarded += 1
             # CLEAR: the result goes straight back to the agent, never logged or inspected.
             return await route.upstream.session.call_tool(route.tool.name, arguments)
 
-        # Not CLEAR: the upstream is not called. The handler is told, the agent gets the notice.
+        # Not CLEAR: the upstream is not called. The handler was told; the agent gets the notice.
         self.counters.held += 1
-        gate.holds.handle(notice)
-        return hold_result(notice, outcome.block, ts=record.ts)
+        return hold_result(gated)
 
 
 async def run_stdio_proxy(

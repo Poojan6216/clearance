@@ -35,13 +35,8 @@ from clearance.ledger.log import Ledger, RecordKind
 from clearance.model.certificate import Certificate, ConfigDriftError
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.hold import NOTICE_KEYS, HoldNotice, QueueFileHolds, read_queue
-from clearance.runtime.mcp_proxy import (
-    CONTEXT_TOOL,
-    HOLD_MESSAGES,
-    ClearanceProxy,
-    ProxyGate,
-    Upstream,
-)
+from clearance.runtime.mcp_proxy import CONTEXT_TOOL, ClearanceProxy, ProxyGate, Upstream
+from clearance.runtime.middleware import HOLD_MESSAGES
 from tests.fixtures import make_gate_fixtures as fx
 from tests.fixtures.configs import base_config
 from tests.fixtures.tool_schemas import SEND_MESSAGE, SUBMIT_PRIOR_AUTH

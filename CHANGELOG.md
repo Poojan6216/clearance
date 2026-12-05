@@ -132,6 +132,10 @@ All notable changes to this project are documented here. The format follows
   value-free hold payload the agent can relay and never reach the upstream; drift is refused at
   assembly. `clearance gate --mcp-upstream` (with `--record-only` for capture), a channel
   factory from configuration, and a text completer over any provider (Phase 4.2).
+- In-process middleware (`Gatekeeper`: score, decide, record, notify, one path for every host)
+  and framework adapters that use each framework's own stop: an Anthropic tool-use loop helper
+  and tool-runner guard, a LangGraph tool wrapper that raises `interrupt()` on HOLD, and an
+  OpenAI Agents SDK tool input guardrail. New optional extra `adapters` (Phase 4.3).
 
 ### Fixed
 
