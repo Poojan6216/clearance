@@ -1,0 +1,87 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='760' height='440' viewBox='0 0 760 440' role='img' aria-label='Provisioning: calibration runs needed vs α'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<text x='64' y='24' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='15' font-weight='600' fill='#191919'>Provisioning: calibration runs needed vs α</text>
+<text x='64' y='42' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#666666'>δ = 0.05; expected n at base rate 0.05 (Phase 1.5 calculator)</text>
+<line x1='64' y1='379.47' x2='510' y2='379.47' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='383.47' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>20</text>
+<line x1='64' y1='349.68' x2='510' y2='349.68' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='353.68' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>50</text>
+<line x1='64' y1='327.14' x2='510' y2='327.14' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='331.14' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>100</text>
+<line x1='64' y1='304.61' x2='510' y2='304.61' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='308.61' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>200</text>
+<line x1='64' y1='274.82' x2='510' y2='274.82' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='278.82' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>500</text>
+<line x1='64' y1='252.28' x2='510' y2='252.28' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='256.28' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>1000</text>
+<line x1='64' y1='229.75' x2='510' y2='229.75' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='233.75' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>2000</text>
+<line x1='64' y1='199.95' x2='510' y2='199.95' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='203.95' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>5000</text>
+<line x1='64' y1='177.42' x2='510' y2='177.42' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='181.42' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>10000</text>
+<line x1='64' y1='154.88' x2='510' y2='154.88' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='158.88' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>20000</text>
+<line x1='64' y1='125.09' x2='510' y2='125.09' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='129.09' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>50000</text>
+<line x1='64' y1='102.56' x2='510' y2='102.56' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='106.56' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>100000</text>
+<line x1='64' y1='80.02' x2='510' y2='80.02' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='84.02' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>200000</text>
+<text x='84.10' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.001</text>
+<text x='137.18' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.002</text>
+<text x='207.37' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.005</text>
+<text x='260.46' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.01</text>
+<text x='313.54' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.02</text>
+<text x='383.73' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.05</text>
+<text x='436.82' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.1</text>
+<text x='489.90' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.2</text>
+<line x1='64' y1='388' x2='510' y2='388' stroke='#666666' stroke-width='1'/>
+<text x='287.00' y='428' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>α (log)</text>
+<text transform='translate(16 222.00) rotate(-90)' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>n needed (log)</text>
+<polyline points='84.10,196.99 137.18,219.53 207.37,249.36 260.46,271.96 313.54,294.61 383.73,324.94 436.82,347.78 489.90,372.22' fill='none' stroke='#257de0' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='84.10' cy='196.99' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='137.18' cy='219.53' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.37' cy='249.36' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='260.46' cy='271.96' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='313.54' cy='294.61' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='383.73' cy='324.94' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='436.82' cy='347.78' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='489.90' cy='372.22' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<polyline points='84.10,204.26 137.18,226.81 207.37,256.62 260.46,279.20 313.54,301.96 383.73,332.05 436.82,355.35 489.90,379.47' fill='none' stroke='#f47230' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='84.10' cy='204.26' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='137.18' cy='226.81' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.37' cy='256.62' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='260.46' cy='279.20' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='313.54' cy='301.96' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='383.73' cy='332.05' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='436.82' cy='355.35' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='489.90' cy='379.47' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='383.73,190.36 436.82,280.56 489.90,328.13' fill='none' stroke='#00b894' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='383.73' cy='190.36' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='436.82' cy='280.56' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='489.90' cy='328.13' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<polyline points='313.54,163.85 383.73,252.48 436.82,299.50 489.90,337.82' fill='none' stroke='#f2a600' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='313.54' cy='163.85' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='383.73' cy='252.48' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='436.82' cy='299.50' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='489.90' cy='337.82' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<polyline points='137.18,64.53 207.37,159.35 260.46,200.41 313.54,241.43 383.73,286.88 436.82,318.61 489.90,347.78' fill='none' stroke='#ee7fac' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='137.18' cy='64.53' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.37' cy='159.35' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='260.46' cy='200.41' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='313.54' cy='241.43' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='383.73' cy='286.88' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='436.82' cy='318.61' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<circle cx='489.90' cy='347.78' r='4' fill='#ee7fac' stroke='#ffffff' stroke-width='2'/>
+<line x1='534' y1='66' x2='550' y2='66' stroke='#257de0' stroke-width='2'/>
+<text x='556' y='70' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>floor, δ/3 (Clearance&#39;s share)</text>
+<line x1='534' y1='86' x2='550' y2='86' stroke='#f47230' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='90' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>floor, whole δ (pooled)</text>
+<line x1='534' y1='106' x2='550' y2='106' stroke='#00b894' stroke-width='2'/>
+<text x='556' y='110' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>expected, AUROC 0.6</text>
+<line x1='534' y1='126' x2='550' y2='126' stroke='#f2a600' stroke-width='2'/>
+<text x='556' y='130' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>expected, AUROC 0.75</text>
+<line x1='534' y1='146' x2='550' y2='146' stroke='#ee7fac' stroke-width='2'/>
+<text x='556' y='150' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>expected, AUROC 0.9</text>
+</svg>

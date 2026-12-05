@@ -153,6 +153,18 @@ All notable changes to this project are documented here. The format follows
   role from the ledger's own labelled pairs. `clearance report`: counts over a window (automation,
   review load, realized error among audited CLEARs, holds by rule and role, certificates and
   supersessions) as text, a markdown PR comment or a RESULTS fragment (Phase 4.6).
+- Tier 1 simulation study: `bench/sim/generate.py` grows a three-role `ActionModel` (uniform or
+  target-only error profile, correlated errors through a common cause, a prevalence shift after
+  calibration, an overconfident verbalized scorer beside the channels) with closed-form risk and
+  automation at any threshold; `bench/sim/baselines.py` implements B0–B7 (review everything,
+  auto-approve, static read/write policy, the fixed 0.90 verbalized threshold, verbalized + LTT,
+  pooled single-threshold LTT, per-role tuning without floor or test, Clearance);
+  `bench/sim/metrics.py` reports automation, review load, realized error, the closed-form
+  guarantee check, the finite-sample audit check, worst-role and target violation, UNCERTIFIABLE
+  rate and per-role error together; `bench/sim/run_sim.py --all` runs the 768-cell grid at 1,000
+  resplits a cell into `bench/results/sim-<ts>.json`; `bench/sim/plots.py` writes SVG without a
+  plotting library; `scripts/gen_results.py` renders `RESULTS.md` and `docs/plots/*.svg` from the
+  newest study and `--check` fails when they drift (Phase 5).
 
 ### Fixed
 

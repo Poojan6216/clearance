@@ -1,0 +1,50 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='760' height='440' viewBox='0 0 760 440' role='img' aria-label='UNCERTIFIABLE rate vs n, next to what certifying anyway costs'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<text x='64' y='24' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='15' font-weight='600' fill='#191919'>UNCERTIFIABLE rate vs n, next to what certifying anyway costs</text>
+<text x='64' y='42' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#666666'>B7 refuses where B6 certifies a threshold that violates α</text>
+<line x1='64' y1='388.00' x2='510' y2='388.00' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='392.00' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0</text>
+<line x1='64' y1='308.95' x2='510' y2='308.95' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='312.95' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.25</text>
+<line x1='64' y1='229.90' x2='510' y2='229.90' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='233.90' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.5</text>
+<line x1='64' y1='150.86' x2='510' y2='150.86' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='154.86' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.75</text>
+<line x1='64' y1='71.81' x2='510' y2='71.81' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='75.81' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>1</text>
+<text x='86.81' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>50</text>
+<text x='207.34' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>200</text>
+<text x='347.26' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>1000</text>
+<text x='487.19' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>5000</text>
+<line x1='64' y1='388' x2='510' y2='388' stroke='#666666' stroke-width='1'/>
+<text x='287.00' y='428' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>n_cal (log)</text>
+<text transform='translate(16 222.00) rotate(-90)' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>rate over resplits</text>
+<polyline points='86.81,71.81 207.34,71.81 347.26,72.19 487.19,118.26' fill='none' stroke='#257de0' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='86.81' cy='71.81' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.34' cy='71.81' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='347.26' cy='72.19' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='487.19' cy='118.26' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<polyline points='86.81,82.17 207.34,91.52 347.26,101.07 487.19,148.75' fill='none' stroke='#f47230' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='86.81' cy='82.17' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.34' cy='91.52' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='347.26' cy='101.07' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='487.19' cy='148.75' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='86.81,71.81 207.34,85.85 347.26,219.62 487.19,269.15' fill='none' stroke='#00b894' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='86.81' cy='71.81' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.34' cy='85.85' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='347.26' cy='219.62' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='487.19' cy='269.15' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<polyline points='86.81,187.43 207.34,195.72 347.26,211.97 487.19,235.15' fill='none' stroke='#f2a600' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='86.81' cy='187.43' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='207.34' cy='195.72' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='347.26' cy='211.97' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='487.19' cy='235.15' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<line x1='534' y1='66' x2='550' y2='66' stroke='#257de0' stroke-width='2'/>
+<text x='556' y='70' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>B7 UNCERTIFIABLE, α = 0.01</text>
+<line x1='534' y1='86' x2='550' y2='86' stroke='#f47230' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='90' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>B6 violation, α = 0.01</text>
+<line x1='534' y1='106' x2='550' y2='106' stroke='#00b894' stroke-width='2'/>
+<text x='556' y='110' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>B7 UNCERTIFIABLE, α = 0.05</text>
+<line x1='534' y1='126' x2='550' y2='126' stroke='#f2a600' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='130' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>B6 violation, α = 0.05</text>
+</svg>
