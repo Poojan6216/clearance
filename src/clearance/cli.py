@@ -21,6 +21,7 @@ from clearance.errors import ClearanceError
 from clearance.exit_codes import ExitCode
 from clearance.ledger.log import DEFAULT_LEDGER_PATH, Ledger
 from clearance.logs import configure_logging, get_logger
+from clearance.project import init_project
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.capture import CaptureFormat, capture_file
 
@@ -129,9 +130,48 @@ def _not_yet(command: str, phase: str) -> NoReturn:
 
 
 @app.command()
-def init() -> None:
-    """Detect the project shape and write a commented clearance.yaml."""
-    _not_yet("init", "0.6")
+def init(
+    directory: Annotated[
+        Path,
+        typer.Option("--dir", help="Project directory to initialise.", show_default="current dir"),
+    ] = Path(),
+) -> None:
+    """Detect the project, write a commented clearance.yaml, back up any existing one."""
+    root = directory.resolve()
+    if not root.is_dir():
+        typer.echo(f"{root} is not a directory", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    try:
+        result = init_project(root)
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+
+    if result.detection.findings:
+        for finding in result.detection.findings:
+            typer.echo(f"detected: {finding.evidence}")
+    else:
+        typer.echo("detected: nothing recognisable; wrote a generic config")
+
+    if result.config_written:
+        typer.echo(f"wrote {result.config_path}")
+    else:
+        typer.echo(f"{result.config_path} already matches; left as is")
+    if result.backup_path is not None:
+        typer.echo(f"backed up the previous config to {result.backup_path}")
+    typer.echo(f".gitignore: {result.gitignore_action.value} ({result.gitignore_path})")
+    for created in result.created_dirs:
+        typer.echo(f"created {created}")
+
+    typer.echo("next:")
+    if result.detection.findings:
+        for finding in result.detection.findings:
+            for step in finding.next_steps:
+                typer.echo(f"  {step}")
+    else:
+        typer.echo("  export tool calls as JSONL ({tool, arguments, context} per line), then")
+        typer.echo("  clearance capture <file>.jsonl")
+    typer.echo(f"  edit roles.*.alpha in {result.config_path.name}: those budgets are your policy")
 
 
 @app.command()

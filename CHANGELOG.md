@@ -22,3 +22,7 @@ All notable changes to this project are documented here. The format follows
 - `clearance capture` from universal JSONL traces, OpenTelemetry GenAI span exports, and a
   record-only MCP proxy (`--mcp-upstream`) with a `clearance_set_context` side channel
   (Phase 0.5). `mcp` is an optional extra.
+- `clearance init`: detects MCP configs, LangGraph projects and JSONL traces, writes a commented
+  `clearance.yaml` with next steps, backs up any existing config byte-for-byte, adds
+  `.clearance/` to `.gitignore`. The example config is generated from the same template
+  (Phase 0.6).

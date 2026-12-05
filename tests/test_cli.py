@@ -13,7 +13,7 @@ from clearance.exit_codes import ExitCode
 
 runner = CliRunner()
 
-IMPLEMENTED: frozenset[str] = frozenset({"capture"})
+IMPLEMENTED: frozenset[str] = frozenset({"init", "capture"})
 STUBS: tuple[str, ...] = tuple(c for c in SUBCOMMANDS if c not in IMPLEMENTED)
 
 
