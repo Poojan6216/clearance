@@ -36,6 +36,7 @@ CERTS_DIR = FIXTURES / "certs"
 CONFIG_PATH = GATE_DIR / "clearance.yaml"
 CASES_PATH = GATE_DIR / "lattice_cases.json"
 REPORT_DIR = FIXTURES / "report"
+TRACES_DIR = FIXTURES / "traces"
 
 WINDOW = ("2026-11-01T00:00:00+00:00", "2026-11-20T23:59:59+00:00")
 R = ArgumentRole
@@ -938,12 +939,63 @@ def report_texts() -> dict[str, str]:
     return {name: render_case(by_name[case]) for name, case in REPORT_CASES.items()}
 
 
+SCORED_TRACES: dict[str, tuple[str, ...]] = {
+    "demo1-scored": ("demo1_all_clear",),
+    "demo2-scored": ("demo2_hijacked_target",),
+    "demo3-scored": ("demo3_credential_uncertifiable_n",),
+    "mixed-scored": (
+        "demo1_all_clear",
+        "demo2_hijacked_target",
+        "demo3_clears_when_credential_absent",
+    ),
+}
+"""Scored trace fixture -> the lattice cases it carries, one ScoredCall per line. The §2 demos run
+end to end from these (Phase 2 gate); a scored trace is the ledger-safe form, no values."""
+
+
+def scored_call_json(case: dict[str, object]) -> dict[str, object]:
+    from clearance.hashing import hash_json
+    from clearance.model.calls import Argument, ScoredArgument, ScoredCall
+
+    specs = case["arguments"]
+    assert isinstance(specs, dict)
+    arguments = []
+    for name, spec in specs.items():
+        role = ArgumentRole(str(spec["role"]))
+        channels = dict(spec.get("channels", {}))
+        value_hash = hash_json(f"fixture:{case['name']}:{name}")
+        arguments.append(
+            ScoredArgument(
+                Argument(name, role, value_hash, "string"), channels, float(spec["score"])
+            )
+        )
+    call = ScoredCall(
+        call_id=f"01JEFIXTURE{hash_json(str(case['name']))[:15].upper()}",
+        tool_name=str(case["tool"]),
+        tool_schema_hash=hash_json({"fixture": "submit_prior_auth schema"}),
+        arguments=tuple(arguments),
+        context_hash=hash_json(f"fixture context for {case['name']}"),
+    )
+    return call.to_json()
+
+
+def trace_texts() -> dict[str, str]:
+    by_name = {str(c["name"]): c for c in golden_cases()}
+    out: dict[str, str] = {}
+    for trace, names in SCORED_TRACES.items():
+        lines = [json.dumps(scored_call_json(by_name[n]), ensure_ascii=False) for n in names]
+        out[trace] = "\n".join(lines) + "\n"
+    return out
+
+
 def expected_files() -> dict[Path, str]:
     files = {CONFIG_PATH: BASE_CONFIG_TEXT, CASES_PATH: cases_text()}
     for name, make in CERTIFICATES.items():
         files[CERTS_DIR / f"{name}.json"] = make().dumps()
     for name, text in report_texts().items():
         files[REPORT_DIR / f"{name}.txt"] = text
+    for name, text in trace_texts().items():
+        files[TRACES_DIR / f"{name}.jsonl"] = text
     return files
 
 

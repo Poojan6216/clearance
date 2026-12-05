@@ -24,6 +24,7 @@ from clearance.logs import configure_logging, get_logger
 from clearance.project import init_project
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.capture import CaptureFormat, capture_file
+from clearance.runtime.gate_run import gate_trace
 
 log = get_logger("cli")
 
@@ -283,10 +284,44 @@ def certify(ctx: typer.Context) -> None:
 
 
 @app.command()
-def gate(ctx: typer.Context) -> None:
-    """Decide CLEAR, HOLD or UNCERTIFIABLE for tool calls under a certificate."""
-    _load_config_or_exit(ctx)
-    _not_yet("gate", "2.6")
+def gate(
+    ctx: typer.Context,
+    certificate: Annotated[
+        Path, typer.Option("--certificate", help="Certificate JSON written by `clearance certify`.")
+    ],
+    trace: Annotated[
+        Path,
+        typer.Option(
+            "--trace",
+            help=(
+                "Scored trace: one ScoredCall JSON object per line (hashes, roles and scores, "
+                "no values). `-` reads stdin."
+            ),
+        ),
+    ],
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger file to record verdicts in.")
+    ] = DEFAULT_LEDGER_PATH,
+) -> None:
+    """Decide CLEAR, HOLD or UNCERTIFIABLE for scored tool calls under a certificate.
+
+    Exit code: 0 every call CLEAR, 1 some HOLD, 2 some UNCERTIFIABLE, 3 a rule raised or an error.
+    Over several calls the worst code wins. One §2 verdict block per call on stdout.
+    """
+    config = _load_config_or_exit(ctx)
+    ledger = Ledger(ledger_path)
+    try:
+        summary = gate_trace(trace, certificate, config, ledger=ledger, write=typer.echo)
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+    counts = ", ".join(f"{verdict}={n}" for verdict, n in sorted(summary.counts.items()))
+    typer.echo(
+        f"gated {len(summary.outcomes)} call(s): {counts}; ledger {ledger.path} "
+        f"records={summary.ledger_records}; exit {int(summary.exit_code)}",
+        err=True,
+    )
+    raise typer.Exit(summary.exit_code)
 
 
 @app.command()

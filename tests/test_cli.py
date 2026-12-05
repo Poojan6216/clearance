@@ -13,7 +13,8 @@ from clearance.exit_codes import ExitCode
 
 runner = CliRunner()
 
-IMPLEMENTED: frozenset[str] = frozenset({"init", "capture"})
+IMPLEMENTED: frozenset[str] = frozenset({"init", "capture", "gate"})
+GATE_ARGS = ["gate", "--certificate", "cert.json", "--trace", "scored.jsonl"]
 STUBS: tuple[str, ...] = tuple(c for c in SUBCOMMANDS if c not in IMPLEMENTED)
 
 
@@ -55,7 +56,8 @@ def test_stub_exits_with_error_code_and_names_its_phase(command: str, example_co
 def test_config_error_surfaces_through_cli(tmp_path: Path) -> None:
     bad = tmp_path / "clearance.yaml"
     bad.write_text("version: 1\ndelta: 0\n")
-    result = runner.invoke(app, ["--config", str(bad), "gate"])
+    # config is loaded before the certificate or trace is opened, so the paths need not exist
+    result = runner.invoke(app, ["--config", str(bad), *GATE_ARGS])
     assert result.exit_code == ExitCode.ERROR
     assert "delta" in result.output
     assert "line 2" in result.output
@@ -65,6 +67,6 @@ def test_config_error_surfaces_through_cli(tmp_path: Path) -> None:
 def test_missing_config_points_at_init(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    result = runner.invoke(app, ["gate"])
+    result = runner.invoke(app, GATE_ARGS)
     assert result.exit_code == ExitCode.ERROR
     assert "clearance init" in result.output

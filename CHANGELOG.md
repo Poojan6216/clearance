@@ -68,6 +68,11 @@ All notable changes to this project are documented here. The format follows
 - The human verdict block (`report/human.py`) in the §2 shape for CLEAR, HOLD, UNCERTIFIABLE and
   the three refusals, with ten golden blocks and two AST tests that forbid any computation in
   the renderer (Phase 2.5).
+- `clearance gate --certificate PATH --trace scored.jsonl`: decides each scored call under a certificate,
+  prints the §2 verdict block, records one `VERDICT` ledger record per call (refusals included, as
+  verdict `refused` with the rule id), and exits `0` CLEAR, `1` HOLD, `2` UNCERTIFIABLE, `3` a rule
+  raised or an error; the worst code wins over several calls. Committed scored traces for the three
+  §2 demos under `tests/fixtures/traces/` (Phase 2.6).
 
 ### Fixed
 
