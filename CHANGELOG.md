@@ -36,3 +36,6 @@ All notable changes to this project are documented here. The format follows
 - Statistics core, part 3: Mondrian per-role calibration with equal or weighted δ allocation,
   the action-level union bound, and a six-role resplit study of the global guarantee
   (Phase 1.3).
+- Statistics core, part 4: the certifiability floor `1 − (δ/starts)^(1/n)`, the smallest
+  certifiable calibration size, the feasibility frontier `(μ − α)/(1 − α)` on the hold fraction,
+  conservative display rounding, and the simulations that check both (Phase 1.4).
