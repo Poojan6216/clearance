@@ -33,3 +33,6 @@ All notable changes to this project are documented here. The format follows
   score; the default of four starts is chosen from committed evidence), a vectorised batch
   version, synthetic binormal and non-monotone scorers, the 2,000-resplit validity study and the
   MAPIE differential with results under `bench/results/` (Phase 1.2).
+- Statistics core, part 3: Mondrian per-role calibration with equal or weighted δ allocation,
+  the action-level union bound, and a six-role resplit study of the global guarantee
+  (Phase 1.3).

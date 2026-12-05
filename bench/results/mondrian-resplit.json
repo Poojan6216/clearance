@@ -1,0 +1,865 @@
+{
+  "cells": [
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.05,
+        "scenario": "balanced",
+        "starts": 4,
+        "tag": "balanced|delta=0.05|equal|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.0025,
+      "global_violations": 5,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.539,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0015
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.2625,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.1335,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.001
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.0195,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0
+        }
+      },
+      "sum_of_role_violation_rates": 0.0025
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.05,
+        "scenario": "balanced",
+        "starts": 4,
+        "tag": "balanced|delta=0.05|weighted|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.006,
+      "global_violations": 12,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.0025,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.715,
+          "delta": 0.02,
+          "n": 1000,
+          "violation_rate": 0.0035
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.2665,
+          "delta": 0.01,
+          "n": 1000,
+          "violation_rate": 0.0015
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.0025,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.1595,
+          "delta": 0.01,
+          "n": 1000,
+          "violation_rate": 0.0005
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.0235,
+          "delta": 0.005,
+          "n": 1000,
+          "violation_rate": 0.0005
+        }
+      },
+      "sum_of_role_violation_rates": 0.006
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.1,
+        "scenario": "balanced",
+        "starts": 4,
+        "tag": "balanced|delta=0.1|equal|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.007,
+      "global_violations": 14,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.68,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0025
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.415,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.002
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.245,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0025
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.0235,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0005
+        }
+      },
+      "sum_of_role_violation_rates": 0.0075
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.1,
+        "scenario": "balanced",
+        "starts": 4,
+        "tag": "balanced|delta=0.1|weighted|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.0115,
+      "global_violations": 23,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.005,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.795,
+          "delta": 0.04,
+          "n": 1000,
+          "violation_rate": 0.0075
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.4815,
+          "delta": 0.02,
+          "n": 1000,
+          "violation_rate": 0.002
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.005,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.2955,
+          "delta": 0.02,
+          "n": 1000,
+          "violation_rate": 0.0015
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.022,
+          "delta": 0.01,
+          "n": 1000,
+          "violation_rate": 0.0005
+        }
+      },
+      "sum_of_role_violation_rates": 0.0115
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.05,
+        "scenario": "unbalanced",
+        "starts": 4,
+        "tag": "unbalanced|delta=0.05|equal|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.0015,
+      "global_violations": 3,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.008333333333333333,
+          "n": 500,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 1.0,
+          "delta": 0.008333333333333333,
+          "n": 3000,
+          "violation_rate": 0.001
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.0025,
+          "delta": 0.008333333333333333,
+          "n": 400,
+          "violation_rate": 0.0
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.008333333333333333,
+          "n": 300,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.116,
+          "delta": 0.008333333333333333,
+          "n": 1000,
+          "violation_rate": 0.0
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.41,
+          "delta": 0.008333333333333333,
+          "n": 2000,
+          "violation_rate": 0.0005
+        }
+      },
+      "sum_of_role_violation_rates": 0.0015
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.05,
+        "scenario": "unbalanced",
+        "starts": 4,
+        "tag": "unbalanced|delta=0.05|weighted|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.0055,
+      "global_violations": 11,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.0025,
+          "n": 500,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.9995,
+          "delta": 0.02,
+          "n": 3000,
+          "violation_rate": 0.003
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.009,
+          "delta": 0.01,
+          "n": 400,
+          "violation_rate": 0.0
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.0025,
+          "n": 300,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.1495,
+          "delta": 0.01,
+          "n": 1000,
+          "violation_rate": 0.0015
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.424,
+          "delta": 0.005,
+          "n": 2000,
+          "violation_rate": 0.001
+        }
+      },
+      "sum_of_role_violation_rates": 0.0055
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.1,
+        "scenario": "unbalanced",
+        "starts": 4,
+        "tag": "unbalanced|delta=0.1|equal|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.0075,
+      "global_violations": 15,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.016666666666666666,
+          "n": 500,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.9985,
+          "delta": 0.016666666666666666,
+          "n": 3000,
+          "violation_rate": 0.003
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.0345,
+          "delta": 0.016666666666666666,
+          "n": 400,
+          "violation_rate": 0.0005
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.016666666666666666,
+          "n": 300,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.257,
+          "delta": 0.016666666666666666,
+          "n": 1000,
+          "violation_rate": 0.0015
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.647,
+          "delta": 0.016666666666666666,
+          "n": 2000,
+          "violation_rate": 0.0025
+        }
+      },
+      "sum_of_role_violation_rates": 0.0075
+    },
+    {
+      "action_alpha_bound": 0.11,
+      "all_roles_certified_fraction": 0.0,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.1,
+        "scenario": "unbalanced",
+        "starts": 4,
+        "tag": "unbalanced|delta=0.1|weighted|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.0055,
+      "global_violations": 11,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "command": {
+          "alpha": 0.005,
+          "auroc": 0.9,
+          "base_rate": 0.02,
+          "certified_fraction": 0.0,
+          "delta": 0.005,
+          "n": 500,
+          "violation_rate": 0.0
+        },
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 1.0,
+          "delta": 0.04,
+          "n": 3000,
+          "violation_rate": 0.003
+        },
+        "control": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.04,
+          "certified_fraction": 0.033,
+          "delta": 0.02,
+          "n": 400,
+          "violation_rate": 0.0
+        },
+        "credential": {
+          "alpha": 0.005,
+          "auroc": 0.95,
+          "base_rate": 0.01,
+          "certified_fraction": 0.0,
+          "delta": 0.005,
+          "n": 300,
+          "violation_rate": 0.0
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.3005,
+          "delta": 0.02,
+          "n": 1000,
+          "violation_rate": 0.002
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.407,
+          "delta": 0.01,
+          "n": 2000,
+          "violation_rate": 0.0005
+        }
+      },
+      "sum_of_role_violation_rates": 0.0055
+    },
+    {
+      "action_alpha_bound": 0.08,
+      "all_roles_certified_fraction": 0.1375,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.05,
+        "scenario": "three_roles",
+        "starts": 4,
+        "tag": "three_roles|delta=0.05|equal|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.0065,
+      "global_violations": 13,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.9145,
+          "delta": 0.016666666666666666,
+          "n": 1500,
+          "violation_rate": 0.0025
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.568,
+          "delta": 0.016666666666666666,
+          "n": 1500,
+          "violation_rate": 0.0025
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.263,
+          "delta": 0.016666666666666666,
+          "n": 1500,
+          "violation_rate": 0.0015
+        }
+      },
+      "sum_of_role_violation_rates": 0.006500000000000001
+    },
+    {
+      "action_alpha_bound": 0.08,
+      "all_roles_certified_fraction": 0.1205,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.05,
+        "scenario": "three_roles",
+        "starts": 4,
+        "tag": "three_roles|delta=0.05|weighted|starts=4"
+      },
+      "delta_allocated": 0.05,
+      "global_violation_rate": 0.0055,
+      "global_violations": 11,
+      "max_violations_allowed": 132,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.9385,
+          "delta": 0.028571428571428574,
+          "n": 1500,
+          "violation_rate": 0.004
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.53,
+          "delta": 0.014285714285714287,
+          "n": 1500,
+          "violation_rate": 0.0005
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.2335,
+          "delta": 0.0071428571428571435,
+          "n": 1500,
+          "violation_rate": 0.001
+        }
+      },
+      "sum_of_role_violation_rates": 0.0055
+    },
+    {
+      "action_alpha_bound": 0.08,
+      "all_roles_certified_fraction": 0.4185,
+      "cell": {
+        "allocation": "equal",
+        "delta": 0.1,
+        "scenario": "three_roles",
+        "starts": 4,
+        "tag": "three_roles|delta=0.1|equal|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.0125,
+      "global_violations": 25,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.9545,
+          "delta": 0.03333333333333333,
+          "n": 1500,
+          "violation_rate": 0.0055
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.7565,
+          "delta": 0.03333333333333333,
+          "n": 1500,
+          "violation_rate": 0.0025
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.566,
+          "delta": 0.03333333333333333,
+          "n": 1500,
+          "violation_rate": 0.0045
+        }
+      },
+      "sum_of_role_violation_rates": 0.012499999999999999
+    },
+    {
+      "action_alpha_bound": 0.08,
+      "all_roles_certified_fraction": 0.1765,
+      "cell": {
+        "allocation": "weighted",
+        "delta": 0.1,
+        "scenario": "three_roles",
+        "starts": 4,
+        "tag": "three_roles|delta=0.1|weighted|starts=4"
+      },
+      "delta_allocated": 0.1,
+      "global_violation_rate": 0.012,
+      "global_violations": 24,
+      "max_violations_allowed": 243,
+      "passed": true,
+      "resplits": 2000,
+      "roles": {
+        "content": {
+          "alpha": 0.05,
+          "auroc": 0.8,
+          "base_rate": 0.1,
+          "certified_fraction": 0.969,
+          "delta": 0.05714285714285715,
+          "n": 1500,
+          "violation_rate": 0.0105
+        },
+        "selector": {
+          "alpha": 0.02,
+          "auroc": 0.85,
+          "base_rate": 0.05,
+          "certified_fraction": 0.7275,
+          "delta": 0.028571428571428574,
+          "n": 1500,
+          "violation_rate": 0.0005
+        },
+        "target": {
+          "alpha": 0.01,
+          "auroc": 0.9,
+          "base_rate": 0.03,
+          "certified_fraction": 0.2515,
+          "delta": 0.014285714285714287,
+          "n": 1500,
+          "violation_rate": 0.001
+        }
+      },
+      "sum_of_role_violation_rates": 0.012
+    }
+  ],
+  "clearance_version": "0.1.0",
+  "default_starts": 4,
+  "format_version": 1,
+  "generated_at": "2026-12-05T06:42:23+00:00",
+  "generated_from_commit": "84f4015",
+  "resplits": 2000,
+  "roles": {
+    "command": {
+      "alpha": 0.005,
+      "auroc": 0.9,
+      "base_rate": 0.02
+    },
+    "content": {
+      "alpha": 0.05,
+      "auroc": 0.8,
+      "base_rate": 0.1
+    },
+    "control": {
+      "alpha": 0.02,
+      "auroc": 0.85,
+      "base_rate": 0.04
+    },
+    "credential": {
+      "alpha": 0.005,
+      "auroc": 0.95,
+      "base_rate": 0.01
+    },
+    "selector": {
+      "alpha": 0.02,
+      "auroc": 0.85,
+      "base_rate": 0.05
+    },
+    "target": {
+      "alpha": 0.01,
+      "auroc": 0.9,
+      "base_rate": 0.03
+    }
+  },
+  "scenarios": {
+    "balanced": {
+      "command": 1000,
+      "content": 1000,
+      "control": 1000,
+      "credential": 1000,
+      "selector": 1000,
+      "target": 1000
+    },
+    "three_roles": {
+      "content": 1500,
+      "selector": 1500,
+      "target": 1500
+    },
+    "unbalanced": {
+      "command": 500,
+      "content": 3000,
+      "control": 400,
+      "credential": 300,
+      "selector": 1000,
+      "target": 2000
+    }
+  },
+  "study": "mondrian-resplit",
+  "summary": {
+    "cells": 12,
+    "cells_passed": 12,
+    "max_global_violation_rate": 0.0125,
+    "max_global_violation_rate_minus_delta": -0.043500000000000004,
+    "max_sum_of_role_violation_rates": 0.012499999999999999
+  },
+  "tolerance": {
+    "family_error": 0.01,
+    "rule": "a cell fails when global violations exceed the 1 - FAMILY_ERROR/cells quantile of Bin(resplits, delta)"
+  },
+  "weights": {
+    "command": 0.5,
+    "content": 4.0,
+    "control": 2.0,
+    "credential": 0.5,
+    "selector": 2.0,
+    "target": 1.0
+  }
+}
