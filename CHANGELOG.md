@@ -108,6 +108,11 @@ All notable changes to this project are documented here. The format follows
   the channel-configuration snapshot behind `channel_config_hash`, so a gate running a
   different rule refuses them naming the field (`channels.combine: "min" → "mean"`); older
   certificates without the snapshot still name the hash (Phase 3.6).
+- Role coverage: `roles/coverage.py` reports, for every role in the taxonomy, how many
+  labelled arguments the calibration set holds, how many were wrong, the role's share of δ,
+  the floor at that n and how many more zero-error labels are needed; a role with no data is
+  named as the one a later call will be refused for (`unknown_role`). `pairs_from_traces`
+  turns scored calls plus a label oracle into calibration pairs (Phase 3.7).
 
 ### Fixed
 
