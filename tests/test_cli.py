@@ -13,6 +13,9 @@ from clearance.exit_codes import ExitCode
 
 runner = CliRunner()
 
+IMPLEMENTED: frozenset[str] = frozenset({"capture"})
+STUBS: tuple[str, ...] = tuple(c for c in SUBCOMMANDS if c not in IMPLEMENTED)
+
 
 @pytest.fixture(scope="module")
 def example_config(repo_root: Path) -> Path:
@@ -41,7 +44,7 @@ def test_registered_commands_match_the_spec() -> None:
     assert registered == set(SUBCOMMANDS)
 
 
-@pytest.mark.parametrize("command", SUBCOMMANDS)
+@pytest.mark.parametrize("command", STUBS)
 def test_stub_exits_with_error_code_and_names_its_phase(command: str, example_config: Path) -> None:
     result = runner.invoke(app, ["--config", str(example_config), command])
     assert result.exit_code == ExitCode.ERROR

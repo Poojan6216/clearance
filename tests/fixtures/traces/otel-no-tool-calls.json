@@ -1,0 +1,33 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "chat-only"}}]},
+      "scopeSpans": [
+        {
+          "scope": {"name": "opentelemetry.instrumentation.anthropic"},
+          "spans": [
+            {
+              "traceId": "deadbeefdeadbeefdeadbeefdeadbeef",
+              "spanId": "0102030405060708",
+              "name": "chat claude-sonnet",
+              "kind": 3,
+              "startTimeUnixNano": "1764849600000000000",
+              "endTimeUnixNano": "1764849601000000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.usage.input_tokens", "value": {"intValue": "120"}}
+              ],
+              "events": [
+                {
+                  "name": "gen_ai.choice",
+                  "timeUnixNano": "1764849600900000000",
+                  "attributes": [{"key": "gen_ai.event.content", "value": {"stringValue": "{\"index\":0,\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"Hello! How can I help?\"}}"}}]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

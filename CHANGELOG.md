@@ -19,3 +19,6 @@ All notable changes to this project are documented here. The format follows
 - Hash-chained, append-only JSONL ledger with byte-level tamper detection by record index;
   mandatory tests that seeded secrets never reach the ledger and that no key-shaped strings
   exist in the tree (Phase 0.4).
+- `clearance capture` from universal JSONL traces, OpenTelemetry GenAI span exports, and a
+  record-only MCP proxy (`--mcp-upstream`) with a `clearance_set_context` side channel
+  (Phase 0.5). `mcp` is an optional extra.

@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 
+from ulid import ULID
+
 from clearance.errors import AssumptionViolationError
 from clearance.hashing import hash_json, sha256_hex
 from clearance.model.jsonio import StrictReader
@@ -42,6 +44,11 @@ class ArgumentRole(StrEnum):
 
 
 ALL_ROLES: tuple[ArgumentRole, ...] = tuple(ArgumentRole)
+
+
+def new_call_id() -> str:
+    """A fresh ULID: time-ordered, 26 characters, safe in file names and logs."""
+    return str(ULID())
 
 
 def json_type_of(value: object) -> str:

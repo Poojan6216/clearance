@@ -7,6 +7,8 @@ lines on stderr; the verdict block goes to stdout.
 
 from __future__ import annotations
 
+import asyncio
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -15,8 +17,12 @@ import typer
 
 from clearance import __version__
 from clearance.config import ClearanceConfig, ConfigError, ConfigNotFoundError, load_config
+from clearance.errors import ClearanceError
 from clearance.exit_codes import ExitCode
+from clearance.ledger.log import DEFAULT_LEDGER_PATH, Ledger
 from clearance.logs import configure_logging, get_logger
+from clearance.roles.assign import RoleAssigner
+from clearance.runtime.capture import CaptureFormat, capture_file
 
 log = get_logger("cli")
 
@@ -129,10 +135,97 @@ def init() -> None:
 
 
 @app.command()
-def capture(ctx: typer.Context) -> None:
-    """Ingest tool calls (JSONL, OpenTelemetry export, or MCP proxy record-only) into the ledger."""
-    _load_config_or_exit(ctx)
-    _not_yet("capture", "0.5")
+def capture(
+    ctx: typer.Context,
+    source: Annotated[
+        Path | None,
+        typer.Argument(
+            help=(
+                "Trace file: universal JSONL ({tool, arguments, context} per line) or an "
+                "OpenTelemetry GenAI span export (OTLP/JSON or flat spans)."
+            ),
+        ),
+    ] = None,
+    fmt: Annotated[
+        CaptureFormat, typer.Option("--format", help="auto, jsonl or otel.")
+    ] = CaptureFormat.AUTO,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger file to append to.")
+    ] = DEFAULT_LEDGER_PATH,
+    mcp_upstream: Annotated[
+        str | None,
+        typer.Option(
+            "--mcp-upstream",
+            help=(
+                "Command line of an upstream MCP stdio server to wrap in record-only mode. "
+                "The proxy itself serves MCP on stdio; point your agent at it."
+            ),
+        ),
+    ] = None,
+    upstream_name: Annotated[
+        str, typer.Option("--upstream-name", help="Label for the upstream in the ledger.")
+    ] = "upstream",
+) -> None:
+    """Ingest tool calls into the ledger with roles and value hashes, no scores yet."""
+    config = _load_config_or_exit(ctx)
+    assigner = RoleAssigner(config.role_assignment)
+    ledger = Ledger(ledger_path)
+
+    if mcp_upstream is not None:
+        if source is not None:
+            typer.echo("give either a trace file or --mcp-upstream, not both", err=True)
+            raise typer.Exit(ExitCode.ERROR)
+        try:
+            from clearance.runtime.mcp_proxy import run_record_only_stdio_proxy
+        except ImportError as exc:
+            typer.echo(
+                "the MCP proxy needs the `mcp` package: install clearance with the mcp extra "
+                "(uv pip install 'clearance[mcp]')",
+                err=True,
+            )
+            raise typer.Exit(ExitCode.ERROR) from exc
+        # Nothing is printed to stdout in proxy mode: stdout is the MCP channel.
+        asyncio.run(
+            run_record_only_stdio_proxy(
+                shlex.split(mcp_upstream),
+                upstream_name=upstream_name,
+                ledger=ledger,
+                assigner=assigner,
+            )
+        )
+        return
+
+    if source is None:
+        typer.echo(
+            "nothing to capture: give a trace file (JSONL or OpenTelemetry export) "
+            "or --mcp-upstream COMMAND",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR)
+
+    try:
+        summary = capture_file(source, ledger=ledger, assigner=assigner, fmt=fmt)
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+
+    typer.echo(
+        f"captured {summary.calls} calls ({summary.arguments} arguments) "
+        f"from {summary.source} via {summary.adapter}"
+    )
+    typer.echo(
+        f"ledger: {ledger.path}  records={summary.ledger_records}  head={summary.head_hash[:12]}"
+    )
+    if summary.defaulted:
+        names = ", ".join(f"{tool}.{arg}" for tool, arg in summary.defaulted)
+        typer.echo(
+            f"{len(summary.defaulted)} argument(s) fell to the default role "
+            f"({config.role_assignment.default.value}): {names}"
+        )
+        typer.echo(
+            "  If any can carry a high-stakes value, give it a role with x-clearance-role in the "
+            "tool schema or role_assignment.by_name in clearance.yaml."
+        )
 
 
 @app.command()

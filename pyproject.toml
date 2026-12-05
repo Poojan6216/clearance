@@ -36,6 +36,9 @@ dependencies = [
   "python-ulid>=3.0",
 ]
 
+[project.optional-dependencies]
+mcp = ["mcp>=1.10"]
+
 [project.scripts]
 clearance = "clearance.cli:app"
 
@@ -55,6 +58,7 @@ dev = [
   "pre-commit>=4.0",
   "types-PyYAML>=6.0",
   "scipy-stubs>=1.14",
+  "mcp>=1.10",
 ]
 
 [build-system]
@@ -133,7 +137,7 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 [[tool.mypy.overrides]]
-module = ["mapie.*", "mlx.*", "mlx_lm.*", "sentence_transformers.*"]
+module = ["mapie.*", "mlx.*", "mlx_lm.*", "sentence_transformers.*", "mcp.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
