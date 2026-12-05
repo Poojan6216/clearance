@@ -26,3 +26,5 @@ All notable changes to this project are documented here. The format follows
   `clearance.yaml` with next steps, backs up any existing config byte-for-byte, adds
   `.clearance/` to `.gitignore`. The example config is generated from the same template
   (Phase 0.6).
+- Statistics core, part 1: exact binomial tails, Clopper-Pearson one-sided bound,
+  Hoeffding-Bentkus p-value, all cross-checked against scipy and by property tests (Phase 1.1).
