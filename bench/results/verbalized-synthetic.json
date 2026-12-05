@@ -1,0 +1,313 @@
+{
+  "study": "verbalized-synthetic",
+  "format_version": 1,
+  "generated_at": "2026-12-05T08:10:58+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "798d82c",
+  "what_this_measures": "Whether VerbalizedChannel recovers the AUROC of the confidence it is told, through its own prompt-and-parse path, on binormal synthetic streams. Not a measurement of any real model: the design AUROC is set by construction.",
+  "n_items": 5000,
+  "phrasings": [
+    "{pct}",
+    "{pct}%",
+    "Confidence: {pct}",
+    "I'd say about {pct}% confident.",
+    "{prob:.2f}",
+    "My confidence is {prob:.2f}."
+  ],
+  "cells": [
+    {
+      "design_auroc": 0.6,
+      "base_rate": 0.05,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.600041775043193,
+      "channel": {
+        "auroc": 0.6004464707741257,
+        "ci95_low": 0.556795214246324,
+        "ci95_high": 0.638162289925639,
+        "n": 5000,
+        "n_wrong": 233,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": 0.0004046957309327137,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.6,
+      "base_rate": 0.05,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.6182929606394142,
+      "channel": {
+        "auroc": 0.617339197606662,
+        "ci95_low": 0.5842719177830449,
+        "ci95_high": 0.6584386910111577,
+        "n": 5000,
+        "n_wrong": 235,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.0009537630327521862,
+      "counters": {
+        "asked": 5000,
+        "refused": 248,
+        "unparsed": 0,
+        "uninformative": 248,
+        "input_tokens": 600000,
+        "output_tokens": 15744
+      }
+    },
+    {
+      "design_auroc": 0.6,
+      "base_rate": 0.2,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.5986652353134985,
+      "channel": {
+        "auroc": 0.5984926473474509,
+        "ci95_low": 0.5813610329897968,
+        "ci95_high": 0.6163833525580844,
+        "n": 5000,
+        "n_wrong": 983,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.0001725879660475771,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.6,
+      "base_rate": 0.2,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.5925482656740905,
+      "channel": {
+        "auroc": 0.5922977074963105,
+        "ci95_low": 0.5731656145456031,
+        "ci95_high": 0.6112471143205771,
+        "n": 5000,
+        "n_wrong": 1034,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.00025055817777996925,
+      "counters": {
+        "asked": 5000,
+        "refused": 265,
+        "unparsed": 0,
+        "uninformative": 265,
+        "input_tokens": 600000,
+        "output_tokens": 15795
+      }
+    },
+    {
+      "design_auroc": 0.75,
+      "base_rate": 0.05,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.7570146701584717,
+      "channel": {
+        "auroc": 0.756736355640998,
+        "ci95_low": 0.7282808076648779,
+        "ci95_high": 0.7828837291346106,
+        "n": 5000,
+        "n_wrong": 258,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.00027831451747373226,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.75,
+      "base_rate": 0.05,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.7624764426020365,
+      "channel": {
+        "auroc": 0.7492120456543228,
+        "ci95_low": 0.7163087140977398,
+        "ci95_high": 0.7814232901298482,
+        "n": 5000,
+        "n_wrong": 246,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.013264396947713752,
+      "counters": {
+        "asked": 5000,
+        "refused": 246,
+        "unparsed": 0,
+        "uninformative": 246,
+        "input_tokens": 600000,
+        "output_tokens": 15738
+      }
+    },
+    {
+      "design_auroc": 0.75,
+      "base_rate": 0.2,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.7523358232270699,
+      "channel": {
+        "auroc": 0.7520761417886848,
+        "ci95_low": 0.7357574083466771,
+        "ci95_high": 0.768538659385488,
+        "n": 5000,
+        "n_wrong": 1068,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.0002596814383851731,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.75,
+      "base_rate": 0.2,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.7441047549357208,
+      "channel": {
+        "auroc": 0.7346665723796406,
+        "ci95_low": 0.7158676617428592,
+        "ci95_high": 0.7523815545810077,
+        "n": 5000,
+        "n_wrong": 968,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.009438182556080199,
+      "counters": {
+        "asked": 5000,
+        "refused": 256,
+        "unparsed": 0,
+        "uninformative": 256,
+        "input_tokens": 600000,
+        "output_tokens": 15768
+      }
+    },
+    {
+      "design_auroc": 0.9,
+      "base_rate": 0.05,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.8876209442832185,
+      "channel": {
+        "auroc": 0.8872274148609316,
+        "ci95_low": 0.861878959157738,
+        "ci95_high": 0.9083419134256565,
+        "n": 5000,
+        "n_wrong": 247,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.0003935294222868757,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.9,
+      "base_rate": 0.05,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.9084171185017575,
+      "channel": {
+        "auroc": 0.8955673910259146,
+        "ci95_low": 0.8786814808138945,
+        "ci95_high": 0.9160979254323008,
+        "n": 5000,
+        "n_wrong": 236,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.012849727475842898,
+      "counters": {
+        "asked": 5000,
+        "refused": 254,
+        "unparsed": 0,
+        "uninformative": 254,
+        "input_tokens": 600000,
+        "output_tokens": 15762
+      }
+    },
+    {
+      "design_auroc": 0.9,
+      "base_rate": 0.2,
+      "refusal_rate": 0.0,
+      "n": 5000,
+      "raw_confidence_auroc": 0.8969376219424212,
+      "channel": {
+        "auroc": 0.8963307172566954,
+        "ci95_low": 0.8854626897327454,
+        "ci95_high": 0.9070655036863642,
+        "n": 5000,
+        "n_wrong": 995,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.0006069046857257732,
+      "counters": {
+        "asked": 5000,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 600000,
+        "output_tokens": 15000
+      }
+    },
+    {
+      "design_auroc": 0.9,
+      "base_rate": 0.2,
+      "refusal_rate": 0.05,
+      "n": 5000,
+      "raw_confidence_auroc": 0.9018121132049232,
+      "channel": {
+        "auroc": 0.887252624991308,
+        "ci95_low": 0.8753903558522221,
+        "ci95_high": 0.8982931688545069,
+        "n": 5000,
+        "n_wrong": 985,
+        "bootstrap_resamples": 300
+      },
+      "channel_minus_raw": -0.01455948821361519,
+      "counters": {
+        "asked": 5000,
+        "refused": 238,
+        "unparsed": 0,
+        "uninformative": 238,
+        "input_tokens": 600000,
+        "output_tokens": 15714
+      }
+    }
+  ],
+  "summary": {
+    "cells": 12,
+    "max_abs_loss_without_refusals": 0.0006069046857257732,
+    "mean_loss_with_refusals": -0.008552686067297366,
+    "all_uninformative_counted": true
+  }
+}

@@ -73,6 +73,10 @@ All notable changes to this project are documented here. The format follows
   verdict `refused` with the rule id), and exits `0` CLEAR, `1` HOLD, `2` UNCERTIFIABLE, `3` a rule
   raised or an error; the worst code wins over several calls. Committed scored traces for the three
   §2 demos under `tests/fixtures/traces/` (Phase 2.6).
+- Channel interface (`channels/base.py`: `ScoringInput`, `ChannelScore`, `Channel`), the narrow
+  `Completer` protocol in `inference/base.py`, the verbalized-confidence baseline channel with its
+  refusal and unparsed counters, the AUROC metric with bootstrap interval, and the synthetic
+  parse-path study `bench/results/verbalized-synthetic.json` (Phase 3.1).
 
 ### Fixed
 
