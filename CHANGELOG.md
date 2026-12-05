@@ -28,3 +28,8 @@ All notable changes to this project are documented here. The format follows
   (Phase 0.6).
 - Statistics core, part 1: exact binomial tails, Clopper-Pearson one-sided bound,
   Hoeffding-Bentkus p-value, all cross-checked against scipy and by property tests (Phase 1.1).
+- Statistics core, part 2: Learn-Then-Test on the committed threshold grid with multi-start
+  fixed-sequence testing (one start is the literal procedure and cannot certify a continuous
+  score; the default of four starts is chosen from committed evidence), a vectorised batch
+  version, synthetic binormal and non-monotone scorers, the 2,000-resplit validity study and the
+  MAPIE differential with results under `bench/results/` (Phase 1.2).

@@ -1,0 +1,254 @@
+{
+  "blocks": [
+    {
+      "both_uncertifiable": 134,
+      "correction_oracle_agreements": 500,
+      "equal": 364,
+      "mapie_end_to_end": "BinaryClassificationController + FWERFixedSequenceTesting (stock)",
+      "ours_more_permissive": 2,
+      "ours_more_permissive_explained_by_ceil_artifact": 2,
+      "ours_stricter": 0,
+      "pvalue_points_ceil_artifact": 354,
+      "pvalue_points_compared": 50500,
+      "pvalue_points_equal": 50146,
+      "pvalue_points_unexplained": 0,
+      "replica_matches_end_to_end": 500,
+      "risk": "marginal",
+      "sets": 500,
+      "starts": 1,
+      "unexplained_more_permissive": 0
+    },
+    {
+      "both_uncertifiable": 168,
+      "correction_oracle_agreements": 500,
+      "equal": 332,
+      "mapie_end_to_end": "BinaryClassificationController + FWERFixedSequenceTesting (stock)",
+      "ours_more_permissive": 0,
+      "ours_more_permissive_explained_by_ceil_artifact": 0,
+      "ours_stricter": 0,
+      "pvalue_points_ceil_artifact": 342,
+      "pvalue_points_compared": 50500,
+      "pvalue_points_equal": 50158,
+      "pvalue_points_unexplained": 0,
+      "replica_matches_end_to_end": 500,
+      "risk": "marginal",
+      "sets": 500,
+      "starts": 4,
+      "unexplained_more_permissive": 0
+    },
+    {
+      "both_uncertifiable": 500,
+      "correction_oracle_agreements": 500,
+      "equal": 0,
+      "mapie_end_to_end": "BinaryClassificationController + FWERFixedSequenceTesting behind an order-preserving wrapper (MAPIE would otherwise reverse the grid)",
+      "ours_more_permissive": 0,
+      "ours_more_permissive_explained_by_ceil_artifact": 0,
+      "ours_stricter": 0,
+      "pvalue_points_ceil_artifact": 666,
+      "pvalue_points_compared": 49816,
+      "pvalue_points_equal": 49150,
+      "pvalue_points_unexplained": 0,
+      "replica_matches_end_to_end": 500,
+      "risk": "selective",
+      "sets": 500,
+      "starts": 1,
+      "unexplained_more_permissive": 0
+    },
+    {
+      "both_uncertifiable": 327,
+      "correction_oracle_agreements": 500,
+      "equal": 169,
+      "mapie_end_to_end": "BinaryClassificationController + FWERFixedSequenceTesting behind an order-preserving wrapper (MAPIE would otherwise reverse the grid)",
+      "ours_more_permissive": 4,
+      "ours_more_permissive_explained_by_ceil_artifact": 4,
+      "ours_stricter": 0,
+      "pvalue_points_ceil_artifact": 681,
+      "pvalue_points_compared": 49813,
+      "pvalue_points_equal": 49132,
+      "pvalue_points_unexplained": 0,
+      "replica_matches_end_to_end": 500,
+      "risk": "selective",
+      "sets": 500,
+      "starts": 4,
+      "unexplained_more_permissive": 0
+    }
+  ],
+  "clearance_version": "0.1.0",
+  "disagreements": [
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.04,
+      "ours": 0.02,
+      "pvalue_points_ceil_artifact": 3,
+      "pvalue_points_compared": 101,
+      "pvalue_points_equal": 98,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "marginal",
+      "spec": {
+        "alpha": 0.1,
+        "auroc": 0.8400808201946264,
+        "base_rate": 0.1,
+        "delta": 0.1,
+        "index": 121,
+        "n": 200
+      },
+      "starts": 1
+    },
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.05,
+      "ours": 0.03,
+      "pvalue_points_ceil_artifact": 3,
+      "pvalue_points_compared": 101,
+      "pvalue_points_equal": 98,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "marginal",
+      "spec": {
+        "alpha": 0.1,
+        "auroc": 0.7149747563538157,
+        "base_rate": 0.1,
+        "delta": 0.1,
+        "index": 426,
+        "n": 200
+      },
+      "starts": 1
+    },
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.19,
+      "ours": 0.18,
+      "pvalue_points_ceil_artifact": 5,
+      "pvalue_points_compared": 100,
+      "pvalue_points_equal": 95,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "selective",
+      "spec": {
+        "alpha": 0.05,
+        "auroc": 0.8426049786357593,
+        "base_rate": 0.1,
+        "delta": 0.1,
+        "index": 3,
+        "n": 2000
+      },
+      "starts": 4
+    },
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.07,
+      "ours": 0.03,
+      "pvalue_points_ceil_artifact": 1,
+      "pvalue_points_compared": 100,
+      "pvalue_points_equal": 99,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "selective",
+      "spec": {
+        "alpha": 0.05,
+        "auroc": 0.8501183841639124,
+        "base_rate": 0.02,
+        "delta": 0.1,
+        "index": 142,
+        "n": 200
+      },
+      "starts": 4
+    },
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.28,
+      "ours": 0.26,
+      "pvalue_points_ceil_artifact": 4,
+      "pvalue_points_compared": 100,
+      "pvalue_points_equal": 96,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "selective",
+      "spec": {
+        "alpha": 0.05,
+        "auroc": 0.829582162327513,
+        "base_rate": 0.1,
+        "delta": 0.01,
+        "index": 381,
+        "n": 2000
+      },
+      "starts": 4
+    },
+    {
+      "correction_oracle_agrees": true,
+      "mapie": 0.33,
+      "ours": 0.26,
+      "pvalue_points_ceil_artifact": 2,
+      "pvalue_points_compared": 100,
+      "pvalue_points_equal": 98,
+      "pvalue_points_unexplained": 0,
+      "relation": "ours_more_permissive",
+      "replica_matches_end_to_end": true,
+      "risk": "selective",
+      "spec": {
+        "alpha": 0.01,
+        "auroc": 0.9614360019532862,
+        "base_rate": 0.05,
+        "delta": 0.01,
+        "index": 492,
+        "n": 2000
+      },
+      "starts": 4
+    }
+  ],
+  "draw": {
+    "alphas": [
+      0.005,
+      0.01,
+      0.02,
+      0.05,
+      0.1
+    ],
+    "auroc_range": [
+      0.7,
+      0.98
+    ],
+    "base_rates": [
+      0.02,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "deltas": [
+      0.01,
+      0.05,
+      0.1
+    ],
+    "sizes": [
+      50,
+      100,
+      200,
+      500,
+      1000,
+      2000
+    ]
+  },
+  "format_version": 1,
+  "generated_at": "2026-12-05T06:24:17+00:00",
+  "generated_from_commit": "0c7821e",
+  "grid": {
+    "first": 1.0,
+    "last": 0.0,
+    "size": 101,
+    "step": 0.01
+  },
+  "mapie_version": "1.6.0",
+  "sets": 500,
+  "study": "mapie-differential",
+  "verdict": {
+    "all_correction_oracle_agree": true,
+    "all_pvalue_discrepancies_are_ceil_artifact": true,
+    "ours_ever_more_permissive_like_for_like": false
+  }
+}
