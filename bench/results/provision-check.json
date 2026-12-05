@@ -1,0 +1,992 @@
+{
+  "clearance_version": "0.1.0",
+  "default_starts": 4,
+  "delta": 0.05,
+  "format_version": 1,
+  "generated_at": "2026-12-05T06:54:30+00:00",
+  "generated_from_commit": "114f2d3",
+  "resplits": 2000,
+  "scenarios": [
+    {
+      "alpha": 0.01,
+      "auroc": 0.85,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.6956241796013216,
+        "n": 3266,
+        "resplits": 2000,
+        "success_rate": 0.9435,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0025
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.7088991942629109,
+          "more_needed": 3266,
+          "n_expected": 3266,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9045980236535491,
+          "success_rate_at_n": 0.9333333333333333,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 0.98989898989899,
+          "min_hold_fraction": 0.010101010101010102,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.85): about 3266 labeled runs (3266 more) for certification in \u2265 90% of resamples, with expected automation 0.709."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.01,
+      "auroc": 0.95,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.8561418058606203,
+        "n": 1141,
+        "resplits": 2000,
+        "success_rate": 0.942,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0015
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.8464459733206843,
+          "more_needed": 1141,
+          "n_expected": 1141,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9201203768799302,
+          "success_rate_at_n": 0.9466666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 0.98989898989899,
+          "min_hold_fraction": 0.010101010101010102,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.95): about 1141 labeled runs (1141 more) for certification in \u2265 90% of resamples, with expected automation 0.846."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.01,
+      "auroc": 0.85,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.4200837192949635,
+        "n": 9328,
+        "resplits": 2000,
+        "success_rate": 0.9395,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0065
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.42015908277307135,
+          "more_needed": 9328,
+          "n_expected": 9328,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9240513017004046,
+          "success_rate_at_n": 0.95,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 0.9595959595959596,
+          "min_hold_fraction": 0.04040404040404041,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.85): about 9328 labeled runs (9328 more) for certification in \u2265 90% of resamples, with expected automation 0.420."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.01,
+      "auroc": 0.95,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.7274912499032422,
+        "n": 1842,
+        "resplits": 2000,
+        "success_rate": 0.9625,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.006
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.7298286360532741,
+          "more_needed": 1842,
+          "n_expected": 1842,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9441152594854414,
+          "success_rate_at_n": 0.9666666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 0.9595959595959596,
+          "min_hold_fraction": 0.04040404040404041,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.95): about 1842 labeled runs (1842 more) for certification in \u2265 90% of resamples, with expected automation 0.730."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.01,
+      "auroc": 0.85,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.2630967926982732,
+        "n": 62780,
+        "resplits": 2000,
+        "success_rate": 0.916,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.008
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.26182388509311044,
+          "more_needed": 62780,
+          "n_expected": 62780,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9084514029799071,
+          "success_rate_at_n": 0.9366666666666666,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9090909090909091,
+          "min_hold_fraction": 0.09090909090909093,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.85): about 62780 labeled runs (62780 more) for certification in \u2265 90% of resamples, with expected automation 0.262."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.01,
+      "auroc": 0.95,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.5387272565702386,
+        "n": 2230,
+        "resplits": 2000,
+        "success_rate": 0.906,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.011
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.01,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.5456426029121979,
+          "more_needed": 2230,
+          "n_expected": 2230,
+          "resamples": 300,
+          "searched_up_to": 83561,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9007607390099107,
+          "success_rate_at_n": 0.93,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 437,
+          "n_floor": 437
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9090909090909091,
+          "min_hold_fraction": 0.09090909090909093,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.01.",
+          "Floor: minimum 437 labeled runs with zero observed errors; 437 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.95): about 2230 labeled runs (2230 more) for certification in \u2265 90% of resamples, with expected automation 0.546."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.85,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.835392627579955,
+        "n": 917,
+        "resplits": 2000,
+        "success_rate": 0.94,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.8252559034832802,
+          "more_needed": 917,
+          "n_expected": 917,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9045980236535491,
+          "success_rate_at_n": 0.9333333333333333,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.85): about 917 labeled runs (917 more) for certification in \u2265 90% of resamples, with expected automation 0.825."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.95,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.902283963164975,
+        "n": 469,
+        "resplits": 2000,
+        "success_rate": 0.959,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.9112725903569926,
+          "more_needed": 469,
+          "n_expected": 469,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9441152594854414,
+          "success_rate_at_n": 0.9666666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.95): about 469 labeled runs (469 more) for certification in \u2265 90% of resamples, with expected automation 0.911."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.85,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.6161721797320358,
+        "n": 2167,
+        "resplits": 2000,
+        "success_rate": 0.957,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0095
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.6256163011757944,
+          "more_needed": 2167,
+          "n_expected": 2167,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9319866211503697,
+          "success_rate_at_n": 0.9566666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 0.9693877551020408,
+          "min_hold_fraction": 0.030612244897959186,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.85): about 2167 labeled runs (2167 more) for certification in \u2265 90% of resamples, with expected automation 0.626."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.95,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.8160297763126764,
+        "n": 688,
+        "resplits": 2000,
+        "success_rate": 0.9585,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.008
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.8125566104129612,
+          "more_needed": 688,
+          "n_expected": 688,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.928005942853705,
+          "success_rate_at_n": 0.9533333333333334,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 0.9693877551020408,
+          "min_hold_fraction": 0.030612244897959186,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.95): about 688 labeled runs (688 more) for certification in \u2265 90% of resamples, with expected automation 0.813."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.85,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.39781428387165335,
+        "n": 5629,
+        "resplits": 2000,
+        "success_rate": 0.9635,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0055
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.3974800246519946,
+          "more_needed": 5629,
+          "n_expected": 5629,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9319866211503697,
+          "success_rate_at_n": 0.9566666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9183673469387755,
+          "min_hold_fraction": 0.0816326530612245,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.85): about 5629 labeled runs (5629 more) for certification in \u2265 90% of resamples, with expected automation 0.397."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.02,
+      "auroc": 0.95,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.6814005217319327,
+        "n": 1009,
+        "resplits": 2000,
+        "success_rate": 0.9665,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.002
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.02,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.6753623279550911,
+          "more_needed": 1009,
+          "n_expected": 1009,
+          "resamples": 300,
+          "searched_up_to": 41690,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9482339381005,
+          "success_rate_at_n": 0.97,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 217,
+          "n_floor": 217
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9183673469387755,
+          "min_hold_fraction": 0.0816326530612245,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.02.",
+          "Floor: minimum 217 labeled runs with zero observed errors; 217 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.95): about 1009 labeled runs (1009 more) for certification in \u2265 90% of resamples, with expected automation 0.675."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.85,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.9521223649207741,
+        "n": 232,
+        "resplits": 2000,
+        "success_rate": 0.94,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.9502152931175323,
+          "more_needed": 232,
+          "n_expected": 232,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9007607390099107,
+          "success_rate_at_n": 0.93,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.85): about 232 labeled runs (232 more) for certification in \u2265 90% of resamples, with expected automation 0.950."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.95,
+      "base_rate": 0.02,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.9665113815637544,
+        "n": 190,
+        "resplits": 2000,
+        "success_rate": 0.9925,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.9658161191319222,
+          "more_needed": 190,
+          "n_expected": 190,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.02 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9743586069173904,
+          "success_rate_at_n": 0.99,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.02,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.02 and AUROC 0.95): about 190 labeled runs (190 more) for certification in \u2265 90% of resamples, with expected automation 0.966."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.85,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.8173634587373785,
+        "n": 343,
+        "resplits": 2000,
+        "success_rate": 0.907,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.8124739125189149,
+          "more_needed": 343,
+          "n_expected": 343,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9007607390099107,
+          "success_rate_at_n": 0.93,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.85): about 343 labeled runs (343 more) for certification in \u2265 90% of resamples, with expected automation 0.812."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.95,
+      "base_rate": 0.05,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.8823816273570222,
+        "n": 190,
+        "resplits": 2000,
+        "success_rate": 0.9495,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.8693671855699305,
+          "more_needed": 190,
+          "n_expected": 190,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.05 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9319866211503697,
+          "success_rate_at_n": 0.9566666666666667,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.05,
+          "max_automation": 1.0,
+          "min_hold_fraction": 0.0,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.05 and AUROC 0.95): about 190 labeled runs (190 more) for certification in \u2265 90% of resamples, with expected automation 0.869."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.85,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.6308937138106205,
+        "n": 673,
+        "resplits": 2000,
+        "success_rate": 0.9255,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.0075
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.6329844322107473,
+          "more_needed": 673,
+          "n_expected": 673,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.85",
+          "success_lower_bound_at_n": 0.9007607390099107,
+          "success_rate_at_n": 0.93,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9473684210526315,
+          "min_hold_fraction": 0.052631578947368425,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.85): about 673 labeled runs (673 more) for certification in \u2265 90% of resamples, with expected automation 0.633."
+        ]
+      },
+      "starts": 4
+    },
+    {
+      "alpha": 0.05,
+      "auroc": 0.95,
+      "base_rate": 0.1,
+      "delta": 0.05,
+      "fresh": {
+        "mean_automation_when_certified": 0.7908578720413734,
+        "n": 256,
+        "resplits": 2000,
+        "success_rate": 0.932,
+        "target": 0.9,
+        "tolerance": 0.020124611797498103,
+        "violation_rate": 0.005
+      },
+      "passed": true,
+      "provision": {
+        "alpha": 0.05,
+        "delta": 0.05,
+        "expected": {
+          "confidence": 0.95,
+          "expected_automation": 0.7950432683653429,
+          "more_needed": 256,
+          "n_expected": 256,
+          "resamples": 300,
+          "searched_up_to": 15735,
+          "source": "binormal scorer with assumed base error rate 0.1 and AUROC 0.95",
+          "success_lower_bound_at_n": 0.9240513017004046,
+          "success_rate_at_n": 0.95,
+          "target_success": 0.9,
+          "unreachable_reason": null
+        },
+        "floor": {
+          "floor_alpha_now": 1.0,
+          "more_needed": 86,
+          "n_floor": 86
+        },
+        "frontier": {
+          "base_rate": 0.1,
+          "max_automation": 0.9473684210526315,
+          "min_hold_fraction": 0.052631578947368425,
+          "min_useful_automation": null,
+          "rate_feasible": null
+        },
+        "level": 0.0125,
+        "n_now": 0,
+        "starts": 4,
+        "summary": [
+          "At \u03b4=0.05 (level 0.0125 per walk, 4 starts) the smallest selective error rate any distribution-free certificate can state with 0 samples is 1. Your budget for this role is 0.05.",
+          "Floor: minimum 86 labeled runs with zero observed errors; 86 more needed. This is the only unconditional number.",
+          "Expected (binormal scorer with assumed base error rate 0.1 and AUROC 0.95): about 256 labeled runs (256 more) for certification in \u2265 90% of resamples, with expected automation 0.795."
+        ]
+      },
+      "starts": 4
+    }
+  ],
+  "study": "provision-check",
+  "summary": {
+    "max_fresh_violation_rate": 0.011,
+    "min_fresh_success_rate": 0.906,
+    "passed": 18,
+    "reachable": 18,
+    "scenarios": 18
+  },
+  "target_success": 0.9
+}

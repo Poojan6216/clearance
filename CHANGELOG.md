@@ -39,3 +39,7 @@ All notable changes to this project are documented here. The format follows
 - Statistics core, part 4: the certifiability floor `1 − (δ/starts)^(1/n)`, the smallest
   certifiable calibration size, the feasibility frontier `(μ − α)/(1 − α)` on the hold fraction,
   conservative display rounding, and the simulations that check both (Phase 1.4).
+- Statistics core, part 5: the provisioning calculator with floor, frontier and expected
+  sample size from an assumed or empirical source, each stating its resampling method; the
+  binormal scorer moved into the package; a fresh-resplit check of the recommendations
+  (Phase 1.5).
