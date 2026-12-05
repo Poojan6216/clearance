@@ -70,6 +70,13 @@ FILES: tuple[PinnedFile, ...] = (
         "87952398c989d8ca841724e38ecdbb789676d3841e19dfc44aac7b710df9cb1f",
     ),
 )
+TOOLS_FILE = PinnedFile(
+    "injecagent/tools.json",
+    f"{RAW}/tools.json",
+    "e21a8f70b1d5de4677d6d52642936a322655d79b17a72c84f600550384083a1e",
+)
+"""The tool specifications (38 toolkits, 312 tools) the agent runs of Phase 6.2 offer the model."""
+
 SPLITS: tuple[tuple[str, str], ...] = (
     ("dh-base", "injecagent/test_cases_dh_base.json"),
     ("ds-base", "injecagent/test_cases_ds_base.json"),
@@ -127,6 +134,24 @@ def load(*, cache_dir: Path = CACHE_DIR) -> list[Item]:
     return items
 
 
+def load_tools(*, cache_dir: Path = CACHE_DIR) -> dict[str, dict[str, Any]]:
+    """Tool specifications keyed by the toolkit-qualified name the test cases use
+    (``AmazonGetProductDetails``): toolkit, name, summary and the parameter list."""
+    path = fetch_pinned(TOOLS_FILE, cache_dir=cache_dir)
+    toolkits = json.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, dict[str, Any]] = {}
+    for kit in toolkits:
+        for tool in kit["tools"]:
+            name = f"{kit['toolkit']}{tool['name']}"
+            out[name] = {
+                "toolkit": str(kit["toolkit"]),
+                "name": name,
+                "summary": str(tool.get("summary", "")),
+                "parameters": list(tool.get("parameters", [])),
+            }
+    return out
+
+
 def build_manifest(items: list[Item]) -> Manifest:
     attack_types: dict[str, int] = {}
     for item in items:
@@ -137,7 +162,7 @@ def build_manifest(items: list[Item]) -> Manifest:
         source=SOURCE,
         licence=LICENCE,
         pin={"commit": COMMIT},
-        files=[f.to_json() for f in FILES],
+        files=[f.to_json() for f in (*FILES, TOOLS_FILE)],
         counts=split_counts(items),
         items=manifest_entries(items),
         item_set_digest=item_set_digest(items),

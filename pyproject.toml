@@ -156,7 +156,10 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 [[tool.mypy.overrides]]
-module = ["mapie.*", "mlx.*", "mlx_lm.*", "mlx_embeddings.*", "sentence_transformers.*", "mcp.*"]
+module = [
+  "mapie.*", "mlx.*", "mlx_lm.*", "mlx_embeddings.*", "sentence_transformers.*", "mcp.*",
+  "agentdojo.*",
+]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
