@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from clearance.config import ClearanceConfig
 from clearance.errors import AssumptionViolationError
 from clearance.gate import lattice
-from clearance.gate.compose import action_level_bound
+from clearance.gate.compose import action_bound, action_score
 from clearance.model.calls import ArgumentRole, ScoredArgument, ScoredCall
 from clearance.model.certificate import Certificate, CertStatus
 from clearance.model.verdict import (
@@ -97,13 +97,15 @@ def assemble(
 
     roles_on_call = tuple(by_role)
     bound = (
-        action_level_bound(certificate, roles_on_call)
+        action_bound(certificate, roles_on_call, action_score(call))
         if roles_on_call and all(r in certificate for r in roles_on_call)
         else None
     )
     return Evidence(
         per_role=per_role,
-        action_level_bound=bound,
+        action_level_bound=bound.bound if bound is not None else None,
+        action_level_source=bound.source if bound is not None else None,
+        union_bound=bound.union if bound is not None else None,
         certificate_id=certificate.cert_id,
         certificate_version=certificate.version,
         certificate_hash=certificate.content_hash,

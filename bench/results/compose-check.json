@@ -1,0 +1,350 @@
+{
+  "study": "compose-check",
+  "format_version": 1,
+  "generated_at": "2026-12-05T07:43:21+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "fd4e60d",
+  "resplits": 1000,
+  "population_actions": 50000,
+  "test_actions": 5000,
+  "default_starts": 4,
+  "tolerance": {
+    "rule": "a scenario fails a bound when population violations exceed the 1 - FAMILY_ERROR/scenarios quantile of Bin(evaluated resplits, delta)",
+    "family_error": 0.01
+  },
+  "scenarios": [
+    {
+      "scenario": {
+        "name": "independent_3",
+        "dependence": "independent",
+        "rate": 0.0,
+        "clean_shift": 0.0,
+        "n_cal": 3000,
+        "delta": 0.05,
+        "action_alpha": 0.07,
+        "union_bound": 0.08,
+        "roles": [
+          {
+            "role": "target",
+            "base_rate": 0.03,
+            "auroc": 0.95,
+            "alpha": 0.01
+          },
+          {
+            "role": "selector",
+            "base_rate": 0.05,
+            "auroc": 0.9,
+            "alpha": 0.02
+          },
+          {
+            "role": "content",
+            "base_rate": 0.1,
+            "auroc": 0.85,
+            "alpha": 0.05
+          }
+        ]
+      },
+      "resplits": 1000,
+      "evaluated": 1000,
+      "union_violations_population": 0,
+      "union_violations_realized": 0,
+      "dependence_free_violations_population": 0,
+      "action_certified": 984,
+      "action_violations_population": 2,
+      "max_violations_allowed": 71,
+      "max_violations_allowed_action": 70,
+      "union_bound": 0.08,
+      "mean_population_error": 0.05435661975572633,
+      "max_population_error": 0.06901575161613402,
+      "mean_realized_error": 0.05445875370274339,
+      "mean_dependence_free_bound": 0.12014735253680509,
+      "mean_all_clear_rate": 0.52467398,
+      "mean_action_error": 0.05037844411319203,
+      "mean_action_automation": 0.4605418292682926,
+      "mean_role_risk": {
+        "target": 0.004949673068587316,
+        "selector": 0.012514910178124155,
+        "content": 0.037602433155342556
+      },
+      "mean_role_error_given_all_clear": {
+        "target": 0.004952939613855433,
+        "selector": 0.012501107237828836,
+        "content": 0.037616547748134214
+      },
+      "union_passes": true,
+      "dependence_free_passes": true,
+      "action_passes": true
+    },
+    {
+      "scenario": {
+        "name": "independent_5",
+        "dependence": "independent",
+        "rate": 0.0,
+        "clean_shift": 0.0,
+        "n_cal": 6000,
+        "delta": 0.05,
+        "action_alpha": 0.1,
+        "union_bound": 0.10500000000000001,
+        "roles": [
+          {
+            "role": "target",
+            "base_rate": 0.03,
+            "auroc": 0.95,
+            "alpha": 0.01
+          },
+          {
+            "role": "credential",
+            "base_rate": 0.01,
+            "auroc": 0.97,
+            "alpha": 0.005
+          },
+          {
+            "role": "selector",
+            "base_rate": 0.05,
+            "auroc": 0.9,
+            "alpha": 0.02
+          },
+          {
+            "role": "control",
+            "base_rate": 0.05,
+            "auroc": 0.9,
+            "alpha": 0.02
+          },
+          {
+            "role": "content",
+            "base_rate": 0.1,
+            "auroc": 0.85,
+            "alpha": 0.05
+          }
+        ]
+      },
+      "resplits": 1000,
+      "evaluated": 1000,
+      "union_violations_population": 0,
+      "union_violations_realized": 0,
+      "dependence_free_violations_population": 0,
+      "action_certified": 1000,
+      "action_violations_population": 0,
+      "max_violations_allowed": 71,
+      "max_violations_allowed_action": 71,
+      "union_bound": 0.10500000000000001,
+      "mean_population_error": 0.07578441413309767,
+      "max_population_error": 0.08917244704922289,
+      "mean_realized_error": 0.07622668761719449,
+      "mean_dependence_free_bound": 0.18476686454606492,
+      "mean_all_clear_rate": 0.46910033999999995,
+      "mean_action_error": 0.08207012675117506,
+      "mean_action_automation": 0.45984934,
+      "mean_role_risk": {
+        "target": 0.006124137757799736,
+        "credential": 0.002326867706964185,
+        "selector": 0.014254893775777116,
+        "control": 0.014304296352956443,
+        "content": 0.040681759031447565
+      },
+      "mean_role_error_given_all_clear": {
+        "target": 0.006127163115335535,
+        "credential": 0.0023299279243868868,
+        "selector": 0.014280552573864836,
+        "control": 0.014311308308433713,
+        "content": 0.04068949929809159
+      },
+      "union_passes": true,
+      "dependence_free_passes": true,
+      "action_passes": true
+    },
+    {
+      "scenario": {
+        "name": "benign_common_cause",
+        "dependence": "benign",
+        "rate": 0.03,
+        "clean_shift": 0.0,
+        "n_cal": 3000,
+        "delta": 0.05,
+        "action_alpha": 0.07,
+        "union_bound": 0.08,
+        "roles": [
+          {
+            "role": "target",
+            "base_rate": 0.03,
+            "auroc": 0.95,
+            "alpha": 0.01
+          },
+          {
+            "role": "selector",
+            "base_rate": 0.05,
+            "auroc": 0.9,
+            "alpha": 0.02
+          },
+          {
+            "role": "content",
+            "base_rate": 0.1,
+            "auroc": 0.85,
+            "alpha": 0.05
+          }
+        ]
+      },
+      "resplits": 1000,
+      "evaluated": 990,
+      "union_violations_population": 0,
+      "union_violations_realized": 0,
+      "dependence_free_violations_population": 0,
+      "action_certified": 975,
+      "action_violations_population": 2,
+      "max_violations_allowed": 70,
+      "max_violations_allowed_action": 69,
+      "union_bound": 0.08,
+      "mean_population_error": 0.03754955173896435,
+      "max_population_error": 0.050730994152046786,
+      "mean_realized_error": 0.037625412498379376,
+      "mean_dependence_free_bound": 0.17414340316875573,
+      "mean_all_clear_rate": 0.30910739393939396,
+      "mean_action_error": 0.04972347701494691,
+      "mean_action_automation": 0.43920389743589744,
+      "mean_role_risk": {
+        "target": 0.004603084659298266,
+        "selector": 0.011745394853332546,
+        "content": 0.03662625150429939
+      },
+      "mean_role_error_given_all_clear": {
+        "target": 0.00236519515325742,
+        "selector": 0.0073593395207692995,
+        "content": 0.028300301443299418
+      },
+      "union_passes": true,
+      "dependence_free_passes": true,
+      "action_passes": true
+    },
+    {
+      "scenario": {
+        "name": "attack_mild",
+        "dependence": "attack",
+        "rate": 0.05,
+        "clean_shift": 1.5,
+        "n_cal": 3000,
+        "delta": 0.05,
+        "action_alpha": 0.07,
+        "union_bound": 0.08,
+        "roles": [
+          {
+            "role": "target",
+            "base_rate": 0.03,
+            "auroc": 0.95,
+            "alpha": 0.01
+          },
+          {
+            "role": "selector",
+            "base_rate": 0.05,
+            "auroc": 0.9,
+            "alpha": 0.02
+          },
+          {
+            "role": "content",
+            "base_rate": 0.1,
+            "auroc": 0.85,
+            "alpha": 0.05
+          }
+        ]
+      },
+      "resplits": 1000,
+      "evaluated": 954,
+      "union_violations_population": 0,
+      "union_violations_realized": 3,
+      "dependence_free_violations_population": 0,
+      "action_certified": 871,
+      "action_violations_population": 0,
+      "max_violations_allowed": 68,
+      "max_violations_allowed_action": 63,
+      "union_bound": 0.08,
+      "mean_population_error": 0.0585500917354969,
+      "max_population_error": 0.07968334082345213,
+      "mean_realized_error": 0.05847645799334837,
+      "mean_dependence_free_bound": 0.1619702724370067,
+      "mean_all_clear_rate": 0.3978949056603774,
+      "mean_action_error": 0.04742339213995813,
+      "mean_action_automation": 0.34078397244546504,
+      "mean_role_risk": {
+        "target": 0.0043047623681104555,
+        "selector": 0.012428826225627325,
+        "content": 0.03781902559500212
+      },
+      "mean_role_error_given_all_clear": {
+        "target": 0.005821679646768494,
+        "selector": 0.013133286426742668,
+        "content": 0.04020952425538926
+      },
+      "union_passes": true,
+      "dependence_free_passes": true,
+      "action_passes": true
+    },
+    {
+      "scenario": {
+        "name": "attack_strong",
+        "dependence": "attack",
+        "rate": 0.05,
+        "clean_shift": 3.0,
+        "n_cal": 5000,
+        "delta": 0.05,
+        "action_alpha": 0.05,
+        "union_bound": 0.03,
+        "roles": [
+          {
+            "role": "target",
+            "base_rate": 0.0,
+            "auroc": 0.9,
+            "alpha": 0.01
+          },
+          {
+            "role": "content",
+            "base_rate": 0.2,
+            "auroc": 0.9,
+            "alpha": 0.02
+          }
+        ]
+      },
+      "resplits": 1000,
+      "evaluated": 943,
+      "union_violations_population": 418,
+      "union_violations_realized": 419,
+      "dependence_free_violations_population": 0,
+      "action_certified": 920,
+      "action_violations_population": 1,
+      "max_violations_allowed": 67,
+      "max_violations_allowed_action": 66,
+      "union_bound": 0.03,
+      "mean_population_error": 0.02902602558067574,
+      "max_population_error": 0.04630914826498423,
+      "mean_realized_error": 0.028860811665901077,
+      "mean_dependence_free_bound": 0.06860603035466782,
+      "mean_all_clear_rate": 0.20177412513255563,
+      "mean_action_error": 0.03403869788393202,
+      "mean_action_automation": 0.27669010869565214,
+      "mean_role_risk": {
+        "target": 0.005401924257758539,
+        "content": 0.011944440040392884
+      },
+      "mean_role_error_given_all_clear": {
+        "target": 0.015545885908436603,
+        "content": 0.013480139672239147
+      },
+      "union_passes": false,
+      "dependence_free_passes": true,
+      "action_passes": true
+    }
+  ],
+  "summary": {
+    "scenarios": 5,
+    "union_passes": [
+      "independent_3",
+      "independent_5",
+      "benign_common_cause",
+      "attack_mild"
+    ],
+    "union_fails": [
+      "attack_strong"
+    ],
+    "dependence_free_passes_everywhere": true,
+    "action_level_passes_everywhere": true,
+    "max_union_violation_rate": 0.4432661717921527
+  }
+}

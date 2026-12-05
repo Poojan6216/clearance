@@ -29,7 +29,7 @@ action-level certificate (Hard Rule 4).
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -43,30 +43,39 @@ from clearance.stats.ltt import DEFAULT_STARTS, GRID, LTTResult, learn_then_test
 type RolePairs = tuple[Sequence[float] | NDArray[np.float64], Sequence[int] | NDArray[np.int64]]
 
 
-def allocate_delta(
+ACTION_STRATUM = "action"
+"""Key of the optional action-level stratum in a δ allocation."""
+
+
+def _name(key: object) -> str:
+    return key.value if isinstance(key, ArgumentRole) else str(key)
+
+
+def allocate_delta[K: Hashable](
     delta: float,
-    roles: Sequence[ArgumentRole],
+    roles: Sequence[K],
     *,
     allocation: DeltaAllocation = DeltaAllocation.EQUAL,
-    weights: Mapping[ArgumentRole, float] | None = None,
-) -> dict[ArgumentRole, float]:
-    """Split δ over ``roles``. The shares are positive and sum to δ."""
+    weights: Mapping[K, float] | None = None,
+) -> dict[K, float]:
+    """Split δ over the strata ``roles`` (roles, plus ``ACTION_STRATUM`` when an action-level
+    certificate is calibrated too). The shares are positive and sum to δ."""
     if not 0.0 < delta < 1.0:
         raise AssumptionViolationError(f"delta must be strictly between 0 and 1, got {delta!r}")
     if not roles:
         raise AssumptionViolationError("no roles present at calibration: nothing to allocate δ to")
     if len(set(roles)) != len(roles):
-        raise AssumptionViolationError(f"roles must be unique, got {[r.value for r in roles]}")
+        raise AssumptionViolationError(f"roles must be unique, got {[_name(r) for r in roles]}")
     if allocation is DeltaAllocation.EQUAL:
         share = delta / len(roles)
         return dict.fromkeys(roles, share)
     if weights is None:
         raise AssumptionViolationError("weighted δ allocation needs a weight for every role")
-    missing = [role.value for role in roles if role not in weights]
+    missing = [_name(role) for role in roles if role not in weights]
     if missing:
         raise AssumptionViolationError(f"weighted δ allocation: no weight for roles {missing}")
     bad = [
-        role.value for role in roles if not (weights[role] > 0.0 and math.isfinite(weights[role]))
+        _name(role) for role in roles if not (weights[role] > 0.0 and math.isfinite(weights[role]))
     ]
     if bad:
         raise AssumptionViolationError(f"weights must be positive finite numbers; offending: {bad}")
@@ -106,14 +115,33 @@ class RoleCertification:
 
 
 @dataclass(frozen=True, slots=True)
+class ActionCertification:
+    """The optional action-level stratum's calibration outcome."""
+
+    alpha: float
+    delta: float
+    weight: float
+    result: LTTResult
+
+    @property
+    def threshold(self) -> float | None:
+        return self.result.threshold
+
+    @property
+    def certified(self) -> bool:
+        return self.result.certified
+
+
+@dataclass(frozen=True, slots=True)
 class MondrianResult:
-    """Per-role certifications under one shared δ."""
+    """Per-role certifications under one shared δ, plus the optional action-level stratum."""
 
     delta: float
     allocation: DeltaAllocation
     risk: RiskDefinition
     starts: int
     roles: Mapping[ArgumentRole, RoleCertification]
+    action: ActionCertification | None = None
 
     @property
     def roles_present(self) -> tuple[ArgumentRole, ...]:
@@ -129,8 +157,11 @@ class MondrianResult:
 
     @property
     def delta_allocated(self) -> float:
-        """Σ δ_r; equals δ up to rounding, which is the whole of the union-bound argument."""
-        return sum(cert.delta for cert in self.roles.values())
+        """Σ δ over strata; equals δ up to rounding, which is the whole union-bound argument."""
+        total = sum(cert.delta for cert in self.roles.values())
+        if self.action is not None:
+            total += self.action.delta
+        return total
 
     @property
     def action_alpha_bound(self) -> float:
@@ -152,12 +183,19 @@ def calibrate_roles(
     risk: RiskDefinition = RiskDefinition.SELECTIVE,
     starts: int = DEFAULT_STARTS,
     grid: Sequence[float] = GRID,
+    action: RolePairs | None = None,
+    action_alpha: float | None = None,
+    action_weight: float = 1.0,
 ) -> MondrianResult:
     """Learn-Then-Test for every role in ``data``, each at its share of δ.
 
     ``data`` maps each role present at calibration to its (scores, labels). A role with no pairs
     is an error, not an absent role: leave it out instead. Roles absent from ``data`` get no
     certificate and no share of δ.
+
+    ``action`` is the optional action-level stratum: one (min score, any wrong) pair per action,
+    certified at ``action_alpha``. It takes a share of δ like a role, so the whole certificate,
+    action level included, still holds with probability at least 1 − δ.
     """
     roles = tuple(data)
     for role in roles:
@@ -168,8 +206,32 @@ def calibrate_roles(
             raise AssumptionViolationError(
                 f"role {role.value!r} has no calibration pairs; omit roles that were not observed"
             )
-    weights = {role: budgets[role].weight for role in roles}
-    deltas = allocate_delta(delta, roles, allocation=allocation, weights=weights)
+    if (action is None) != (action_alpha is None):
+        raise AssumptionViolationError("action-level calibration needs both pairs and an alpha")
+    if action is not None and len(action[0]) == 0:
+        raise AssumptionViolationError("the action-level stratum has no calibration pairs")
+    strata: list[ArgumentRole | str] = list(roles)
+    weights: dict[ArgumentRole | str, float] = {role: budgets[role].weight for role in roles}
+    if action is not None:
+        strata.append(ACTION_STRATUM)
+        weights[ACTION_STRATUM] = action_weight
+    deltas = allocate_delta(delta, strata, allocation=allocation, weights=weights)
+    action_certification: ActionCertification | None = None
+    if action is not None and action_alpha is not None:
+        action_certification = ActionCertification(
+            alpha=action_alpha,
+            delta=deltas[ACTION_STRATUM],
+            weight=action_weight,
+            result=learn_then_test(
+                action[0],
+                action[1],
+                action_alpha,
+                deltas[ACTION_STRATUM],
+                risk=risk,
+                starts=starts,
+                grid=grid,
+            ),
+        )
     certifications: dict[ArgumentRole, RoleCertification] = {}
     for role in roles:
         scores, labels = data[role]
@@ -190,5 +252,10 @@ def calibrate_roles(
             result=result,
         )
     return MondrianResult(
-        delta=delta, allocation=allocation, risk=risk, starts=starts, roles=certifications
+        delta=delta,
+        allocation=allocation,
+        risk=risk,
+        starts=starts,
+        roles=certifications,
+        action=action_certification,
     )

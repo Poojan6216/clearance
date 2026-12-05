@@ -1,4 +1,5 @@
 {
+  "action": null,
   "action_level_bound": 0.03,
   "calibration_window": [
     "2026-11-01T00:00:00+00:00",
@@ -6,7 +7,7 @@
   ],
   "cert_id": "01JEMIXEDTHREEREASONS00001",
   "channel_config_hash": "28964b6b8ae85e0f92c72b76a3274f3410c3bfa0707905c6d549b6ac9502f86d",
-  "content_hash": "d3d271ce998503c40a677a69dac082095a3f6159f4ad08e25b9207726e307857",
+  "content_hash": "26c75a712f695d90f7e0c6bd372a872a4b8c3b304a72dc7b8bf9ab3d1180cd05",
   "delta": 0.05,
   "delta_allocation": "equal",
   "format_version": 1,

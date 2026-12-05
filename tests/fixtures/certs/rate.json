@@ -1,4 +1,5 @@
 {
+  "action": null,
   "action_level_bound": 0.055,
   "calibration_window": [
     "2026-11-01T00:00:00+00:00",
@@ -6,7 +7,7 @@
   ],
   "cert_id": "01JERATEFRONTIER0000000001",
   "channel_config_hash": "28964b6b8ae85e0f92c72b76a3274f3410c3bfa0707905c6d549b6ac9502f86d",
-  "content_hash": "3d774de19bd607e5bddc37a10dbf45acd400047ca063f04729149f087e49148a",
+  "content_hash": "211218abf305f28275ac450d51d9b24b5cea27bcd1cfadd17f5f70c55b77b4e0",
   "delta": 0.05,
   "delta_allocation": "equal",
   "format_version": 1,

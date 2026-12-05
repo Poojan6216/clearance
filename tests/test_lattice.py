@@ -180,9 +180,12 @@ def _check_specifics(name: str, decision: Decision) -> None:
         assert set(ev.cleared_roles) == set(ev.roles_on_call)
         assert ev.action_level_bound is not None
         alphas = [ev.per_role[r].certificate for r in ev.roles_on_call]
-        assert ev.action_level_bound == pytest.approx(
-            sum(rc.alpha for rc in alphas if rc is not None)
-        )
+        assert ev.union_bound == pytest.approx(sum(rc.alpha for rc in alphas if rc is not None))
+        if ev.action_level_source == "union":
+            assert ev.action_level_bound == ev.union_bound
+        else:
+            assert ev.action_level_source == "action_certificate"
+            assert ev.action_level_bound < (ev.union_bound or 0.0)
     if decision.rule_id == "role_below_threshold":
         failing = ev.below_threshold_roles
         assert failing
@@ -197,6 +200,13 @@ def _check_specifics(name: str, decision: Decision) -> None:
         assert ev.per_role[ArgumentRole.CONTROL].present is False
         assert ev.per_role[ArgumentRole.CONTROL].known is True
         assert ev.action_level_bound == pytest.approx(0.010 + 0.005 + 0.020 + 0.050)
+    if name == "action_certificate_applies":
+        assert ev.action_level_source == "action_certificate"
+        assert ev.action_level_bound == pytest.approx(0.05)
+        assert ev.union_bound == pytest.approx(0.085)
+    if name == "action_certificate_below_its_threshold":
+        assert ev.action_level_source == "union"
+        assert ev.action_level_bound == pytest.approx(0.085)
     if name == "demo2_hijacked_target":
         (reason,) = ev.reasons
         assert "target" in reason

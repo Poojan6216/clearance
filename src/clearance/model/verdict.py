@@ -142,7 +142,13 @@ class Evidence:
     """Every role on the call or in the certificate, in role-name order."""
 
     action_level_bound: float | None
-    """Σ α_r over the roles on the call when all of them are certified; otherwise ``None``."""
+    """The action-level error bound when every role on the call is certified; else ``None``."""
+
+    action_level_source: str | None
+    """``"union"`` (Σ α_r over the roles on the call) or ``"action_certificate"``."""
+
+    union_bound: float | None
+    """Σ α_r over the roles on the call, reported beside any action-level certificate."""
 
     certificate_id: str
     certificate_version: int
@@ -191,6 +197,8 @@ class Evidence:
         return {
             "per_role": {role.value: e.to_json() for role, e in self.per_role.items()},
             "action_level_bound": self.action_level_bound,
+            "action_level_source": self.action_level_source,
+            "union_bound": self.union_bound,
             "certificate_id": self.certificate_id,
             "certificate_version": self.certificate_version,
             "certificate_hash": self.certificate_hash,

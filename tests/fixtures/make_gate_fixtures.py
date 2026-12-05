@@ -19,7 +19,12 @@ from pathlib import Path
 
 from clearance.config import ClearanceConfig, DeltaAllocation, RiskDefinition
 from clearance.model.calls import ArgumentRole
-from clearance.model.certificate import Certificate, CertStatus, RoleCertificate
+from clearance.model.certificate import (
+    ActionCertificate,
+    Certificate,
+    CertStatus,
+    RoleCertificate,
+)
 from clearance.stats.binomial import exact_pvalue
 from clearance.stats.floor import describe_floor, max_automation_rate, min_hold_fraction
 from clearance.stats.ltt import DEFAULT_STARTS
@@ -156,8 +161,41 @@ def uncertifiable_role(
     )
 
 
+def certified_action(
+    *,
+    alpha: float,
+    delta_share: float,
+    threshold: float,
+    n_cal: int,
+    cleared: int,
+    held_errors: int,
+    starts: int = DEFAULT_STARTS,
+) -> ActionCertificate:
+    """The action-level stratum: min score over the action, any argument wrong."""
+    errors = max_consistent_errors(cleared, alpha, delta_share / starts)
+    base_rate = (errors + held_errors) / n_cal
+    floor = describe_floor(n_cal, alpha, delta_share, starts)
+    return ActionCertificate(
+        alpha=alpha,
+        delta_share=delta_share,
+        n_cal=n_cal,
+        n_cleared_at_threshold=cleared,
+        errors_at_threshold=errors,
+        threshold=threshold,
+        status=CertStatus.CERTIFIED,
+        floor_alpha=floor.floor_alpha,
+        n_needed=floor.n_needed,
+        base_error_rate=base_rate,
+        min_hold_fraction=min_hold_fraction(base_rate, alpha),
+        risk_definition=RiskDefinition.SELECTIVE,
+    )
+
+
 def seal(
-    cert_id: str, roles: dict[ArgumentRole, RoleCertificate], config: ClearanceConfig
+    cert_id: str,
+    roles: dict[ArgumentRole, RoleCertificate],
+    config: ClearanceConfig,
+    action: ActionCertificate | None = None,
 ) -> Certificate:
     bound = min(1.0, sum((rc.alpha for rc in roles.values() if rc.certified), 0.0))
     return Certificate(
@@ -176,6 +214,7 @@ def seal(
         horizon_calls=config.certificate.horizon_calls,
         action_level_bound=bound,
         content_hash="",
+        action=action,
     ).seal()
 
 
@@ -300,6 +339,32 @@ def small() -> Certificate:
     return seal("01JESMALLTWOROLES000000001", roles, cfg)
 
 
+ACTION_THRESHOLD = 0.65
+ACTION_ALPHA = 0.05
+
+
+def with_action() -> Certificate:
+    """Demo 1 recalibrated with an action-level stratum: six δ shares, action α 0.05 < Σ α 0.105."""
+    cfg = base_config()
+    share = cfg.delta / 6
+    roles = {
+        R.TARGET: _certified(R.TARGET, cfg, n_cal=1200, cleared=1100, held=20, share=share),
+        R.CREDENTIAL: _certified(R.CREDENTIAL, cfg, n_cal=2400, cleared=2300, held=15, share=share),
+        R.SELECTOR: _certified(R.SELECTOR, cfg, n_cal=1200, cleared=1000, held=40, share=share),
+        R.CONTENT: _certified(R.CONTENT, cfg, n_cal=1200, cleared=1100, held=50, share=share),
+        R.CONTROL: _certified(R.CONTROL, cfg, n_cal=1200, cleared=950, held=30, share=share),
+    }
+    action = certified_action(
+        alpha=ACTION_ALPHA,
+        delta_share=share,
+        threshold=ACTION_THRESHOLD,
+        n_cal=1200,
+        cleared=500,
+        held_errors=60,
+    )
+    return seal("01JEWITHACTIONLEVEL0000001", roles, cfg, action)
+
+
 def expired() -> Certificate:
     return demo1().with_status(
         CertStatus.EXPIRED, "horizon of 5000 gated calls reached (5000 verdicts in the ledger)"
@@ -330,6 +395,7 @@ CERTIFICATES: dict[str, Callable[[], Certificate]] = {
     "data": data,
     "mixed": mixed,
     "small": small,
+    "with_action": with_action,
     "expired": expired,
     "recertify": recertify,
     "expired_demo3": expired_demo3,
@@ -503,6 +569,24 @@ def golden_cases() -> list[dict[str, object]]:
             {"member_id": arg("target", 0.96), "dry_run": arg("control", 0.9)},
             verdict="clear",
             rule_id="all_clear",
+        ),
+        c(
+            "action_certificate_applies",
+            "with_action",
+            "base",
+            demo_scores(),
+            verdict="clear",
+            rule_id="all_clear",
+            note="min score .74 clears the action-level threshold .65: its α 0.05 is the headline",
+        ),
+        c(
+            "action_certificate_below_its_threshold",
+            "with_action",
+            "base",
+            demo_scores(clinical_note=arg("content", 0.62)),
+            verdict="clear",
+            rule_id="all_clear",
+            note="every role clears but the min score .62 < .65: the union bound is reported",
         ),
         c(
             "small_both_roles_clear",

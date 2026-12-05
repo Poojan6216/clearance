@@ -144,15 +144,14 @@ def _check_hex(label: str, value: str) -> None:
 
 
 @dataclass(frozen=True, slots=True)
-class RoleCertificate:
-    """One role's calibration outcome, with everything a refusal has to say about it."""
+class CalibrationRecord:
+    """What one Learn-Then-Test run says about one stratum: a role, or the whole action."""
 
-    role: ArgumentRole
     alpha: float
-    """Selective error budget for this role."""
+    """Selective error budget for this stratum."""
 
     delta_share: float
-    """This role's share of the global δ."""
+    """This stratum's share of the global δ."""
 
     n_cal: int
     n_cleared_at_threshold: int
@@ -168,19 +167,23 @@ class RoleCertificate:
     """Smallest calibration size at which ``alpha`` becomes certifiable at ``delta_share``."""
 
     base_error_rate: float
-    """Observed μ_r over the calibration pairs, for the frontier."""
+    """Observed error rate over the calibration pairs, for the frontier."""
 
     min_hold_fraction: float
-    """(μ_r − α_r) / (1 − α_r): the frontier."""
+    """(μ − α) / (1 − α): the frontier."""
 
     risk_definition: RiskDefinition
 
+    @property
+    def label(self) -> str:
+        return "action"
+
     def __post_init__(self) -> None:
-        label = f"role {self.role.value!r}"
+        label = self.label
         if self.status not in ROLE_STATUSES:
             raise AssumptionViolationError(
                 f"{label}: status {self.status.value!r} is a certificate-level status, "
-                "not a role status"
+                "not a stratum status"
             )
         _check_unit(f"{label} alpha", self.alpha, closed=False)
         _check_unit(f"{label} delta_share", self.delta_share, closed=False)
@@ -220,9 +223,13 @@ class RoleCertificate:
         """Calibration pairs still missing before the floor is met; 0 once it is."""
         return max(0, self.n_needed - self.n_cal)
 
-    def to_json(self) -> dict[str, object]:
+    @property
+    def clear_rate(self) -> float:
+        """Fraction of calibration calls at or above the threshold; 0 when uncertified."""
+        return self.n_cleared_at_threshold / self.n_cal if self.n_cal else 0.0
+
+    def _numbers_json(self) -> dict[str, object]:
         return {
-            "role": self.role.value,
             "alpha": self.alpha,
             "delta_share": self.delta_share,
             "n_cal": self.n_cal,
@@ -237,29 +244,63 @@ class RoleCertificate:
             "risk_definition": self.risk_definition.value,
         }
 
+    def to_json(self) -> dict[str, object]:
+        return self._numbers_json()
+
+    @staticmethod
+    def _numbers_from(reader: StrictReader, where: str) -> dict[str, object]:
+        status = _enum(CertStatus, reader.string("status"), f"{where}.status")
+        risk = _enum(RiskDefinition, reader.string("risk_definition"), f"{where}.risk_definition")
+        return {
+            "alpha": _number(reader, "alpha"),
+            "delta_share": _number(reader, "delta_share"),
+            "n_cal": reader.integer("n_cal"),
+            "n_cleared_at_threshold": reader.integer("n_cleared_at_threshold"),
+            "errors_at_threshold": reader.integer("errors_at_threshold"),
+            "threshold": reader.optional_number("threshold"),
+            "status": status,
+            "floor_alpha": _number(reader, "floor_alpha"),
+            "n_needed": reader.integer("n_needed"),
+            "base_error_rate": _number(reader, "base_error_rate"),
+            "min_hold_fraction": _number(reader, "min_hold_fraction"),
+            "risk_definition": risk,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ActionCertificate(CalibrationRecord):
+    """The optional action-level stratum: score = min over the action's arguments, error = any
+    argument wrong. Calibrated separately, it bounds P(any wrong | action cleared) directly and
+    so does not depend on how the roles' errors co-occur (see ``gate/compose.py``)."""
+
+    @classmethod
+    def from_json(cls, obj: object, where: str) -> ActionCertificate:
+        reader = StrictReader(obj, where)
+        numbers = cls._numbers_from(reader, where)
+        reader.done()
+        return cls(**numbers)  # type: ignore[arg-type]
+
+
+@dataclass(frozen=True, slots=True)
+class RoleCertificate(CalibrationRecord):
+    """One role's calibration outcome, with everything a refusal has to say about it."""
+
+    role: ArgumentRole
+
+    @property
+    def label(self) -> str:
+        return f"role {self.role.value!r}"
+
+    def to_json(self) -> dict[str, object]:
+        return {"role": self.role.value, **self._numbers_json()}
+
     @classmethod
     def from_json(cls, obj: object, where: str) -> RoleCertificate:
         reader = StrictReader(obj, where)
         role = _enum(ArgumentRole, reader.string("role"), f"{where}.role")
-        status = _enum(CertStatus, reader.string("status"), f"{where}.status")
-        risk = _enum(RiskDefinition, reader.string("risk_definition"), f"{where}.risk_definition")
-        cert = cls(
-            role=role,
-            alpha=_number(reader, "alpha"),
-            delta_share=_number(reader, "delta_share"),
-            n_cal=reader.integer("n_cal"),
-            n_cleared_at_threshold=reader.integer("n_cleared_at_threshold"),
-            errors_at_threshold=reader.integer("errors_at_threshold"),
-            threshold=reader.optional_number("threshold"),
-            status=status,
-            floor_alpha=_number(reader, "floor_alpha"),
-            n_needed=reader.integer("n_needed"),
-            base_error_rate=_number(reader, "base_error_rate"),
-            min_hold_fraction=_number(reader, "min_hold_fraction"),
-            risk_definition=risk,
-        )
+        numbers = cls._numbers_from(reader, where)
         reader.done()
-        return cert
+        return cls(role=role, **numbers)  # type: ignore[arg-type]
 
 
 def _number(reader: StrictReader, key: str) -> float:
@@ -308,6 +349,8 @@ class Certificate:
     """Σ α_r over the certified roles: the union bound when all of them appear on an action."""
 
     content_hash: str
+    action: ActionCertificate | None = None
+    """The optional separately calibrated action-level certificate (BUILD_SPEC §7)."""
 
     def __post_init__(self) -> None:
         if not self.cert_id:
@@ -333,9 +376,11 @@ class Certificate:
                     f"roles[{role.value!r}] holds a certificate for {cert.role.value!r}"
                 )
         allocated = sum(cert.delta_share for cert in self.roles.values())
+        if self.action is not None:
+            allocated += self.action.delta_share
         if allocated > self.delta * (1.0 + 1e-9):
             raise AssumptionViolationError(
-                f"the roles' δ shares sum to {allocated:.6g}, more than δ = {self.delta:.6g}; "
+                f"the δ shares sum to {allocated:.6g}, more than δ = {self.delta:.6g}; "
                 "the union bound would not hold"
             )
         _check_hex("channel_config_hash", self.channel_config_hash)
@@ -408,6 +453,7 @@ class Certificate:
             "calibration_window": list(self.calibration_window),
             "horizon_calls": self.horizon_calls,
             "action_level_bound": self.action_level_bound,
+            "action": self.action.to_json() if self.action is not None else None,
         }
 
     def expected_hash(self) -> str:
@@ -522,6 +568,12 @@ class Certificate:
         if len(window_raw) != 2 or not all(isinstance(w, str) for w in window_raw):
             raise ValueError("calibration_window must be two strings")
         window = (str(window_raw[0]), str(window_raw[1]))
+        action_raw = reader.raw("action")
+        action = (
+            ActionCertificate.from_json(action_raw, f"{where}.action")
+            if action_raw is not None
+            else None
+        )
         cert = cls(
             cert_id=reader.string("cert_id"),
             version=reader.integer("version"),
@@ -538,6 +590,7 @@ class Certificate:
             horizon_calls=reader.integer("horizon_calls"),
             action_level_bound=_number(reader, "action_level_bound"),
             content_hash=stored,
+            action=action,
         )
         reader.done()
         return cert
@@ -595,6 +648,40 @@ def role_status(
     return CertStatus.UNCERTIFIABLE_DATA
 
 
+def _record_numbers(
+    ltt: LTTResult,
+    *,
+    alpha: float,
+    delta_share: float,
+    starts: int,
+    min_useful_automation: float,
+) -> dict[str, object]:
+    """The ``CalibrationRecord`` fields one Learn-Then-Test result supports."""
+    mu = observed_base_rate(ltt)
+    floor = describe_floor(ltt.n, alpha, delta_share, starts)
+    status = role_status(
+        certified=ltt.certified,
+        below_floor=not floor.certifiable,
+        automation_ceiling=max_automation_rate(mu, alpha),
+        min_useful_automation=min_useful_automation,
+    )
+    certified = status is CertStatus.CERTIFIED
+    return {
+        "alpha": alpha,
+        "delta_share": delta_share,
+        "n_cal": ltt.n,
+        "n_cleared_at_threshold": ltt.cleared_at_threshold if certified else 0,
+        "errors_at_threshold": ltt.errors_at_threshold if certified else 0,
+        "threshold": ltt.threshold if certified else None,
+        "status": status,
+        "floor_alpha": floor.floor_alpha,
+        "n_needed": floor.n_needed,
+        "base_error_rate": mu,
+        "min_hold_fraction": min_hold_fraction(mu, alpha),
+        "risk_definition": ltt.risk,
+    }
+
+
 def build_certificate(
     result: MondrianResult,
     config: ClearanceConfig,
@@ -605,9 +692,9 @@ def build_certificate(
 ) -> Certificate:
     """Turn a Mondrian calibration into a sealed certificate under ``config``.
 
-    The calibration must have been run with this config's δ, risk, allocation and budgets;
-    anything else raises, because the certificate would attest to numbers the config did not
-    ask for.
+    The calibration must have been run with this config's δ, risk, allocation and budgets, and
+    with an action-level stratum iff the config asks for one; anything else raises, because the
+    certificate would attest to numbers the config did not ask for.
     """
     if result.delta != config.delta:
         raise AssumptionViolationError(
@@ -622,6 +709,11 @@ def build_certificate(
             f"calibration allocated δ by {result.allocation.value} but the config says "
             f"{config.delta_allocation.value}"
         )
+    if (result.action is None) != (config.action_level is None):
+        raise AssumptionViolationError(
+            "the calibration has an action-level stratum but the config has no action_level "
+            "section, or the other way round"
+        )
     budgets = config.roles.as_mapping()
     roles: dict[ArgumentRole, RoleCertificate] = {}
     pvalue_kinds: set[PValueKind] = set()
@@ -632,35 +724,34 @@ def build_certificate(
                 f"role {role.value!r} was calibrated at α = {cert.alpha!r} but the config "
                 f"says {budget_alpha!r}"
             )
-        ltt = cert.result
-        pvalue_kinds.add(ltt.pvalue_kind)
-        mu = observed_base_rate(ltt)
-        floor = describe_floor(ltt.n, cert.alpha, cert.delta, result.starts)
-        status = role_status(
-            certified=ltt.certified,
-            below_floor=not floor.certifiable,
-            automation_ceiling=max_automation_rate(mu, cert.alpha),
-            min_useful_automation=config.min_useful_automation,
-        )
-        certified = status is CertStatus.CERTIFIED
-        roles[role] = RoleCertificate(
-            role=role,
+        pvalue_kinds.add(cert.result.pvalue_kind)
+        numbers = _record_numbers(
+            cert.result,
             alpha=cert.alpha,
             delta_share=cert.delta,
-            n_cal=ltt.n,
-            n_cleared_at_threshold=ltt.cleared_at_threshold if certified else 0,
-            errors_at_threshold=ltt.errors_at_threshold if certified else 0,
-            threshold=ltt.threshold if certified else None,
-            status=status,
-            floor_alpha=floor.floor_alpha,
-            n_needed=floor.n_needed,
-            base_error_rate=mu,
-            min_hold_fraction=min_hold_fraction(mu, cert.alpha),
-            risk_definition=ltt.risk,
+            starts=result.starts,
+            min_useful_automation=config.min_useful_automation,
         )
+        roles[role] = RoleCertificate(role=role, **numbers)  # type: ignore[arg-type]
+    action: ActionCertificate | None = None
+    if result.action is not None and config.action_level is not None:
+        if result.action.alpha != config.action_level.alpha:
+            raise AssumptionViolationError(
+                f"the action level was calibrated at α = {result.action.alpha!r} but the config "
+                f"says {config.action_level.alpha!r}"
+            )
+        pvalue_kinds.add(result.action.result.pvalue_kind)
+        numbers = _record_numbers(
+            result.action.result,
+            alpha=result.action.alpha,
+            delta_share=result.action.delta,
+            starts=result.starts,
+            min_useful_automation=config.min_useful_automation,
+        )
+        action = ActionCertificate(**numbers)  # type: ignore[arg-type]
     if len(pvalue_kinds) != 1:
         raise AssumptionViolationError(
-            f"roles were calibrated with different p-value kinds: {sorted(pvalue_kinds)}"
+            f"strata were calibrated with different p-value kinds: {sorted(pvalue_kinds)}"
         )
     bound = min(1.0, sum((rc.alpha for rc in roles.values() if rc.certified), 0.0))
     unsealed = Certificate(
@@ -679,5 +770,6 @@ def build_certificate(
         horizon_calls=config.certificate.horizon_calls,
         action_level_bound=bound,
         content_hash="",
+        action=action,
     )
     return unsealed.seal()

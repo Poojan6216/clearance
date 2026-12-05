@@ -139,6 +139,34 @@ class RoleBudget(StrictModel):
         return value
 
 
+class ActionLevelConfig(StrictModel):
+    """An optional, separately calibrated action-level certificate (BUILD_SPEC §7).
+
+    Score = the minimum combined score over an action's arguments, error = any argument wrong.
+    It bounds P(any wrong | action cleared) directly, so unlike the union bound over roles it does
+    not depend on how the roles' errors co-occur. It takes its own share of δ.
+    """
+
+    alpha: float
+    weight: float = 1.0
+
+    @field_validator("alpha")
+    @classmethod
+    def _alpha_in_open_unit_interval(cls, value: float) -> float:
+        if not 0.0 < value < 1.0:
+            raise ValueError(
+                f"alpha must be strictly between 0 and 1 (got {value!r}). {ALPHA_EXPLANATION}"
+            )
+        return value
+
+    @field_validator("weight")
+    @classmethod
+    def _weight_positive(cls, value: float) -> float:
+        if value <= 0.0:
+            raise ValueError(f"weight must be positive (got {value!r})")
+        return value
+
+
 class RolesConfig(StrictModel):
     """Per-role budgets. All six roles are required: a role without a budget cannot be gated."""
 
@@ -302,6 +330,7 @@ class ClearanceConfig(StrictModel):
     min_useful_automation: float = 0.10
     delta_allocation: DeltaAllocation = DeltaAllocation.EQUAL
     roles: RolesConfig
+    action_level: ActionLevelConfig | None = None
     role_assignment: RoleAssignmentConfig = RoleAssignmentConfig()
     channels: ChannelsConfig
     inference: InferenceConfig

@@ -61,6 +61,10 @@ All notable changes to this project are documented here. The format follows
 - `decide()` verified pure: 5,000 random triples decided twice under a guard that makes the
   clock, network, filesystem and every RNG raise, byte-identical; import and prompt purity tests
   over `stats/` and `gate/` (Phase 2.3).
+- Composition (`gate/compose.py`): the union bound, a dependence-free bound, and an optional
+  action-level certificate (config `action_level`, a δ stratum in calibration, hashed into the
+  certificate, headlined when it applies); the composition study shows an adversary can break
+  the union bound while every per-role certificate holds (Phase 2.4).
 
 ### Fixed
 

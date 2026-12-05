@@ -1,4 +1,5 @@
 {
+  "action": null,
   "action_level_bound": 0.085,
   "calibration_window": [
     "2026-11-01T00:00:00+00:00",
@@ -6,7 +7,7 @@
   ],
   "cert_id": "01JEDATANOTHRESHOLD0000001",
   "channel_config_hash": "28964b6b8ae85e0f92c72b76a3274f3410c3bfa0707905c6d549b6ac9502f86d",
-  "content_hash": "5cdc95d32fd1023dd48554b83776a9cfbbc6f8d53746a487bdd16e132dfc858d",
+  "content_hash": "18d5cdcc12423638b19001a662769af14acecf27ee635466b1be132bb386c6d2",
   "delta": 0.05,
   "delta_allocation": "equal",
   "format_version": 1,

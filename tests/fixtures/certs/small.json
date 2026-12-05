@@ -1,4 +1,5 @@
 {
+  "action": null,
   "action_level_bound": 0.060000000000000005,
   "calibration_window": [
     "2026-11-01T00:00:00+00:00",
@@ -6,7 +7,7 @@
   ],
   "cert_id": "01JESMALLTWOROLES000000001",
   "channel_config_hash": "28964b6b8ae85e0f92c72b76a3274f3410c3bfa0707905c6d549b6ac9502f86d",
-  "content_hash": "9be2e824e798af9c39331f8be0b7e75e63b013c3b8d3b308263fb59b56952746",
+  "content_hash": "1f048c6a60bc0c484005f8effde3407af22c133bde30438a0d8b12dca980a790",
   "delta": 0.05,
   "delta_allocation": "equal",
   "format_version": 1,

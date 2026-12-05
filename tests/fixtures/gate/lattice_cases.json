@@ -309,6 +309,64 @@
       "note": ""
     },
     {
+      "name": "action_certificate_applies",
+      "certificate": "with_action",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "min score .74 clears the action-level threshold .65: its α 0.05 is the headline"
+    },
+    {
+      "name": "action_certificate_below_its_threshold",
+      "certificate": "with_action",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.62
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "every role clears but the min score .62 < .65: the union bound is reported"
+    },
+    {
       "name": "small_both_roles_clear",
       "certificate": "small",
       "config": "base",
