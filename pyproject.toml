@@ -44,6 +44,9 @@ local = [
     "mlx-embeddings>=0.1",
     "mlx-lm>=0.32",
 ]
+providers = [
+    "anthropic>=2.17",
+]
 
 [project.scripts]
 clearance = "clearance.cli:app"

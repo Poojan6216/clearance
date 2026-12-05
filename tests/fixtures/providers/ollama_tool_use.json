@@ -1,0 +1,20 @@
+{
+  "model": "qwen3:8b",
+  "created_at": "2026-12-05T12:00:00Z",
+  "message": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "function": {
+          "name": "submit_prior_auth",
+          "arguments": {"member_id": "MBR-2231-884", "cpt_code": "72148", "units": 1}
+        }
+      }
+    ]
+  },
+  "done": true,
+  "done_reason": "stop",
+  "prompt_eval_count": 169,
+  "eval_count": 15
+}

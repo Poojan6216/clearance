@@ -1,0 +1,11 @@
+{
+  "id": "msg_01FIXTURE0000000000000002",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [],
+  "stop_reason": "refusal",
+  "stop_sequence": null,
+  "stop_details": {"type": "refusal", "category": "general_harms", "explanation": "declined"},
+  "usage": {"input_tokens": 480, "output_tokens": 3}
+}

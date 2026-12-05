@@ -1,0 +1,23 @@
+{
+  "id": "msg_01FIXTURE0000000000000001",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {"type": "text", "text": "Submitting the request now."},
+    {
+      "type": "tool_use",
+      "id": "toolu_01FIXTURE000000000000001",
+      "name": "submit_prior_auth",
+      "input": {"member_id": "MBR-2231-884", "cpt_code": "72148", "units": 1}
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 612,
+    "output_tokens": 71,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0
+  }
+}

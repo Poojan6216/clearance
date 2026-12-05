@@ -113,6 +113,15 @@ All notable changes to this project are documented here. The format follows
   the floor at that n and how many more zero-error labels are needed; a role with no data is
   named as the one a later call will be refused for (`unknown_role`). `pairs_from_traces`
   turns scored calls plus a label oracle into calibration pairs (Phase 3.7).
+- Provider adapters for the agent side: the four-method `ToolProvider` contract (`describe`,
+  `pin`, `complete_with_tools`, `estimate_cost`) with `ChatMessage`, `ToolSpec`, `ToolTurn`,
+  `Usage` and `ProviderCounters`; adapters for Anthropic (official SDK, behind the new
+  `providers` extra), any OpenAI-compatible server, Ollama, and the local MLX checker (tools
+  rendered through the model's own chat template). Keys come from environment variables only
+  and a missing one raises naming the variable; refusals and errors are returned as counted
+  turns with their token usage, never dropped. `ModelSpec` gains `endpoint` and
+  `credential_env` (the variable's name, never the key). Dated list prices for Anthropic
+  models back `estimate_cost`; local models cost nothing per token (Phase 4.1).
 
 ### Fixed
 

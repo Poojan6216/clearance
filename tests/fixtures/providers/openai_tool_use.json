@@ -1,0 +1,26 @@
+{
+  "id": "chatcmpl-fixture-1",
+  "object": "chat.completion",
+  "model": "gpt-fixture",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_fixture_1",
+            "type": "function",
+            "function": {
+              "name": "submit_prior_auth",
+              "arguments": "{\"member_id\": \"MBR-2231-884\", \"cpt_code\": \"72148\", \"units\": 1}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {"prompt_tokens": 540, "completion_tokens": 44, "total_tokens": 584}
+}

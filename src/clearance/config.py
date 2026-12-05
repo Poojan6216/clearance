@@ -373,6 +373,30 @@ class ModelSpec(StrictModel):
     provider: Provider
     model: str = Field(min_length=1)
     revision: str | None = None
+    endpoint: str | None = None
+    """Where a served provider lives: the OpenAI-compatible base URL or the Ollama host.
+    Unused by ``mlx`` and ``anthropic`` (the SDK has its own ``ANTHROPIC_BASE_URL``)."""
+
+    credential_env: str | None = None
+    """The *name* of the environment variable holding the key for ``openai_compat``
+    (default ``OPENAI_API_KEY``). Never the key itself (Hard Rule 10)."""
+
+    @field_validator("endpoint")
+    @classmethod
+    def _endpoint_is_http(cls, value: str | None) -> str | None:
+        if value is not None and not re.match(r"^https?://[^\s/]+", value):
+            raise ValueError(f"endpoint must be an http(s) URL (got {value!r})")
+        return value
+
+    @field_validator("credential_env")
+    @classmethod
+    def _credential_env_is_a_variable_name(cls, value: str | None) -> str | None:
+        if value is not None and re.fullmatch(r"[A-Z][A-Z0-9_]*", value) is None:
+            raise ValueError(
+                f"credential_env names an environment variable, like OPENAI_API_KEY (got "
+                f"{value!r}); the key itself never goes in the configuration (Hard Rule 10)"
+            )
+        return value
 
     @field_validator("revision")
     @classmethod
