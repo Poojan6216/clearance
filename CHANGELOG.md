@@ -122,6 +122,11 @@ All notable changes to this project are documented here. The format follows
   turns with their token usage, never dropped. `ModelSpec` gains `endpoint` and
   `credential_env` (the variable's name, never the key). Dated list prices for Anthropic
   models back `estimate_cost`; local models cost nothing per token (Phase 4.1).
+- HOLD handling: `exit_code`, `callback` (in-process, synchronous, after the ledger append) and
+  `queue_file` (append-only JSONL a human tool reads; one closed, value-free line per call that
+  did not CLEAR, joined to the ledger by record seq and hash). A mode the caller cannot serve
+  is refused before any call is read; a mandatory test pushes the seeded secrets through the
+  gate and asserts none reach the queue file (Phase 4.4).
 
 ### Fixed
 

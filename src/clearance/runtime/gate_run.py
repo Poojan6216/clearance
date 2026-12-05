@@ -10,6 +10,9 @@ verdicts to the process exit codes of BUILD_SPEC Phase 2.6:
 
 Over several calls the exit code is the worst one seen. A refusal (rules 1-3) is recorded in the
 ledger too, as verdict ``refused`` with the rule id, so ``clearance replay`` can re-derive it.
+
+Every verdict other than CLEAR also goes to the configured HOLD handler (``runtime.hold``): the
+exit code alone, an in-process callback, or a value-free JSONL queue file for a human tool.
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from clearance.config import ClearanceConfig, HoldMode
+from clearance.config import ClearanceConfig
 from clearance.errors import AssumptionViolationError, ClearanceError, LatticeError
 from clearance.exit_codes import ExitCode
 from clearance.gate.engine import decide
@@ -30,6 +33,14 @@ from clearance.model.calls import ScoredCall
 from clearance.model.certificate import Certificate
 from clearance.model.verdict import Decision, Verdict
 from clearance.report.human import render_error, render_verdict
+from clearance.runtime.hold import (
+    HoldCallback,
+    HoldConfigError,
+    HoldHandler,
+    HoldNotice,
+    handler_for,
+    notice_for,
+)
 
 log = get_logger("gate")
 
@@ -99,6 +110,10 @@ class GateRunSummary:
     outcomes: tuple[GateOutcome, ...]
     exit_code: ExitCode
     ledger_records: int
+    held: tuple[HoldNotice, ...] = ()
+    """One notice per call that did not CLEAR, in call order, as the HOLD handler received it."""
+    hold_summary: str = ""
+    """The handler's one-clause account of where the holds went."""
 
     @property
     def counts(self) -> dict[str, int]:
@@ -138,16 +153,26 @@ def gate_calls(
     ledger: Ledger,
     source: str,
     write: Callable[[str], None],
+    on_hold: HoldCallback | None = None,
+    holds: HoldHandler | None = None,
+    caller: str = "this caller",
 ) -> GateRunSummary:
-    """Gate every call, print every block, record every verdict; exit code is the worst seen."""
-    if config.hold.mode is not HoldMode.EXIT_CODE:
-        log.warning(
-            "hold.mode is not exit_code; `clearance gate` reports HOLD through its exit code "
-            "only, the callback and queue-file modes arrive with the runtime in Phase 4",
-            extra={"event": "gate.hold_mode", "mode": config.hold.mode.value},
+    """Gate every call, print every block, record every verdict; exit code is the worst seen.
+
+    Holds go to ``holds`` when given (it must serve ``config.hold.mode``), otherwise to the
+    handler ``hold.mode`` asks for, built with ``on_hold`` as the callback. A mode the caller
+    cannot serve is refused before any call is read.
+    """
+    if holds is None:
+        holds = handler_for(config.hold, on_hold=on_hold, caller=caller)
+    elif holds.mode is not config.hold.mode:
+        raise HoldConfigError(
+            f"hold.mode is '{config.hold.mode.value}' but the handler given serves "
+            f"'{holds.mode.value}'"
         )
     ledger.verify()
     outcomes: list[GateOutcome] = []
+    held: list[HoldNotice] = []
     worst = ExitCode.CLEAR
     for index, call in enumerate(calls):
         if index:
@@ -163,7 +188,7 @@ def gate_calls(
         if isinstance(result, Decision):
             meta["action_level_bound"] = result.evidence.action_level_bound
             meta["action_level_source"] = result.evidence.action_level_source
-        ledger.append(
+        record = ledger.append(
             RecordKind.VERDICT,
             call=call,
             certificate_id=certificate.cert_id,
@@ -173,6 +198,17 @@ def gate_calls(
         )
         outcomes.append(outcome)
         worst = max(worst, outcome.exit_code)
+        notice = notice_for(
+            result,
+            call_id=call.call_id,
+            tool_name=call.tool_name,
+            exit_code=outcome.exit_code,
+            source=source,
+            record=record,
+        )
+        if notice is not None:
+            holds.handle(notice)
+            held.append(notice)
         log.info(
             "verdict",
             extra={
@@ -185,7 +221,7 @@ def gate_calls(
             },
         )
     summary = ledger.verify()
-    return GateRunSummary(tuple(outcomes), worst, summary.records)
+    return GateRunSummary(tuple(outcomes), worst, summary.records, tuple(held), holds.describe())
 
 
 def gate_trace(
@@ -195,9 +231,20 @@ def gate_trace(
     *,
     ledger: Ledger,
     write: Callable[[str], None],
+    on_hold: HoldCallback | None = None,
+    holds: HoldHandler | None = None,
+    caller: str = "this caller",
 ) -> GateRunSummary:
-    """Load the certificate and the scored trace, then ``gate_calls``."""
+    """Load the certificate and the scored trace, then ``gate_calls``.
+
+    The hold handler is resolved first: a mode this caller cannot serve is refused before the
+    certificate or the trace is opened.
+    """
+    if holds is None:
+        holds = handler_for(config.hold, on_hold=on_hold, caller=caller)
     certificate = Certificate.load(certificate_path)
     calls: Sequence[ScoredCall] = read_scored_jsonl(trace)
     source = "<stdin>" if str(trace) == "-" else trace.name
-    return gate_calls(calls, certificate, config, ledger=ledger, source=source, write=write)
+    return gate_calls(
+        calls, certificate, config, ledger=ledger, source=source, write=write, holds=holds
+    )

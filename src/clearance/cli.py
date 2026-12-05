@@ -311,14 +311,17 @@ def gate(
     config = _load_config_or_exit(ctx)
     ledger = Ledger(ledger_path)
     try:
-        summary = gate_trace(trace, certificate, config, ledger=ledger, write=typer.echo)
+        summary = gate_trace(
+            trace, certificate, config, ledger=ledger, write=typer.echo, caller="`clearance gate`"
+        )
     except ClearanceError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
     counts = ", ".join(f"{verdict}={n}" for verdict, n in sorted(summary.counts.items()))
     typer.echo(
         f"gated {len(summary.outcomes)} call(s): {counts}; ledger {ledger.path} "
-        f"records={summary.ledger_records}; exit {int(summary.exit_code)}",
+        f"records={summary.ledger_records}; holds: {summary.hold_summary}; "
+        f"exit {int(summary.exit_code)}",
         err=True,
     )
     raise typer.Exit(summary.exit_code)
