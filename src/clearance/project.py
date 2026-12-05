@@ -244,6 +244,11 @@ channels:
   # min | mean | weighted — FIXED before calibration and hashed into the certificate.
   # Changing it afterwards invalidates the certificate.
   combine: min
+  # Legal values for the allowlist channel, keyed "tool.argument". The tool schema's `enum`
+  # counts too. A control-role argument with neither is a configuration error, not a 0.5.
+  # These sets are part of the certificate's channel hash.
+  # allowlists:
+  #   submit_prior_auth.units: [1, 2, 3, 4]
 
 # Local inference (Apple Silicon via MLX by default). One model resident at a time on the
 # 16 GB reference machine; capture and certify are separate passes by design.

@@ -80,6 +80,9 @@ All notable changes to this project are documented here. The format follows
 - Schema channel: JSON Schema conformance plus NPI, ICD-10-CM, CPT, email, URL, IBAN, E.164, date and
   date-time validators; 1.0 / 0.0 / logged 0.5; `x-clearance-format`, `format`, then name hints
   pick the validator. `jsonschema` becomes a runtime dependency (Phase 3.2).
+- Allow-list channel: exact membership in the tool schema's `enum` and/or the new
+  `channels.allowlists` config map; a control-role argument with no allow-list is a config error.
+  Empty `allowlists` leaves `channel_config_hash` unchanged (Phase 3.3).
 
 ### Fixed
 

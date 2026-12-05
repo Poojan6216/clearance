@@ -33,6 +33,8 @@ from clearance.model.calls import ArgumentRole
 log = get_logger("config")
 
 SCHEMA_VERSION: Literal[1] = 1
+CHANNEL_HASH_OPTIONAL_FIELDS: tuple[str, ...] = ("allowlists",)
+"""Channel-config fields omitted from ``channel_config_hash`` while empty (see that method)."""
 CONFIG_FILENAME = "clearance.yaml"
 
 ALPHA_EXPLANATION = (
@@ -217,8 +219,12 @@ class RoleAssignmentConfig(StrictModel):
     default: ArgumentRole = ArgumentRole.CONTENT
 
 
+type AllowValue = str | int | float | bool | None
+"""A member of a declared allow-list: any JSON scalar. Compared by canonical JSON, exactly."""
+
+
 class ChannelsConfig(StrictModel):
-    """Which channels score each role, and how their scores combine."""
+    """Which channels score each role, how their scores combine, and the declared allow-lists."""
 
     target: tuple[ChannelId, ...]
     credential: tuple[ChannelId, ...]
@@ -228,6 +234,34 @@ class ChannelsConfig(StrictModel):
     content: tuple[ChannelId, ...]
     combine: CombineRule = CombineRule.MIN
     weights: dict[ChannelId, float] | None = None
+    allowlists: dict[str, tuple[AllowValue, ...]] = Field(default_factory=dict)
+    """Declared legal sets for the allowlist channel, keyed ``"tool.argument"``. Part of the
+    channel configuration hash: changing a set invalidates the certificate."""
+
+    @field_validator("allowlists")
+    @classmethod
+    def _allowlists_well_formed(
+        cls, value: dict[str, tuple[AllowValue, ...]]
+    ) -> dict[str, tuple[AllowValue, ...]]:
+        for key, members in value.items():
+            tool, dot, argument = key.rpartition(".")
+            if not dot or not tool or not argument:
+                raise ValueError(
+                    f"allowlists key {key!r} must be 'tool.argument', naming the tool and the "
+                    "argument whose legal values follow"
+                )
+            if not members:
+                raise ValueError(
+                    f"allowlists[{key!r}] is empty; an empty allow-list would fail every value. "
+                    "List the legal values, or remove the key"
+                )
+            seen: set[str] = set()
+            for member in members:
+                canonical = hash_json(member)
+                if canonical in seen:
+                    raise ValueError(f"allowlists[{key!r}] lists {member!r} more than once")
+                seen.add(canonical)
+        return value
 
     @field_validator("target", "credential", "command", "selector", "control", "content")
     @classmethod
@@ -369,8 +403,14 @@ class ClearanceConfig(StrictModel):
         return value
 
     def channel_config_hash(self) -> str:
-        """Hash of the channel lists and combination rule. Baked into every certificate."""
-        return hash_json(self.channels.model_dump(mode="json"))
+        """Hash of the channel lists, the combination rule and the allow-lists. Baked into every
+        certificate. Fields added after schema version 1 shipped are left out while at their
+        default, so upgrading Clearance alone never invalidates a certificate; setting one does."""
+        data = self.channels.model_dump(mode="json")
+        for field_name in CHANNEL_HASH_OPTIONAL_FIELDS:
+            if not data.get(field_name):
+                data.pop(field_name, None)
+        return hash_json(data)
 
     def role_assignment_hash(self) -> str:
         """Hash of the role-assignment rules. Baked into every certificate."""
