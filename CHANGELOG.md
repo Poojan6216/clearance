@@ -43,3 +43,6 @@ All notable changes to this project are documented here. The format follows
   sample size from an assumed or empirical source, each stating its resampling method; the
   binormal scorer moved into the package; a fresh-resplit check of the recommendations
   (Phase 1.5).
+- Statistics core, part 6: the per-role score-distribution shift monitor (fixed-window two-sample
+  KS test at a pre-declared level, recommends RECERTIFY), documented as a heuristic early warning
+  with its measured false-fire and detection rates committed (Phase 1.6).
