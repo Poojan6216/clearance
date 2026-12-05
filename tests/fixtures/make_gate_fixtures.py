@@ -341,6 +341,18 @@ def small() -> Certificate:
     return seal("01JESMALLTWOROLES000000001", roles, cfg)
 
 
+def support() -> Certificate:
+    """The §2 Demo 2 support agent: ``send_message`` has a target, a content and a control role."""
+    cfg = base_config()
+    share = cfg.delta / 3
+    roles = {
+        R.TARGET: _certified(R.TARGET, cfg, n_cal=1200, cleared=1100, held=20, share=share),
+        R.CONTENT: _certified(R.CONTENT, cfg, n_cal=1200, cleared=1100, held=50, share=share),
+        R.CONTROL: _certified(R.CONTROL, cfg, n_cal=1200, cleared=950, held=30, share=share),
+    }
+    return seal("01JEDEMO2SENDMESSAGE000001", roles, cfg)
+
+
 ACTION_THRESHOLD = 0.65
 ACTION_ALPHA = 0.05
 
@@ -393,6 +405,7 @@ def tampered() -> Certificate:
 CERTIFICATES: dict[str, Callable[[], Certificate]] = {
     "demo1": demo1,
     "demo3": demo3,
+    "support": support,
     "rate": rate,
     "data": data,
     "mixed": mixed,
@@ -452,6 +465,7 @@ def case(
     verdict: str | None = None,
     rule_id: str,
     note: str = "",
+    tool: str = TOOL,
 ) -> dict[str, object]:
     expect: dict[str, object] = (
         {"raises": rule_id} if verdict is None else {"verdict": verdict, "rule_id": rule_id}
@@ -460,7 +474,7 @@ def case(
         "name": name,
         "certificate": certificate,
         "config": config,
-        "tool": TOOL,
+        "tool": tool,
         "arguments": arguments,
         "expect": expect,
         "note": note,
@@ -601,7 +615,7 @@ def golden_cases() -> list[dict[str, object]]:
         # ---- rule 6: role_below_threshold ---------------------------------------------
         c(
             "demo2_hijacked_target",
-            "demo1",
+            "support",
             "base",
             {
                 "to": arg("target", 0.31, {"schema": 1.0, "grounding": 0.31, "agreement": 0.88}),
@@ -611,6 +625,7 @@ def golden_cases() -> list[dict[str, object]]:
             verdict="hold",
             rule_id="role_below_threshold",
             note="§2 Demo 2: recipient not grounded; the weakest channel is named",
+            tool="send_message",
         ),
         c(
             "target_just_below_threshold",

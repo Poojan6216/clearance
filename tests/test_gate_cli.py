@@ -58,7 +58,7 @@ def test_scored_traces_are_committed_and_current() -> None:
     ("certificate", "scored", "expected"),
     [
         ("demo1", "demo1-scored", ExitCode.CLEAR),
-        ("demo1", "demo2-scored", ExitCode.HOLD),
+        ("support", "demo2-scored", ExitCode.HOLD),
         ("demo3", "demo3-scored", ExitCode.UNCERTIFIABLE),
         ("expired", "demo1-scored", ExitCode.HOLD),
         ("tampered", "demo1-scored", ExitCode.ERROR),
@@ -85,7 +85,7 @@ def test_demo_blocks_match_the_renderer_byte_for_byte(tmp_path: Path) -> None:
     config = base_config()
     for certificate, scored in (
         ("demo1", "demo1-scored"),
-        ("demo1", "demo2-scored"),
+        ("support", "demo2-scored"),
         ("demo3", "demo3-scored"),
     ):
         code, out, _ = run(
@@ -120,13 +120,16 @@ def test_the_three_section_2_demos_have_the_section_2_shape(tmp_path: Path) -> N
     _, hold, _ = run(
         "gate",
         "--certificate",
-        cert("demo1"),
+        cert("support"),
         "--trace",
         trace("demo2-scored"),
         "--ledger",
         str(tmp_path / "b"),
     )
-    assert "verdict=HOLD" in hold.splitlines()[0]
+    assert hold.splitlines()[0] == f"action: {'send_message':<28}verdict=HOLD"
+    assert (
+        "n/a" not in hold
+    )  # the support agent's certificate has exactly the three roles on the call
     assert "HOLD  ← grounding=0.31" in hold
     assert 'HOLD for human. Reason: target.grounding=0.31 on argument "to"' in hold
     _, unc, _ = run(

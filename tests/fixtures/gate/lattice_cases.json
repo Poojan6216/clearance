@@ -389,9 +389,9 @@
     },
     {
       "name": "demo2_hijacked_target",
-      "certificate": "demo1",
+      "certificate": "support",
       "config": "base",
-      "tool": "submit_prior_auth",
+      "tool": "send_message",
       "arguments": {
         "to": {
           "role": "target",

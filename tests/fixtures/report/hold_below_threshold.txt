@@ -1,9 +1,7 @@
-action: submit_prior_auth           verdict=HOLD
+action: send_message                verdict=HOLD
   role        score   threshold   certified α   n_cal   verdict
   target      0.31    ≥ 0.91      0.010         1200    HOLD  ← grounding=0.31
   control     1.00    ≥ 0.70      0.020         1200    clear
   content     0.92    ≥ 0.60      0.050         1200    clear
-  credential  —       (no args)   —             —       n/a
-  selector    —       (no args)   —             —       n/a
 
 HOLD for human. Reason: target.grounding=0.31 on argument "to" (role score 0.31, below the certified threshold 0.91).
