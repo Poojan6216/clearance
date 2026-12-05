@@ -1,0 +1,387 @@
+"""Append-only, hash-chained JSONL ledger (BUILD_SPEC Phase 0.4).
+
+One JSON object per line. Every record carries ``prev``, the SHA-256 of the previous record,
+and ``hash``, the SHA-256 of its own canonical content; the first record's ``prev`` is sixty-four
+zeros. Flipping any byte anywhere breaks the chain, and ``verify`` reports the index.
+
+Records hold call ids, tool names, schema hashes, per-argument roles + value hashes + scores,
+context hashes, certificate ids, verdicts, rule ids and flat PHI-free metadata. Never an
+argument value, never the context, never a tool result (Hard Rule 9). The only way a call gets
+in is as a ``ScoredCall``, which has none of those by construction.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import StrEnum
+from pathlib import Path
+from types import MappingProxyType
+
+from clearance.errors import ClearanceError
+from clearance.hashing import canonical_json, hash_json
+from clearance.logs import get_logger
+from clearance.model.calls import ScoredCall
+from clearance.model.jsonio import StrictReader
+
+log = get_logger("ledger")
+
+RECORD_VERSION = 1
+GENESIS_HASH = "0" * 64
+DEFAULT_LEDGER_PATH = Path(".clearance") / "ledger.jsonl"
+
+type MetaValue = str | int | float | bool | None
+type Clock = Callable[[], datetime]
+
+
+class RecordKind(StrEnum):
+    """What a ledger record describes."""
+
+    CAPTURE = "capture"
+    """A call was captured (unscored or scored). No verdict."""
+
+    VERDICT = "verdict"
+    """A call was gated under a certificate."""
+
+    LABEL = "label"
+    """Ground truth attached to a captured argument (Phase 4.5)."""
+
+    CERTIFICATE = "certificate"
+    """A certificate was written or superseded (Phases 4.5 and 4.6)."""
+
+
+class LedgerTamperedError(ClearanceError):
+    """The chain does not verify. ``index`` is the 0-based record where it broke."""
+
+    def __init__(self, index: int, reason: str, path: Path | None = None) -> None:
+        self.index = index
+        self.reason = reason
+        self.path = path
+        where = f"{path}:" if path is not None else ""
+        super().__init__(f"ledger integrity failure at {where}record {index}: {reason}")
+
+
+class LedgerFormatError(ClearanceError):
+    """A record is well-hashed but not a shape this build understands, or an append is invalid."""
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerRecord:
+    """One verified line of the ledger."""
+
+    seq: int
+    prev: str
+    ts: str
+    kind: RecordKind
+    call: ScoredCall | None
+    certificate_id: str | None
+    verdict: str | None
+    rule_id: str | None
+    meta: Mapping[str, MetaValue]
+    hash: str
+
+    def content(self) -> dict[str, object]:
+        """Everything that is hashed, i.e. every field except ``hash``."""
+        return {
+            "v": RECORD_VERSION,
+            "seq": self.seq,
+            "prev": self.prev,
+            "ts": self.ts,
+            "kind": self.kind.value,
+            "call": self.call.to_json() if self.call is not None else None,
+            "certificate_id": self.certificate_id,
+            "verdict": self.verdict,
+            "rule_id": self.rule_id,
+            "meta": dict(self.meta),
+        }
+
+    def to_line(self) -> str:
+        return canonical_json({**self.content(), "hash": self.hash})
+
+    @staticmethod
+    def hash_content(content: Mapping[str, object]) -> str:
+        return hash_json(content)
+
+    @classmethod
+    def from_content(cls, content: Mapping[str, object], hash_: str, index: int) -> LedgerRecord:
+        reader = StrictReader(content, f"record[{index}]")
+        version = reader.integer("v")
+        if version != RECORD_VERSION:
+            raise ValueError(
+                f"record[{index}].v is {version}; this build reads version {RECORD_VERSION}"
+            )
+        kind_raw = reader.string("kind")
+        try:
+            kind = RecordKind(kind_raw)
+        except ValueError:
+            raise ValueError(f"record[{index}].kind {kind_raw!r} is not a known kind") from None
+        call_raw = reader.raw("call")
+        call = (
+            ScoredCall.from_json(call_raw, f"record[{index}].call")
+            if call_raw is not None
+            else None
+        )
+        meta = _validate_meta(reader.mapping("meta"), f"record[{index}].meta")
+        record = cls(
+            seq=reader.integer("seq"),
+            prev=reader.string("prev"),
+            ts=reader.string("ts"),
+            kind=kind,
+            call=call,
+            certificate_id=reader.optional_string("certificate_id"),
+            verdict=reader.optional_string("verdict"),
+            rule_id=reader.optional_string("rule_id"),
+            meta=meta,
+            hash=hash_,
+        )
+        reader.done()
+        return record
+
+
+def _validate_meta(meta: Mapping[str, object] | None, where: str) -> Mapping[str, MetaValue]:
+    """Meta is flat and scalar. It is the one free-form field, so it is kept small on purpose."""
+    if meta is None:
+        return MappingProxyType({})
+    out: dict[str, MetaValue] = {}
+    for key, value in meta.items():
+        if not isinstance(key, str):
+            raise LedgerFormatError(f"{where} keys must be strings, got {key!r}")
+        if value is not None and not isinstance(value, str | int | float | bool):
+            raise LedgerFormatError(
+                f"{where}[{key!r}] must be a string, number, boolean or null, "
+                f"got {type(value).__name__}; nested values are not allowed in the ledger"
+            )
+        out[key] = value
+    return MappingProxyType(out)
+
+
+def _check_shape(
+    kind: RecordKind,
+    call: ScoredCall | None,
+    certificate_id: str | None,
+    verdict: str | None,
+    rule_id: str | None,
+) -> None:
+    if kind is RecordKind.CAPTURE:
+        if call is None:
+            raise LedgerFormatError("a capture record needs a call")
+        if verdict is not None or rule_id is not None:
+            raise LedgerFormatError("a capture record carries no verdict or rule_id")
+    elif kind is RecordKind.VERDICT:
+        missing = [
+            name
+            for name, value in (
+                ("call", call),
+                ("certificate_id", certificate_id),
+                ("verdict", verdict),
+                ("rule_id", rule_id),
+            )
+            if value is None
+        ]
+        if missing:
+            raise LedgerFormatError(f"a verdict record needs {', '.join(missing)}")
+    elif kind is RecordKind.CERTIFICATE and certificate_id is None:
+        raise LedgerFormatError("a certificate record needs certificate_id")
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _last_line(path: Path) -> bytes | None:
+    """The final line of the file without its trailing newline; ``None`` if the file is empty."""
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        position = handle.tell()
+        if position == 0:
+            return None
+        buffer = b""
+        while position > 0:
+            step = min(4096, position)
+            position -= step
+            handle.seek(position)
+            buffer = handle.read(step) + buffer
+            stripped = buffer.rstrip(b"\n")
+            newline = stripped.rfind(b"\n")
+            if newline != -1:
+                return stripped[newline + 1 :]
+        return buffer.rstrip(b"\n")
+
+
+class Ledger:
+    """A ledger file. Appends are serialized through an exclusive lock on a sidecar file."""
+
+    def __init__(self, path: Path = DEFAULT_LEDGER_PATH, clock: Clock | None = None) -> None:
+        self.path = Path(path)
+        self._lock_path = self.path.with_name(self.path.name + ".lock")
+        self._clock: Clock = clock if clock is not None else _utc_now
+
+    # -- writing -----------------------------------------------------------------
+
+    def append(
+        self,
+        kind: RecordKind,
+        *,
+        call: ScoredCall | None = None,
+        certificate_id: str | None = None,
+        verdict: str | None = None,
+        rule_id: str | None = None,
+        meta: Mapping[str, MetaValue] | None = None,
+    ) -> LedgerRecord:
+        """Append one record, chained to the current tail, fsynced before returning."""
+        _check_shape(kind, call, certificate_id, verdict, rule_id)
+        safe_meta = _validate_meta(meta, "meta")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._locked():
+            prev_hash, seq = self._tail()
+            content: dict[str, object] = {
+                "v": RECORD_VERSION,
+                "seq": seq,
+                "prev": prev_hash,
+                "ts": self._clock().isoformat(timespec="milliseconds"),
+                "kind": kind.value,
+                "call": call.to_json() if call is not None else None,
+                "certificate_id": certificate_id,
+                "verdict": verdict,
+                "rule_id": rule_id,
+                "meta": dict(safe_meta),
+            }
+            record_hash = LedgerRecord.hash_content(content)
+            record = LedgerRecord.from_content(content, record_hash, seq)
+            line = (record.to_line() + "\n").encode("utf-8")
+            with self.path.open("ab") as handle:
+                handle.write(line)
+                handle.flush()
+                os.fsync(handle.fileno())
+        log.debug(
+            "ledger append",
+            extra={"event": "ledger.append", "seq": seq, "kind": kind.value, "hash": record_hash},
+        )
+        return record
+
+    def _tail(self) -> tuple[str, int]:
+        """(hash of the last record, next seq). Genesis when the file is missing or empty."""
+        if not self.path.exists():
+            return GENESIS_HASH, 0
+        last = _last_line(self.path)
+        if last is None:
+            return GENESIS_HASH, 0
+        try:
+            obj: object = json.loads(last.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise LedgerTamperedError(
+                -1, f"the last record is unreadable ({exc}); run verify before appending", self.path
+            ) from exc
+        if not isinstance(obj, Mapping):
+            raise LedgerTamperedError(-1, "the last record is not a JSON object", self.path)
+        tail_hash = obj.get("hash")
+        tail_seq = obj.get("seq")
+        if (
+            not isinstance(tail_hash, str)
+            or isinstance(tail_seq, bool)
+            or not isinstance(tail_seq, int)
+        ):
+            raise LedgerTamperedError(-1, "the last record lacks hash or seq", self.path)
+        return tail_hash, tail_seq + 1
+
+    def _locked(self) -> _Lock:
+        return _Lock(self._lock_path)
+
+    # -- reading -----------------------------------------------------------------
+
+    def __iter__(self) -> Iterator[LedgerRecord]:
+        return self.records()
+
+    def records(self) -> Iterator[LedgerRecord]:
+        """Yield every record, verifying the chain as it goes. Raises on the first break."""
+        if not self.path.exists():
+            return
+        data = self.path.read_bytes()
+        if not data:
+            return
+        lines = data.split(b"\n")
+        if lines and lines[-1] == b"":
+            lines.pop()
+        expected_prev = GENESIS_HASH
+        for index, raw in enumerate(lines):
+            yield self._verify_line(raw, index, expected_prev)
+            expected_prev = _hash_of(raw)
+
+    def _verify_line(self, raw: bytes, index: int, expected_prev: str) -> LedgerRecord:
+        try:
+            obj: object = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise LedgerTamperedError(index, f"record is not valid JSON: {exc}", self.path) from exc
+        if not isinstance(obj, Mapping):
+            raise LedgerTamperedError(index, "record is not a JSON object", self.path)
+        stored_hash = obj.get("hash")
+        if not isinstance(stored_hash, str):
+            raise LedgerTamperedError(index, "record has no hash", self.path)
+        content = {k: v for k, v in obj.items() if k != "hash"}
+        recomputed = LedgerRecord.hash_content(content)
+        if recomputed != stored_hash:
+            raise LedgerTamperedError(
+                index,
+                "content hash mismatch: the record was altered after it was written",
+                self.path,
+            )
+        if content.get("prev") != expected_prev:
+            raise LedgerTamperedError(
+                index, "chain broken: prev does not match the previous record's hash", self.path
+            )
+        if content.get("seq") != index:
+            raise LedgerTamperedError(
+                index, f"sequence broken: record claims seq {content.get('seq')!r}", self.path
+            )
+        try:
+            return LedgerRecord.from_content(content, stored_hash, index)
+        except (ValueError, ClearanceError) as exc:
+            raise LedgerFormatError(f"{self.path}: {exc}") from exc
+
+    def verify(self) -> LedgerSummary:
+        """Walk the whole chain. Returns a summary or raises ``LedgerTamperedError``."""
+        count = 0
+        last_hash = GENESIS_HASH
+        for record in self.records():
+            count += 1
+            last_hash = record.hash
+        return LedgerSummary(path=self.path, records=count, last_hash=last_hash)
+
+
+def _hash_of(raw: bytes) -> str:
+    obj: object = json.loads(raw.decode("utf-8"))
+    if isinstance(obj, Mapping):
+        value = obj.get("hash")
+        if isinstance(value, str):
+            return value
+    raise LedgerTamperedError(-1, "record lost its hash between verification and chaining")
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerSummary:
+    path: Path
+    records: int
+    last_hash: str
+
+
+class _Lock:
+    """Exclusive advisory lock on a sidecar file. Phase 8.2 adds a timeout."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._fd: int | None = None
+
+    def __enter__(self) -> _Lock:
+        self._fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(self._fd, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        if self._fd is not None:
+            fcntl.flock(self._fd, fcntl.LOCK_UN)
+            os.close(self._fd)
+            self._fd = None

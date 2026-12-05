@@ -198,7 +198,7 @@ def test_warning_names_the_argument_and_the_fix(
 def test_assign_call_is_deterministic_and_value_free(
     example_assignment: RoleAssignmentConfig,
 ) -> None:
-    secret = "sk-live-THIS-MUST-NOT-APPEAR"
+    secret = "credential-value-THIS-MUST-NOT-APPEAR"
     call = ToolCall(
         call_id="01JE0000000000000000000003",
         tool_name="transfer_funds",

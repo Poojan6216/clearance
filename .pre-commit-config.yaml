@@ -11,6 +11,7 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=2048"]
       - id: detect-private-key       # complements Hard Rule 10 (no credentials in the repo)
+        exclude: ^tests/fixtures/secrets/seeded\.json$   # fake, PEM-shaped, by design
 
   - repo: local
     hooks:

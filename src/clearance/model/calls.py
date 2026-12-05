@@ -16,6 +16,7 @@ from types import MappingProxyType
 
 from clearance.errors import AssumptionViolationError
 from clearance.hashing import hash_json, sha256_hex
+from clearance.model.jsonio import StrictReader
 
 
 class ArgumentRole(StrEnum):
@@ -203,3 +204,63 @@ class ScoredCall:
             arguments=tuple(ScoredArgument(a, {}, None) for a in arguments),
             context_hash=call.context_hash,
         )
+
+    def to_json(self) -> dict[str, object]:
+        """The ledger form. Contains hashes, roles and scores only."""
+        return {
+            "call_id": self.call_id,
+            "tool_name": self.tool_name,
+            "tool_schema_hash": self.tool_schema_hash,
+            "context_hash": self.context_hash,
+            "arguments": [
+                {
+                    "name": a.name,
+                    "role": a.role.value,
+                    "value_hash": a.argument.value_hash,
+                    "schema_type": a.argument.schema_type,
+                    "channel_scores": dict(a.channel_scores),
+                    "score": a.score,
+                }
+                for a in self.arguments
+            ],
+        }
+
+    @classmethod
+    def from_json(cls, obj: object, where: str = "call") -> ScoredCall:
+        """Strict inverse of ``to_json``; any unknown or mistyped field raises ``ValueError``."""
+        reader = StrictReader(obj, where)
+        arguments: list[ScoredArgument] = []
+        for i, raw in enumerate(reader.array("arguments")):
+            arg = StrictReader(raw, f"{where}.arguments[{i}]")
+            role_raw = arg.string("role")
+            try:
+                role = ArgumentRole(role_raw)
+            except ValueError:
+                raise ValueError(
+                    f"{where}.arguments[{i}].role {role_raw!r} is not a known role"
+                ) from None
+            channel_scores: dict[str, float] = {}
+            for channel_id, value in arg.mapping("channel_scores").items():
+                if isinstance(value, bool) or not isinstance(value, int | float):
+                    raise ValueError(
+                        f"{where}.arguments[{i}].channel_scores[{channel_id!r}] must be a number"
+                    )
+                channel_scores[channel_id] = float(value)
+            argument = Argument(
+                name=arg.string("name"),
+                role=role,
+                value_hash=arg.string("value_hash"),
+                schema_type=arg.string("schema_type"),
+            )
+            score = arg.optional_number("score")
+            arg.done()
+            arguments.append(ScoredArgument(argument, channel_scores, score))
+        call = cls(
+            call_id=reader.string("call_id"),
+            tool_name=reader.string("tool_name"),
+            tool_schema_hash=reader.string("tool_schema_hash"),
+            arguments=tuple(arguments),
+            context_hash=reader.string("context_hash"),
+        )
+        reader.done()
+        return call

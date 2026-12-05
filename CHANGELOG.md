@@ -16,3 +16,6 @@ All notable changes to this project are documented here. The format follows
 - Call model (`ToolCall`, `Argument`, `ScoredArgument`, `ScoredCall`), role taxonomy with
   default budgets, and deterministic role assignment with a once-per-(tool, argument)
   default-role warning (Phase 0.3).
+- Hash-chained, append-only JSONL ledger with byte-level tamper detection by record index;
+  mandatory tests that seeded secrets never reach the ledger and that no key-shaped strings
+  exist in the tree (Phase 0.4).
