@@ -54,3 +54,7 @@ All notable changes to this project are documented here. The format follows
   field is read, bound to the channel and role-assignment configuration they were calibrated
   under, with explicit EXPIRED/RECERTIFY transitions and a third uncertifiable status for
   data that certified no threshold (Phase 2.1).
+- The verdict lattice (`gate/lattice.py`): seven ordered rules as data, first match wins, the
+  three raising rules carry their rule id; verdict and evidence types (`model/verdict.py`); the
+  evidence assembler and `decide()` (`gate/engine.py`); the action-level union bound
+  (`gate/compose.py`); committed gate fixtures and a 45-case golden suite (Phase 2.2).

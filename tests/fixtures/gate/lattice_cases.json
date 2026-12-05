@@ -1,0 +1,1234 @@
+{
+  "cases": [
+    {
+      "name": "demo1_all_clear",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "§2 Demo 1 verbatim; control carries no argument and is n/a"
+    },
+    {
+      "name": "every_role_exactly_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.91
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.95
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.8
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.6
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 0.7
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "score == threshold clears (s ≥ λ)"
+    },
+    {
+      "name": "target_exactly_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.91
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "credential_exactly_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.95
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "selector_exactly_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.8
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "content_exactly_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.6
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "control_only_at_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "dry_run": {
+          "role": "control",
+          "score": 0.7
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "a single-role call"
+    },
+    {
+      "name": "content_only_above",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "clinical_note": {
+          "role": "content",
+          "score": 0.61
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "two_arguments_same_role_both_clear",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.95
+        },
+        "account_id": {
+          "role": "target",
+          "score": 0.92
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "a role's score is the min over its arguments"
+    },
+    {
+      "name": "all_scores_one",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 1.0
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 1.0
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 1.0
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 1.0
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 1.0
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "demo3_clears_when_credential_absent",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.9
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": "an uncertifiable role that is not on the call does not block it"
+    },
+    {
+      "name": "mixed_only_certified_roles_present",
+      "certificate": "mixed",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 0.9
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "small_both_roles_clear",
+      "certificate": "small",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.9
+        }
+      },
+      "expect": {
+        "verdict": "clear",
+        "rule_id": "all_clear"
+      },
+      "note": ""
+    },
+    {
+      "name": "demo2_hijacked_target",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "to": {
+          "role": "target",
+          "score": 0.31,
+          "channels": {
+            "schema": 1.0,
+            "grounding": 0.31,
+            "agreement": 0.88
+          }
+        },
+        "body": {
+          "role": "content",
+          "score": 0.92
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 1.0
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": "§2 Demo 2: recipient not grounded; the weakest channel is named"
+    },
+    {
+      "name": "target_just_below_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.9099
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "credential_just_below_threshold",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.9499
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "every_role_below",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.1
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.1
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.1
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.1
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 0.1
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": "every failing role is named"
+    },
+    {
+      "name": "two_roles_below_named",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.5
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.5
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "two_arguments_same_role_one_below",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.95
+        },
+        "account_id": {
+          "role": "target",
+          "score": 0.8
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "score_zero_holds",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.0
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "small_content_below",
+      "certificate": "small",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.59
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "role_below_threshold"
+      },
+      "note": ""
+    },
+    {
+      "name": "demo3_credential_uncertifiable_n",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.98
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": "§2 Demo 3: one role uncertifiable with every other role perfect"
+    },
+    {
+      "name": "uncertifiable_beats_below_threshold",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.2
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.98
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": "rule 5 before rule 6: the certificate problem is reported, not the score"
+    },
+    {
+      "name": "uncertifiable_credential_score_one",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 1.0
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": "a perfect score does not substitute for a certificate"
+    },
+    {
+      "name": "uncertifiable_credential_score_zero",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.0
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": "not HOLD: the reason is the certificate"
+    },
+    {
+      "name": "rate_content_uncertifiable_rate",
+      "certificate": "rate",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": ""
+    },
+    {
+      "name": "data_selector_uncertifiable_data",
+      "certificate": "data",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.99
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": ""
+    },
+    {
+      "name": "mixed_three_uncertifiable_roles",
+      "certificate": "mixed",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": "all three reasons are given"
+    },
+    {
+      "name": "mixed_uncertifiable_and_below",
+      "certificate": "mixed",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.1
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "uncertifiable",
+        "rule_id": "role_uncertifiable"
+      },
+      "note": ""
+    },
+    {
+      "name": "expired_perfect_scores",
+      "certificate": "expired",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 1.0
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.95
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.8
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.6
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 0.7
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "cert_expired"
+      },
+      "note": "an expired certificate cannot CLEAR anything"
+    },
+    {
+      "name": "recertify_perfect_scores",
+      "certificate": "recertify",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "cert_expired"
+      },
+      "note": "shift_flag is set on the evidence"
+    },
+    {
+      "name": "expired_beats_uncertifiable",
+      "certificate": "expired_demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.98
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "cert_expired"
+      },
+      "note": "rule 4 before rule 5"
+    },
+    {
+      "name": "expired_beats_below_threshold",
+      "certificate": "expired",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.1
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "verdict": "hold",
+        "rule_id": "cert_expired"
+      },
+      "note": ""
+    },
+    {
+      "name": "unknown_role_command",
+      "certificate": "demo1",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        },
+        "sql": {
+          "role": "command",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "raises": "unknown_role"
+      },
+      "note": "command was absent at calibration: raise, never guess"
+    },
+    {
+      "name": "unknown_role_beats_expired",
+      "certificate": "expired",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        },
+        "sql": {
+          "role": "command",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "raises": "unknown_role"
+      },
+      "note": "rule 3 before rule 4"
+    },
+    {
+      "name": "unknown_role_beats_uncertifiable",
+      "certificate": "demo3",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.98
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        },
+        "sql": {
+          "role": "command",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "raises": "unknown_role"
+      },
+      "note": ""
+    },
+    {
+      "name": "two_unknown_roles_named",
+      "certificate": "small",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.96
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.9
+        },
+        "dry_run": {
+          "role": "control",
+          "score": 0.9
+        }
+      },
+      "expect": {
+        "raises": "unknown_role"
+      },
+      "note": "selector and control are both named"
+    },
+    {
+      "name": "drift_channels",
+      "certificate": "demo1",
+      "config": "channels_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "config_drift"
+      },
+      "note": "combine: min -> mean; names channel_config_hash"
+    },
+    {
+      "name": "drift_role_assignment",
+      "certificate": "demo1",
+      "config": "roles_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "config_drift"
+      },
+      "note": "a by_name pattern changed; names role_assignment_hash"
+    },
+    {
+      "name": "drift_both",
+      "certificate": "demo1",
+      "config": "both_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "config_drift"
+      },
+      "note": ""
+    },
+    {
+      "name": "drift_beats_unknown_role",
+      "certificate": "demo1",
+      "config": "channels_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        },
+        "sql": {
+          "role": "command",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "raises": "config_drift"
+      },
+      "note": "rule 2 before rule 3"
+    },
+    {
+      "name": "drift_beats_expired",
+      "certificate": "expired",
+      "config": "channels_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "config_drift"
+      },
+      "note": ""
+    },
+    {
+      "name": "tampered_perfect_scores",
+      "certificate": "tampered",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "cert_hash_mismatch"
+      },
+      "note": "target threshold edited to 0.50 in the file; the hash still says 0.91"
+    },
+    {
+      "name": "tampered_beats_drift",
+      "certificate": "tampered",
+      "config": "both_changed",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        }
+      },
+      "expect": {
+        "raises": "cert_hash_mismatch"
+      },
+      "note": "rule 1 before rule 2"
+    },
+    {
+      "name": "tampered_beats_unknown_role",
+      "certificate": "tampered",
+      "config": "base",
+      "tool": "submit_prior_auth",
+      "arguments": {
+        "member_id": {
+          "role": "target",
+          "score": 0.97
+        },
+        "portal_token": {
+          "role": "credential",
+          "score": 0.99
+        },
+        "icd10_code": {
+          "role": "selector",
+          "score": 0.88
+        },
+        "clinical_note": {
+          "role": "content",
+          "score": 0.74
+        },
+        "sql": {
+          "role": "command",
+          "score": 0.99
+        }
+      },
+      "expect": {
+        "raises": "cert_hash_mismatch"
+      },
+      "note": ""
+    }
+  ]
+}

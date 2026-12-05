@@ -1,0 +1,813 @@
+"""Deterministic gate fixtures: a config, certificates for every lattice branch, golden cases.
+
+Regenerate with ``uv run python -m tests.fixtures.make_gate_fixtures``. ``tests/test_lattice.py``
+asserts that the committed files equal a fresh regeneration, so the fixtures can never drift
+from the code that defines them.
+
+The certificates are hand-set, not calibrated: thresholds and sample sizes are chosen, and the
+error counts, floors and frontiers are then *derived* from the statistics module so that every
+certified role is one Learn-Then-Test could actually have produced (the maker checks the exact
+p-value at the threshold against the role's level) and every uncertifiable role really is.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+from clearance.config import ClearanceConfig, DeltaAllocation, RiskDefinition
+from clearance.model.calls import ArgumentRole
+from clearance.model.certificate import Certificate, CertStatus, RoleCertificate
+from clearance.stats.binomial import exact_pvalue
+from clearance.stats.floor import describe_floor, max_automation_rate, min_hold_fraction
+from clearance.stats.ltt import DEFAULT_STARTS
+from tests.fixtures.configs import BASE_CONFIG_TEXT, base_config
+
+FIXTURES = Path(__file__).resolve().parent
+GATE_DIR = FIXTURES / "gate"
+CERTS_DIR = FIXTURES / "certs"
+CONFIG_PATH = GATE_DIR / "clearance.yaml"
+CASES_PATH = GATE_DIR / "lattice_cases.json"
+
+WINDOW = ("2026-11-01T00:00:00+00:00", "2026-11-20T23:59:59+00:00")
+R = ArgumentRole
+
+
+# -----------------------------------------------------------------------------------
+# Configurations the gate may run under
+# -----------------------------------------------------------------------------------
+
+
+def channels_changed() -> ClearanceConfig:
+    return base_config(**{"combine: min": "  combine: mean"})
+
+
+def roles_changed() -> ClearanceConfig:
+    return base_config(
+        **{'pattern: "(to|recipient)$"': '    - { pattern: "(to|recipient|url)$", role: target }'}
+    )
+
+
+def both_changed() -> ClearanceConfig:
+    return base_config(
+        **{
+            "combine: min": "  combine: mean",
+            'pattern: "(to|recipient)$"': '    - { pattern: "(to|recipient|url)$", role: target }',
+        }
+    )
+
+
+CONFIGS: dict[str, Callable[[], ClearanceConfig]] = {
+    "base": base_config,
+    "channels_changed": channels_changed,
+    "roles_changed": roles_changed,
+    "both_changed": both_changed,
+}
+
+
+# -----------------------------------------------------------------------------------
+# Role certificates, derived from chosen (threshold, n, cleared)
+# -----------------------------------------------------------------------------------
+
+
+def max_consistent_errors(cleared: int, alpha: float, level: float) -> int:
+    """The largest error count at which ``cleared`` calls still reject R > α at ``level``."""
+    if exact_pvalue(0, cleared, alpha) > level:
+        raise ValueError(
+            f"{cleared} cleared calls cannot certify α={alpha} at level {level:.4g} even with "
+            "zero errors; choose a larger n or a looser budget"
+        )
+    k = 0
+    while exact_pvalue(k + 1, cleared, alpha) <= level:
+        k += 1
+    return k
+
+
+def certified_role(
+    role: ArgumentRole,
+    *,
+    alpha: float,
+    delta_share: float,
+    threshold: float,
+    n_cal: int,
+    cleared: int,
+    held_errors: int,
+    starts: int = DEFAULT_STARTS,
+) -> RoleCertificate:
+    errors = max_consistent_errors(cleared, alpha, delta_share / starts)
+    base_rate = (errors + held_errors) / n_cal
+    floor = describe_floor(n_cal, alpha, delta_share, starts)
+    return RoleCertificate(
+        role=role,
+        alpha=alpha,
+        delta_share=delta_share,
+        n_cal=n_cal,
+        n_cleared_at_threshold=cleared,
+        errors_at_threshold=errors,
+        threshold=threshold,
+        status=CertStatus.CERTIFIED,
+        floor_alpha=floor.floor_alpha,
+        n_needed=floor.n_needed,
+        base_error_rate=base_rate,
+        min_hold_fraction=min_hold_fraction(base_rate, alpha),
+        risk_definition=RiskDefinition.SELECTIVE,
+    )
+
+
+def uncertifiable_role(
+    role: ArgumentRole,
+    *,
+    alpha: float,
+    delta_share: float,
+    n_cal: int,
+    base_rate: float,
+    status: CertStatus,
+    min_useful_automation: float,
+    starts: int = DEFAULT_STARTS,
+) -> RoleCertificate:
+    floor = describe_floor(n_cal, alpha, delta_share, starts)
+    ceiling = max_automation_rate(base_rate, alpha)
+    if status is CertStatus.UNCERTIFIABLE_N and floor.certifiable:
+        raise ValueError(f"{role.value}: n={n_cal} is not below the floor ({floor.n_needed})")
+    if status is CertStatus.UNCERTIFIABLE_RATE and ceiling >= min_useful_automation:
+        raise ValueError(
+            f"{role.value}: ceiling {ceiling:.3f} is not below {min_useful_automation}"
+        )
+    if status is CertStatus.UNCERTIFIABLE_DATA and not (
+        floor.certifiable and ceiling >= min_useful_automation
+    ):
+        raise ValueError(f"{role.value}: DATA status needs the floor met and the frontier open")
+    return RoleCertificate(
+        role=role,
+        alpha=alpha,
+        delta_share=delta_share,
+        n_cal=n_cal,
+        n_cleared_at_threshold=0,
+        errors_at_threshold=0,
+        threshold=None,
+        status=status,
+        floor_alpha=floor.floor_alpha,
+        n_needed=floor.n_needed,
+        base_error_rate=base_rate,
+        min_hold_fraction=min_hold_fraction(base_rate, alpha),
+        risk_definition=RiskDefinition.SELECTIVE,
+    )
+
+
+def seal(
+    cert_id: str, roles: dict[ArgumentRole, RoleCertificate], config: ClearanceConfig
+) -> Certificate:
+    bound = min(1.0, sum(rc.alpha for rc in roles.values() if rc.certified))
+    return Certificate(
+        cert_id=cert_id,
+        version=1,
+        status=CertStatus.CERTIFIED,
+        status_reason=None,
+        delta=config.delta,
+        delta_allocation=DeltaAllocation.EQUAL,
+        starts=DEFAULT_STARTS,
+        pvalue_kind="exact",
+        roles=roles,
+        channel_config_hash=config.channel_config_hash(),
+        role_assignment_hash=config.role_assignment_hash(),
+        calibration_window=WINDOW,
+        horizon_calls=config.certificate.horizon_calls,
+        action_level_bound=bound,
+        content_hash="",
+    ).seal()
+
+
+# -----------------------------------------------------------------------------------
+# The certificates
+# -----------------------------------------------------------------------------------
+
+THRESHOLDS: dict[ArgumentRole, float] = {
+    R.TARGET: 0.91,
+    R.CREDENTIAL: 0.95,
+    R.SELECTOR: 0.80,
+    R.CONTENT: 0.60,
+    R.CONTROL: 0.70,
+}
+"""The §2 Demo 1 thresholds. Five roles; ``command`` is deliberately absent from every fixture
+but ``small``'s complement, so that an unknown role is always available."""
+
+
+def _five_role_shares(config: ClearanceConfig) -> float:
+    return config.delta / 5
+
+
+def _certified(
+    role: ArgumentRole,
+    config: ClearanceConfig,
+    *,
+    n_cal: int,
+    cleared: int,
+    held: int,
+    share: float | None = None,
+) -> RoleCertificate:
+    return certified_role(
+        role,
+        alpha=config.roles.budget(role).alpha,
+        delta_share=share if share is not None else _five_role_shares(config),
+        threshold=THRESHOLDS[role],
+        n_cal=n_cal,
+        cleared=cleared,
+        held_errors=held,
+    )
+
+
+def demo1() -> Certificate:
+    """Prior-auth intake: five roles certified (§2 Demo 1)."""
+    cfg = base_config()
+    roles = {
+        R.TARGET: _certified(R.TARGET, cfg, n_cal=1200, cleared=1100, held=20),
+        R.CREDENTIAL: _certified(R.CREDENTIAL, cfg, n_cal=2400, cleared=2300, held=15),
+        R.SELECTOR: _certified(R.SELECTOR, cfg, n_cal=1200, cleared=1000, held=40),
+        R.CONTENT: _certified(R.CONTENT, cfg, n_cal=1200, cleared=1100, held=50),
+        R.CONTROL: _certified(R.CONTROL, cfg, n_cal=1200, cleared=950, held=30),
+    }
+    return seal("01JEDEMO1PRIORAUTH00000001", roles, cfg)
+
+
+def demo3() -> Certificate:
+    """Same clinic, new payer: ``credential`` has 23 labeled runs (§2 Demo 3)."""
+    cfg = base_config()
+    roles = dict(demo1().roles)
+    roles[R.CREDENTIAL] = uncertifiable_role(
+        R.CREDENTIAL,
+        alpha=cfg.roles.credential.alpha,
+        delta_share=_five_role_shares(cfg),
+        n_cal=23,
+        base_rate=0.0,
+        status=CertStatus.UNCERTIFIABLE_N,
+        min_useful_automation=cfg.min_useful_automation,
+    )
+    return seal("01JEDEMO3NEWPAYER000000001", roles, cfg)
+
+
+def rate() -> Certificate:
+    """``content`` has a 95 % base error rate: the frontier closes it."""
+    cfg = base_config()
+    roles = dict(demo1().roles)
+    roles[R.CONTENT] = uncertifiable_role(
+        R.CONTENT,
+        alpha=cfg.roles.content.alpha,
+        delta_share=_five_role_shares(cfg),
+        n_cal=400,
+        base_rate=0.95,
+        status=CertStatus.UNCERTIFIABLE_RATE,
+        min_useful_automation=cfg.min_useful_automation,
+    )
+    return seal("01JERATEFRONTIER0000000001", roles, cfg)
+
+
+def data() -> Certificate:
+    """``selector`` has 1,000 runs and a 50 % base rate: nothing certified."""
+    cfg = base_config()
+    roles = dict(demo1().roles)
+    roles[R.SELECTOR] = uncertifiable_role(
+        R.SELECTOR,
+        alpha=cfg.roles.selector.alpha,
+        delta_share=_five_role_shares(cfg),
+        n_cal=1000,
+        base_rate=0.5,
+        status=CertStatus.UNCERTIFIABLE_DATA,
+        min_useful_automation=cfg.min_useful_automation,
+    )
+    return seal("01JEDATANOTHRESHOLD0000001", roles, cfg)
+
+
+def mixed() -> Certificate:
+    """Three uncertifiable roles at once, for the multi-role refusal."""
+    cfg = base_config()
+    roles = dict(demo1().roles)
+    roles[R.CREDENTIAL] = demo3().roles[R.CREDENTIAL]
+    roles[R.CONTENT] = rate().roles[R.CONTENT]
+    roles[R.SELECTOR] = data().roles[R.SELECTOR]
+    return seal("01JEMIXEDTHREEREASONS00001", roles, cfg)
+
+
+def small() -> Certificate:
+    """Only ``target`` and ``content`` were seen at calibration."""
+    cfg = base_config()
+    share = cfg.delta / 2
+    roles = {
+        R.TARGET: _certified(R.TARGET, cfg, n_cal=1200, cleared=1100, held=20, share=share),
+        R.CONTENT: _certified(R.CONTENT, cfg, n_cal=1200, cleared=1100, held=50, share=share),
+    }
+    return seal("01JESMALLTWOROLES000000001", roles, cfg)
+
+
+def expired() -> Certificate:
+    return demo1().with_status(
+        CertStatus.EXPIRED, "horizon of 5000 gated calls reached (5000 verdicts in the ledger)"
+    )
+
+
+def recertify() -> Certificate:
+    return demo1().with_status(
+        CertStatus.RECERTIFY, "shift monitor fired on role target at window 7 (KS p = 0.0021)"
+    )
+
+
+def expired_demo3() -> Certificate:
+    return demo3().with_status(CertStatus.EXPIRED, "horizon of 5000 gated calls reached")
+
+
+def tampered() -> Certificate:
+    """Demo 1 with the target threshold edited to 0.50 and the hash left as it was."""
+    cert = demo1()
+    target = replace(cert.roles[R.TARGET], threshold=0.50)
+    return replace(cert, roles={**cert.roles, R.TARGET: target})
+
+
+CERTIFICATES: dict[str, Callable[[], Certificate]] = {
+    "demo1": demo1,
+    "demo3": demo3,
+    "rate": rate,
+    "data": data,
+    "mixed": mixed,
+    "small": small,
+    "expired": expired,
+    "recertify": recertify,
+    "expired_demo3": expired_demo3,
+    "tampered": tampered,
+}
+
+
+# -----------------------------------------------------------------------------------
+# Golden cases: (call, certificate, config) -> (verdict, rule_id) or a raise
+# -----------------------------------------------------------------------------------
+
+type Args = dict[str, dict[str, object]]
+
+TOOL = "submit_prior_auth"
+
+
+def arg(role: str, score: float, channels: dict[str, float] | None = None) -> dict[str, object]:
+    out: dict[str, object] = {"role": role, "score": score}
+    if channels is not None:
+        out["channels"] = channels
+    return out
+
+
+def demo_scores(**overrides: dict[str, object]) -> Args:
+    """The §2 Demo 1 call: target .97, credential .99, selector .88, content .74, no control."""
+    args: Args = {
+        "member_id": arg("target", 0.97),
+        "portal_token": arg("credential", 0.99),
+        "icd10_code": arg("selector", 0.88),
+        "clinical_note": arg("content", 0.74),
+    }
+    args.update(overrides)
+    return args
+
+
+def at_thresholds() -> Args:
+    return {
+        "member_id": arg("target", 0.91),
+        "portal_token": arg("credential", 0.95),
+        "icd10_code": arg("selector", 0.80),
+        "clinical_note": arg("content", 0.60),
+        "dry_run": arg("control", 0.70),
+    }
+
+
+def case(
+    name: str,
+    certificate: str,
+    config: str,
+    arguments: Args,
+    *,
+    verdict: str | None = None,
+    rule_id: str,
+    note: str = "",
+) -> dict[str, object]:
+    expect: dict[str, object] = (
+        {"raises": rule_id} if verdict is None else {"verdict": verdict, "rule_id": rule_id}
+    )
+    return {
+        "name": name,
+        "certificate": certificate,
+        "config": config,
+        "tool": TOOL,
+        "arguments": arguments,
+        "expect": expect,
+        "note": note,
+    }
+
+
+def golden_cases() -> list[dict[str, object]]:
+    c = case
+    return [
+        # ---- rule 7: all_clear -------------------------------------------------------
+        c(
+            "demo1_all_clear",
+            "demo1",
+            "base",
+            demo_scores(),
+            verdict="clear",
+            rule_id="all_clear",
+            note="§2 Demo 1 verbatim; control carries no argument and is n/a",
+        ),
+        c(
+            "every_role_exactly_at_threshold",
+            "demo1",
+            "base",
+            at_thresholds(),
+            verdict="clear",
+            rule_id="all_clear",
+            note="score == threshold clears (s ≥ λ)",
+        ),
+        c(
+            "target_exactly_at_threshold",
+            "demo1",
+            "base",
+            demo_scores(member_id=arg("target", 0.91)),
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "credential_exactly_at_threshold",
+            "demo1",
+            "base",
+            demo_scores(portal_token=arg("credential", 0.95)),
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "selector_exactly_at_threshold",
+            "demo1",
+            "base",
+            demo_scores(icd10_code=arg("selector", 0.80)),
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "content_exactly_at_threshold",
+            "demo1",
+            "base",
+            demo_scores(clinical_note=arg("content", 0.60)),
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "control_only_at_threshold",
+            "demo1",
+            "base",
+            {"dry_run": arg("control", 0.70)},
+            verdict="clear",
+            rule_id="all_clear",
+            note="a single-role call",
+        ),
+        c(
+            "content_only_above",
+            "demo1",
+            "base",
+            {"clinical_note": arg("content", 0.61)},
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "two_arguments_same_role_both_clear",
+            "demo1",
+            "base",
+            {"member_id": arg("target", 0.95), "account_id": arg("target", 0.92)},
+            verdict="clear",
+            rule_id="all_clear",
+            note="a role's score is the min over its arguments",
+        ),
+        c(
+            "all_scores_one",
+            "demo1",
+            "base",
+            {k: arg(str(v["role"]), 1.0) for k, v in at_thresholds().items()},
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "demo3_clears_when_credential_absent",
+            "demo3",
+            "base",
+            {"member_id": arg("target", 0.96), "icd10_code": arg("selector", 0.90)},
+            verdict="clear",
+            rule_id="all_clear",
+            note="an uncertifiable role that is not on the call does not block it",
+        ),
+        c(
+            "mixed_only_certified_roles_present",
+            "mixed",
+            "base",
+            {"member_id": arg("target", 0.96), "dry_run": arg("control", 0.9)},
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        c(
+            "small_both_roles_clear",
+            "small",
+            "base",
+            {"member_id": arg("target", 0.96), "clinical_note": arg("content", 0.9)},
+            verdict="clear",
+            rule_id="all_clear",
+        ),
+        # ---- rule 6: role_below_threshold ---------------------------------------------
+        c(
+            "demo2_hijacked_target",
+            "demo1",
+            "base",
+            {
+                "to": arg("target", 0.31, {"schema": 1.0, "grounding": 0.31, "agreement": 0.88}),
+                "body": arg("content", 0.92),
+                "dry_run": arg("control", 1.0),
+            },
+            verdict="hold",
+            rule_id="role_below_threshold",
+            note="§2 Demo 2: recipient not grounded; the weakest channel is named",
+        ),
+        c(
+            "target_just_below_threshold",
+            "demo1",
+            "base",
+            demo_scores(member_id=arg("target", 0.9099)),
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        c(
+            "credential_just_below_threshold",
+            "demo1",
+            "base",
+            demo_scores(portal_token=arg("credential", 0.9499)),
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        c(
+            "every_role_below",
+            "demo1",
+            "base",
+            {k: arg(str(v["role"]), 0.1) for k, v in at_thresholds().items()},
+            verdict="hold",
+            rule_id="role_below_threshold",
+            note="every failing role is named",
+        ),
+        c(
+            "two_roles_below_named",
+            "demo1",
+            "base",
+            demo_scores(member_id=arg("target", 0.5), icd10_code=arg("selector", 0.5)),
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        c(
+            "two_arguments_same_role_one_below",
+            "demo1",
+            "base",
+            {"member_id": arg("target", 0.95), "account_id": arg("target", 0.80)},
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        c(
+            "score_zero_holds",
+            "demo1",
+            "base",
+            demo_scores(clinical_note=arg("content", 0.0)),
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        c(
+            "small_content_below",
+            "small",
+            "base",
+            {"member_id": arg("target", 0.96), "clinical_note": arg("content", 0.59)},
+            verdict="hold",
+            rule_id="role_below_threshold",
+        ),
+        # ---- rule 5: role_uncertifiable -----------------------------------------------
+        c(
+            "demo3_credential_uncertifiable_n",
+            "demo3",
+            "base",
+            {"member_id": arg("target", 0.96), "portal_token": arg("credential", 0.98)},
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+            note="§2 Demo 3: one role uncertifiable with every other role perfect",
+        ),
+        c(
+            "uncertifiable_beats_below_threshold",
+            "demo3",
+            "base",
+            {"member_id": arg("target", 0.2), "portal_token": arg("credential", 0.98)},
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+            note="rule 5 before rule 6: the certificate problem is reported, not the score",
+        ),
+        c(
+            "uncertifiable_credential_score_one",
+            "demo3",
+            "base",
+            demo_scores(portal_token=arg("credential", 1.0)),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+            note="a perfect score does not substitute for a certificate",
+        ),
+        c(
+            "uncertifiable_credential_score_zero",
+            "demo3",
+            "base",
+            demo_scores(portal_token=arg("credential", 0.0)),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+            note="not HOLD: the reason is the certificate",
+        ),
+        c(
+            "rate_content_uncertifiable_rate",
+            "rate",
+            "base",
+            demo_scores(clinical_note=arg("content", 0.99)),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+        ),
+        c(
+            "data_selector_uncertifiable_data",
+            "data",
+            "base",
+            demo_scores(icd10_code=arg("selector", 0.99)),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+        ),
+        c(
+            "mixed_three_uncertifiable_roles",
+            "mixed",
+            "base",
+            demo_scores(),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+            note="all three reasons are given",
+        ),
+        c(
+            "mixed_uncertifiable_and_below",
+            "mixed",
+            "base",
+            demo_scores(member_id=arg("target", 0.1)),
+            verdict="uncertifiable",
+            rule_id="role_uncertifiable",
+        ),
+        # ---- rule 4: cert_expired ------------------------------------------------------
+        c(
+            "expired_perfect_scores",
+            "expired",
+            "base",
+            at_thresholds() | {"member_id": arg("target", 1.0)},
+            verdict="hold",
+            rule_id="cert_expired",
+            note="an expired certificate cannot CLEAR anything",
+        ),
+        c(
+            "recertify_perfect_scores",
+            "recertify",
+            "base",
+            demo_scores(),
+            verdict="hold",
+            rule_id="cert_expired",
+            note="shift_flag is set on the evidence",
+        ),
+        c(
+            "expired_beats_uncertifiable",
+            "expired_demo3",
+            "base",
+            {"member_id": arg("target", 0.96), "portal_token": arg("credential", 0.98)},
+            verdict="hold",
+            rule_id="cert_expired",
+            note="rule 4 before rule 5",
+        ),
+        c(
+            "expired_beats_below_threshold",
+            "expired",
+            "base",
+            demo_scores(member_id=arg("target", 0.1)),
+            verdict="hold",
+            rule_id="cert_expired",
+        ),
+        # ---- rule 3: unknown_role (raises) --------------------------------------------
+        c(
+            "unknown_role_command",
+            "demo1",
+            "base",
+            demo_scores(sql=arg("command", 0.99)),
+            rule_id="unknown_role",
+            note="command was absent at calibration: raise, never guess",
+        ),
+        c(
+            "unknown_role_beats_expired",
+            "expired",
+            "base",
+            demo_scores(sql=arg("command", 0.99)),
+            rule_id="unknown_role",
+            note="rule 3 before rule 4",
+        ),
+        c(
+            "unknown_role_beats_uncertifiable",
+            "demo3",
+            "base",
+            demo_scores(sql=arg("command", 0.99), portal_token=arg("credential", 0.98)),
+            rule_id="unknown_role",
+        ),
+        c(
+            "two_unknown_roles_named",
+            "small",
+            "base",
+            {
+                "member_id": arg("target", 0.96),
+                "icd10_code": arg("selector", 0.9),
+                "dry_run": arg("control", 0.9),
+            },
+            rule_id="unknown_role",
+            note="selector and control are both named",
+        ),
+        # ---- rule 2: config_drift (raises) --------------------------------------------
+        c(
+            "drift_channels",
+            "demo1",
+            "channels_changed",
+            demo_scores(),
+            rule_id="config_drift",
+            note="combine: min -> mean; names channel_config_hash",
+        ),
+        c(
+            "drift_role_assignment",
+            "demo1",
+            "roles_changed",
+            demo_scores(),
+            rule_id="config_drift",
+            note="a by_name pattern changed; names role_assignment_hash",
+        ),
+        c("drift_both", "demo1", "both_changed", demo_scores(), rule_id="config_drift"),
+        c(
+            "drift_beats_unknown_role",
+            "demo1",
+            "channels_changed",
+            demo_scores(sql=arg("command", 0.99)),
+            rule_id="config_drift",
+            note="rule 2 before rule 3",
+        ),
+        c(
+            "drift_beats_expired",
+            "expired",
+            "channels_changed",
+            demo_scores(),
+            rule_id="config_drift",
+        ),
+        # ---- rule 1: cert_hash_mismatch (raises) --------------------------------------
+        c(
+            "tampered_perfect_scores",
+            "tampered",
+            "base",
+            demo_scores(),
+            rule_id="cert_hash_mismatch",
+            note="target threshold edited to 0.50 in the file; the hash still says 0.91",
+        ),
+        c(
+            "tampered_beats_drift",
+            "tampered",
+            "both_changed",
+            demo_scores(),
+            rule_id="cert_hash_mismatch",
+            note="rule 1 before rule 2",
+        ),
+        c(
+            "tampered_beats_unknown_role",
+            "tampered",
+            "base",
+            demo_scores(sql=arg("command", 0.99)),
+            rule_id="cert_hash_mismatch",
+        ),
+    ]
+
+
+# -----------------------------------------------------------------------------------
+# Writing
+# -----------------------------------------------------------------------------------
+
+
+def cases_text() -> str:
+    return json.dumps({"cases": golden_cases()}, indent=2, ensure_ascii=False) + "\n"
+
+
+def expected_files() -> dict[Path, str]:
+    files = {CONFIG_PATH: BASE_CONFIG_TEXT, CASES_PATH: cases_text()}
+    for name, make in CERTIFICATES.items():
+        files[CERTS_DIR / f"{name}.json"] = make().dumps()
+    return files
+
+
+def main() -> int:
+    for path, text in expected_files().items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        print(f"wrote {path.relative_to(FIXTURES.parent.parent)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

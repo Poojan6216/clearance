@@ -1,7 +1,7 @@
 """Exact binomial tails, the Clopper-Pearson bound, and the Hoeffding-Bentkus p-value.
 
 Everything the certificate rests on is here, and all of it is finite-sample and exact or
-provably conservative. No normal approximation, no bootstrap (Hard Rule 3). No prompts
+provably conservative. No normal approximation, no bootstrap (Hard Rule 3). No model calls
 (Hard Rule 1).
 
 Notation, for one role at one candidate threshold: ``cleared`` = m arguments were at or above
