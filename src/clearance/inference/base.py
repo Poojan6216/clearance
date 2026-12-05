@@ -12,8 +12,12 @@ module touches them.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
+
+import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,3 +39,33 @@ class Completer(Protocol):
     """A model that answers a (system, user) pair with text."""
 
     def complete(self, system: str, user: str, *, max_tokens: int) -> Completion: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ModelPin:
+    """Which model, exactly. ``revision`` is the hub commit the weights came from, when known.
+
+    A certificate calibrated on scores from one model is not valid for another; the pin is what
+    makes "the same model" checkable rather than assumed.
+    """
+
+    provider: str
+    model: str
+    revision: str | None
+    dimension: int | None = None
+
+    def to_json(self) -> dict[str, str | int | None]:
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "revision": self.revision,
+            "dimension": self.dimension,
+        }
+
+
+class Embedder(Protocol):
+    """Sentence embeddings, L2-normalised, one row per text; ``describe`` says which model."""
+
+    def embed(self, texts: Sequence[str]) -> NDArray[np.float32]: ...
+
+    def describe(self) -> ModelPin: ...

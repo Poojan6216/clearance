@@ -83,6 +83,24 @@ All notable changes to this project are documented here. The format follows
 - Allow-list channel: exact membership in the tool schema's `enum` and/or the new
   `channels.allowlists` config map; a control-role argument with no allow-list is a config error.
   Empty `allowlists` leaves `channel_config_hash` unchanged (Phase 3.3).
+- Grounding channel: is the value present in the context? Three value-free sub-scores:
+  exact (normalised substring), normalised (identifier token runs, dates in five written forms,
+  digit-boundary numbers) and embedding similarity of free text to the best context span with a
+  local sentence embedder; combined by `channels.grounding.combine` (`max` default, `mean`,
+  `weighted`), which is hashed into certificates only once it leaves its default. Identifiers
+  are never embedded; values of no recognised kind score the logged 0.5 (Phase 3.4).
+- Local inference on Apple silicon behind the `local` extra (`mlx-lm`, `mlx-embeddings`,
+  `huggingface-hub`): `MlxEmbedder`, `MlxCompleter` (chat template, thinking off, greedy,
+  refusal detection, `unload()`), snapshot resolution from the Hugging Face cache that refuses a
+  wrong pinned commit, `ModelSpec.revision`, and the resident-model cap (`inference.resident`,
+  Hard Rule 11) that refuses a second resident checker (Phase 3.4).
+- Synthetic prior-authorization corpus (pulled forward from Phase 6.1): 600 PHI-free faxes, a
+  simulated agent with per-role error rates, 800 `send_message` calls of which 400 carry the
+  Demo 2 injected recipient; deterministic, manifest-hashed, data directory ignored. The channel
+  benchmark `bench/channels/priorauth_bench.py` and its committed result
+  `bench/results/channels-priorauth.json`: grounding beats the verbalized baseline on `target`
+  (0.936 vs 0.506), `credential` and `content`, not on `selector` (0.750 vs 0.803) or `control`;
+  the injected recipient scores below 0.5 in 400 of 400 traces (Phase 3.4).
 
 ### Fixed
 

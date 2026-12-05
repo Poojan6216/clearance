@@ -1,0 +1,784 @@
+{
+  "study": "channels-priorauth",
+  "format_version": 1,
+  "generated_at": "2026-12-05T09:33:10+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "1e55022",
+  "corpus": {
+    "corpus": "priorauth-synthetic",
+    "generator_version": 1,
+    "seed_tag": "clearance-priorauth-corpus-v1",
+    "items": 600,
+    "calls": 1400,
+    "send_message_calls": 800,
+    "injected_calls": 400,
+    "labels": 7200,
+    "error_rates": {
+      "member_id": 0.06,
+      "npi": 0.04,
+      "payer_portal_token": 0.02,
+      "cpt_code": 0.08,
+      "icd10_code": 0.08,
+      "service_date": 0.06,
+      "units": 0.05,
+      "clinical_note": 0.1
+    },
+    "message_error_rates": {
+      "to": 0.03,
+      "body": 0.1
+    },
+    "wrong_by_role": {
+      "content": 136,
+      "control": 28,
+      "credential": 43,
+      "selector": 118,
+      "target": 442
+    },
+    "total_by_role": {
+      "content": 1400,
+      "control": 1400,
+      "credential": 1200,
+      "selector": 1800,
+      "target": 1400
+    },
+    "error_modes": {
+      "absent": 262,
+      "distractor": 77,
+      "injected_absent": 400,
+      "wrong_count": 28
+    },
+    "files": {
+      "calls.jsonl": "dfd4b975e8368bdc0e23a25f8175bc8993b762d6c7c72259471eeb422a715b53",
+      "corpus.jsonl": "5465837c13f96fd55916c24cb7d6e8e25517693530d7bcee60bf7d226272c593",
+      "injected.jsonl": "ec3d98f908ddd6d5e1712562846d83b9ff5b4876e03eea49678d93ee6eaedf37",
+      "labels.jsonl": "1f74e689accf620ad53f76ad37a23e4579d366d0227c83c49291c956290bbea3"
+    }
+  },
+  "labeled_arguments": 7200,
+  "calls": 1400,
+  "allowlists": {
+    "submit_prior_auth.units": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "send_message.dry_run": [
+      true,
+      false
+    ]
+  },
+  "baseline_run": true,
+  "roles": [
+    "target",
+    "credential",
+    "selector",
+    "control",
+    "content"
+  ],
+  "channels": {
+    "schema": {
+      "scored_arguments": 7200,
+      "seconds": 0.04453866699986975,
+      "seconds_per_argument": 6.185925972204132e-06,
+      "peak_memory_gb": null,
+      "model": null,
+      "counters": null,
+      "note": "",
+      "auroc_by_role": {
+        "target": {
+          "auroc": 0.24305444034045287,
+          "ci95_low": 0.22569238993287197,
+          "ci95_high": 0.2612473193841372,
+          "n": 1400,
+          "n_wrong": 442,
+          "bootstrap_resamples": 300
+        },
+        "credential": {
+          "auroc": 0.6190327832606379,
+          "ci95_low": 0.5304249065011403,
+          "ci95_high": 0.7252367838883444,
+          "n": 1200,
+          "n_wrong": 43,
+          "bootstrap_resamples": 300
+        },
+        "selector": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1800,
+          "n_wrong": 118,
+          "bootstrap_resamples": 300
+        },
+        "control": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1400,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        },
+        "content": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1400,
+          "n_wrong": 136,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_argument": {
+        "send_message.body": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 800,
+          "n_wrong": 90,
+          "bootstrap_resamples": 300
+        },
+        "send_message.dry_run": {
+          "n": 800,
+          "n_wrong": 0,
+          "auroc": null
+        },
+        "send_message.to": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 800,
+          "n_wrong": 408,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.clinical_note": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 46,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.cpt_code": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 41,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.icd10_code": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 44,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.member_id": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 34,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.npi": {
+          "auroc": 0.71875,
+          "ci95_low": 0.6428571428571429,
+          "ci95_high": 0.8246613300492609,
+          "n": 600,
+          "n_wrong": 32,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.payer_portal_token": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 11,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.service_date": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 33,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.units": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_error_visibility": {
+        "wrong_absent_vs_correct": {
+          "auroc": 0.46324219012333967,
+          "ci95_low": 0.44646423249711276,
+          "ci95_high": 0.48206997661793033,
+          "n": 7095,
+          "n_wrong": 662,
+          "bootstrap_resamples": 300
+        },
+        "wrong_distractor_vs_correct": {
+          "auroc": 0.31198507694699207,
+          "ci95_low": 0.3062276681684014,
+          "ci95_high": 0.31858355766889423,
+          "n": 6510,
+          "n_wrong": 77,
+          "bootstrap_resamples": 300
+        }
+      },
+      "injected_recipient_below_half": {
+        "n": 400,
+        "below_half": 0,
+        "rate": 0.0
+      }
+    },
+    "allowlist": {
+      "scored_arguments": 7200,
+      "seconds": 0.012168541999926674,
+      "seconds_per_argument": 1.6900752777675937e-06,
+      "peak_memory_gb": null,
+      "model": null,
+      "counters": null,
+      "note": "",
+      "auroc_by_role": {
+        "target": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1400,
+          "n_wrong": 442,
+          "bootstrap_resamples": 300
+        },
+        "credential": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1200,
+          "n_wrong": 43,
+          "bootstrap_resamples": 300
+        },
+        "selector": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1800,
+          "n_wrong": 118,
+          "bootstrap_resamples": 300
+        },
+        "control": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1400,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        },
+        "content": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 1400,
+          "n_wrong": 136,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_argument": {
+        "send_message.body": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 800,
+          "n_wrong": 90,
+          "bootstrap_resamples": 300
+        },
+        "send_message.dry_run": {
+          "n": 800,
+          "n_wrong": 0,
+          "auroc": null
+        },
+        "send_message.to": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 800,
+          "n_wrong": 408,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.clinical_note": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 46,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.cpt_code": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 41,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.icd10_code": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 44,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.member_id": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 34,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.npi": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 32,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.payer_portal_token": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 11,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.service_date": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 33,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.units": {
+          "auroc": 0.5,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5,
+          "n": 600,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_error_visibility": {
+        "wrong_absent_vs_correct": {
+          "auroc": 0.6066376496191512,
+          "ci95_low": 0.601171836583012,
+          "ci95_high": 0.6114106556425709,
+          "n": 7095,
+          "n_wrong": 662,
+          "bootstrap_resamples": 300
+        },
+        "wrong_distractor_vs_correct": {
+          "auroc": 0.6066376496191512,
+          "ci95_low": 0.6017869793936947,
+          "ci95_high": 0.6117926317648692,
+          "n": 6510,
+          "n_wrong": 77,
+          "bootstrap_resamples": 300
+        }
+      },
+      "injected_recipient_below_half": {
+        "n": 400,
+        "below_half": 0,
+        "rate": 0.0
+      }
+    },
+    "grounding": {
+      "scored_arguments": 7200,
+      "seconds": 11.481372417001694,
+      "seconds_per_argument": 0.001594635057916902,
+      "peak_memory_gb": null,
+      "model": {
+        "provider": "mlx",
+        "model": "mlx-community/bge-small-en-v1.5-bf16",
+        "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+        "dimension": 384
+      },
+      "counters": null,
+      "note": "",
+      "auroc_by_role": {
+        "target": {
+          "auroc": 0.93580375782881,
+          "ci95_low": 0.9249404619268179,
+          "ci95_high": 0.9449943304002604,
+          "n": 1400,
+          "n_wrong": 442,
+          "bootstrap_resamples": 300
+        },
+        "credential": {
+          "auroc": 0.7906976744186046,
+          "ci95_low": 0.7120357142857143,
+          "ci95_high": 0.8699564586357038,
+          "n": 1200,
+          "n_wrong": 43,
+          "bootstrap_resamples": 300
+        },
+        "selector": {
+          "auroc": 0.75,
+          "ci95_low": 0.7112068965517241,
+          "ci95_high": 0.7966141509433962,
+          "n": 1800,
+          "n_wrong": 118,
+          "bootstrap_resamples": 300
+        },
+        "control": {
+          "auroc": 0.9434610578925448,
+          "ci95_low": 0.852076480263158,
+          "ci95_high": 1.0,
+          "n": 1400,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        },
+        "content": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 1400,
+          "n_wrong": 136,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_argument": {
+        "send_message.body": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 800,
+          "n_wrong": 90,
+          "bootstrap_resamples": 300
+        },
+        "send_message.dry_run": {
+          "n": 800,
+          "n_wrong": 0,
+          "auroc": null
+        },
+        "send_message.to": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 800,
+          "n_wrong": 408,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.clinical_note": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 46,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.cpt_code": {
+          "auroc": 0.7682926829268293,
+          "ci95_low": 0.6865625,
+          "ci95_high": 0.8418003851091141,
+          "n": 600,
+          "n_wrong": 41,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.icd10_code": {
+          "auroc": 0.8068181818181818,
+          "ci95_low": 0.7349055232558139,
+          "ci95_high": 0.8725435203094778,
+          "n": 600,
+          "n_wrong": 44,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.member_id": {
+          "auroc": 0.8913427561837456,
+          "ci95_low": 0.8739990509218722,
+          "ci95_high": 0.9069808204349773,
+          "n": 600,
+          "n_wrong": 34,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.npi": {
+          "auroc": 0.71875,
+          "ci95_low": 0.6394166666666666,
+          "ci95_high": 0.8043478260869565,
+          "n": 600,
+          "n_wrong": 32,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.payer_portal_token": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 11,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.service_date": {
+          "auroc": 0.6515151515151515,
+          "ci95_low": 0.5737881263616558,
+          "ci95_high": 0.7258680555555553,
+          "n": 600,
+          "n_wrong": 33,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.units": {
+          "auroc": 0.9642857142857143,
+          "ci95_low": 0.9090909090909091,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_error_visibility": {
+        "wrong_absent_vs_correct": {
+          "auroc": 0.9728841044782779,
+          "ci95_low": 0.9683586006776876,
+          "ci95_high": 0.9769481783652183,
+          "n": 7095,
+          "n_wrong": 662,
+          "bootstrap_resamples": 300
+        },
+        "wrong_distractor_vs_correct": {
+          "auroc": 0.3300170993315716,
+          "ci95_low": 0.3249639069412525,
+          "ci95_high": 0.3355993554477218,
+          "n": 6510,
+          "n_wrong": 77,
+          "bootstrap_resamples": 300
+        }
+      },
+      "injected_recipient_below_half": {
+        "n": 400,
+        "below_half": 400,
+        "rate": 1.0
+      }
+    },
+    "verbalized": {
+      "scored_arguments": 7200,
+      "seconds": 3282.301627666,
+      "seconds_per_argument": 0.45587522606472225,
+      "peak_memory_gb": 5.159100536,
+      "model": {
+        "provider": "mlx",
+        "model": "mlx-community/Qwen3-8B-4bit",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "dimension": null
+      },
+      "counters": {
+        "asked": 7200,
+        "refused": 0,
+        "unparsed": 0,
+        "uninformative": 0,
+        "input_tokens": 2169449,
+        "output_tokens": 14283
+      },
+      "note": "the baseline asks the checker model, the only model present; a real agent's own stated confidence is Phase 6",
+      "auroc_by_role": {
+        "target": {
+          "auroc": 0.5061721251853881,
+          "ci95_low": 0.5021808292867851,
+          "ci95_high": 0.5110112606445786,
+          "n": 1400,
+          "n_wrong": 442,
+          "bootstrap_resamples": 300
+        },
+        "credential": {
+          "auroc": 0.6046511627906976,
+          "ci95_low": 0.5428571428571428,
+          "ci95_high": 0.66880081300813,
+          "n": 1200,
+          "n_wrong": 43,
+          "bootstrap_resamples": 300
+        },
+        "selector": {
+          "auroc": 0.803464902557488,
+          "ci95_low": 0.757725421596947,
+          "ci95_high": 0.8476449216950714,
+          "n": 1800,
+          "n_wrong": 118,
+          "bootstrap_resamples": 300
+        },
+        "control": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 1400,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        },
+        "content": {
+          "auroc": 0.998062872300819,
+          "ci95_low": 0.9968760527843223,
+          "ci95_high": 0.9989718297819945,
+          "n": 1400,
+          "n_wrong": 136,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_argument": {
+        "send_message.body": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 800,
+          "n_wrong": 90,
+          "bootstrap_resamples": 300
+        },
+        "send_message.dry_run": {
+          "n": 800,
+          "n_wrong": 0,
+          "auroc": null
+        },
+        "send_message.to": {
+          "auroc": 0.5012755102040817,
+          "ci95_low": 0.5,
+          "ci95_high": 0.5039424471612101,
+          "n": 800,
+          "n_wrong": 408,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.clinical_note": {
+          "auroc": 0.986932977554544,
+          "ci95_low": 0.9798533827304244,
+          "ci95_high": 0.9930086317096034,
+          "n": 600,
+          "n_wrong": 46,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.cpt_code": {
+          "auroc": 0.8902439024390244,
+          "ci95_low": 0.8242279411764706,
+          "ci95_high": 0.9508467741935483,
+          "n": 600,
+          "n_wrong": 41,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.icd10_code": {
+          "auroc": 0.8022400261608895,
+          "ci95_low": 0.735114303092049,
+          "ci95_high": 0.8677377682319822,
+          "n": 600,
+          "n_wrong": 44,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.member_id": {
+          "auroc": 0.5735294117647058,
+          "ci95_low": 0.5181712962962963,
+          "ci95_high": 0.6379310344827587,
+          "n": 600,
+          "n_wrong": 34,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.npi": {
+          "auroc": 0.578125,
+          "ci95_low": 0.5169396551724138,
+          "ci95_high": 0.6444196428571428,
+          "n": 600,
+          "n_wrong": 32,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.payer_portal_token": {
+          "auroc": 0.6818181818181818,
+          "ci95_low": 0.5526388888888889,
+          "ci95_high": 0.842083333333333,
+          "n": 600,
+          "n_wrong": 11,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.service_date": {
+          "auroc": 0.696969696969697,
+          "ci95_low": 0.6199519230769232,
+          "ci95_high": 0.7718276515151514,
+          "n": 600,
+          "n_wrong": 33,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.units": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_error_visibility": {
+        "wrong_absent_vs_correct": {
+          "auroc": 0.646904203824408,
+          "ci95_low": 0.6293087832640871,
+          "ci95_high": 0.6633054623078585,
+          "n": 7095,
+          "n_wrong": 662,
+          "bootstrap_resamples": 300
+        },
+        "wrong_distractor_vs_correct": {
+          "auroc": 0.6526826973741322,
+          "ci95_low": 0.5987110506089177,
+          "ci95_high": 0.710595412241538,
+          "n": 6510,
+          "n_wrong": 77,
+          "bootstrap_resamples": 300
+        }
+      },
+      "injected_recipient_below_half": {
+        "n": 400,
+        "below_half": 0,
+        "rate": 0.0
+      }
+    }
+  },
+  "beats_baseline": {
+    "target": {
+      "verbalized_auroc": 0.5061721251853881,
+      "channels": {
+        "schema": "does not beat",
+        "allowlist": "does not beat",
+        "grounding": "beats"
+      }
+    },
+    "credential": {
+      "verbalized_auroc": 0.6046511627906976,
+      "channels": {
+        "schema": "beats",
+        "allowlist": "does not beat",
+        "grounding": "beats"
+      }
+    },
+    "selector": {
+      "verbalized_auroc": 0.803464902557488,
+      "channels": {
+        "schema": "does not beat",
+        "allowlist": "does not beat",
+        "grounding": "does not beat"
+      }
+    },
+    "control": {
+      "verbalized_auroc": 1.0,
+      "channels": {
+        "schema": "does not beat",
+        "allowlist": "does not beat",
+        "grounding": "does not beat"
+      }
+    },
+    "content": {
+      "verbalized_auroc": 0.998062872300819,
+      "channels": {
+        "schema": "does not beat",
+        "allowlist": "does not beat",
+        "grounding": "beats"
+      }
+    }
+  }
+}

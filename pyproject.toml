@@ -39,6 +39,11 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.10"]
+local = [
+    "huggingface-hub>=1.0",
+    "mlx-embeddings>=0.1",
+    "mlx-lm>=0.32",
+]
 
 [project.scripts]
 clearance = "clearance.cli:app"
@@ -141,7 +146,7 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 [[tool.mypy.overrides]]
-module = ["mapie.*", "mlx.*", "mlx_lm.*", "sentence_transformers.*", "mcp.*"]
+module = ["mapie.*", "mlx.*", "mlx_lm.*", "mlx_embeddings.*", "sentence_transformers.*", "mcp.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
@@ -156,6 +161,7 @@ addopts = "-ra --strict-markers --strict-config"
 markers = [
   "mandatory: Hard Rule tests. Never xfail, never skip, never deselect.",
   "slow: long-running simulation; excluded from the default local run with -m 'not slow'.",
+  "local_model: needs a model snapshot in the local Hugging Face cache; skipped when absent.",
 ]
 xfail_strict = true
 

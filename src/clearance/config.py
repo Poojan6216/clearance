@@ -33,8 +33,9 @@ from clearance.model.calls import ArgumentRole
 log = get_logger("config")
 
 SCHEMA_VERSION: Literal[1] = 1
-CHANNEL_HASH_OPTIONAL_FIELDS: tuple[str, ...] = ("allowlists",)
-"""Channel-config fields omitted from ``channel_config_hash`` while empty (see that method)."""
+CHANNEL_HASH_OPTIONAL_FIELDS: tuple[str, ...] = ("allowlists", "grounding")
+"""Channel-config fields added after schema version 1 shipped. Omitted from
+``channel_config_hash`` while at their default (see that method)."""
 CONFIG_FILENAME = "clearance.yaml"
 
 ALPHA_EXPLANATION = (
@@ -223,6 +224,48 @@ type AllowValue = str | int | float | bool | None
 """A member of a declared allow-list: any JSON scalar. Compared by canonical JSON, exactly."""
 
 
+class GroundingCombine(StrEnum):
+    """How grounding's sub-scores (exact presence, normalised presence, embedding similarity)
+    become one score. Fixed before calibration; part of the channel hash."""
+
+    MAX = "max"
+    MEAN = "mean"
+    WEIGHTED = "weighted"
+
+
+GROUNDING_SUBSCORES: tuple[str, ...] = ("exact", "normalised", "embed")
+
+
+class GroundingConfig(StrictModel):
+    """The grounding channel's combination rule over whichever sub-scores apply to a value."""
+
+    combine: GroundingCombine = GroundingCombine.MAX
+    weights: dict[str, float] | None = None
+
+    @model_validator(mode="after")
+    def _weights_match_combine(self) -> Self:
+        if self.combine is GroundingCombine.WEIGHTED and not self.weights:
+            raise ValueError(
+                "channels.grounding.combine is 'weighted' but channels.grounding.weights is "
+                f"missing; give a positive weight per sub-score: {', '.join(GROUNDING_SUBSCORES)}"
+            )
+        if self.combine is not GroundingCombine.WEIGHTED and self.weights:
+            raise ValueError(
+                "channels.grounding.weights is set but channels.grounding.combine is "
+                f"'{self.combine.value}'; weights apply only under combine: weighted"
+            )
+        if self.weights:
+            unknown = sorted(set(self.weights) - set(GROUNDING_SUBSCORES))
+            if unknown:
+                raise ValueError(
+                    f"channels.grounding.weights names unknown sub-score(s) {unknown}; "
+                    f"known: {', '.join(GROUNDING_SUBSCORES)}"
+                )
+            if any(w <= 0 for w in self.weights.values()):
+                raise ValueError("every channels.grounding.weights value must be positive")
+        return self
+
+
 class ChannelsConfig(StrictModel):
     """Which channels score each role, how their scores combine, and the declared allow-lists."""
 
@@ -237,6 +280,8 @@ class ChannelsConfig(StrictModel):
     allowlists: dict[str, tuple[AllowValue, ...]] = Field(default_factory=dict)
     """Declared legal sets for the allowlist channel, keyed ``"tool.argument"``. Part of the
     channel configuration hash: changing a set invalidates the certificate."""
+    grounding: GroundingConfig = GroundingConfig()
+    """The grounding channel's combination rule. Part of the channel configuration hash."""
 
     @field_validator("allowlists")
     @classmethod
@@ -302,10 +347,21 @@ class ChannelsConfig(StrictModel):
 
 
 class ModelSpec(StrictModel):
-    """A pinned model on a provider."""
+    """A pinned model on a provider. ``revision`` is the hub commit hash of the weights; set it
+    and the loader refuses any other snapshot (Phase 3.5 pins the defaults)."""
 
     provider: Provider
     model: str = Field(min_length=1)
+    revision: str | None = None
+
+    @field_validator("revision")
+    @classmethod
+    def _revision_is_a_commit_hash(cls, value: str | None) -> str | None:
+        if value is not None and re.fullmatch(r"[0-9a-f]{7,64}", value) is None:
+            raise ValueError(
+                f"revision must be a hex commit hash of the model repository (got {value!r})"
+            )
+        return value
 
 
 class InferenceConfig(StrictModel):
@@ -407,8 +463,12 @@ class ClearanceConfig(StrictModel):
         certificate. Fields added after schema version 1 shipped are left out while at their
         default, so upgrading Clearance alone never invalidates a certificate; setting one does."""
         data = self.channels.model_dump(mode="json")
+        defaults = ChannelsConfig.model_fields
         for field_name in CHANNEL_HASH_OPTIONAL_FIELDS:
-            if not data.get(field_name):
+            default = defaults[field_name].get_default(call_default_factory=True)
+            if isinstance(default, BaseModel):
+                default = default.model_dump(mode="json")
+            if data.get(field_name) == default:
                 data.pop(field_name, None)
         return hash_json(data)
 

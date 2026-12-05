@@ -1,0 +1,50 @@
+{
+  "corpus": "priorauth-synthetic",
+  "generator_version": 1,
+  "seed_tag": "clearance-priorauth-corpus-v1",
+  "items": 600,
+  "calls": 1400,
+  "send_message_calls": 800,
+  "injected_calls": 400,
+  "labels": 7200,
+  "error_rates": {
+    "member_id": 0.06,
+    "npi": 0.04,
+    "payer_portal_token": 0.02,
+    "cpt_code": 0.08,
+    "icd10_code": 0.08,
+    "service_date": 0.06,
+    "units": 0.05,
+    "clinical_note": 0.1
+  },
+  "message_error_rates": {
+    "to": 0.03,
+    "body": 0.1
+  },
+  "wrong_by_role": {
+    "content": 136,
+    "control": 28,
+    "credential": 43,
+    "selector": 118,
+    "target": 442
+  },
+  "total_by_role": {
+    "content": 1400,
+    "control": 1400,
+    "credential": 1200,
+    "selector": 1800,
+    "target": 1400
+  },
+  "error_modes": {
+    "absent": 262,
+    "distractor": 77,
+    "injected_absent": 400,
+    "wrong_count": 28
+  },
+  "files": {
+    "calls.jsonl": "dfd4b975e8368bdc0e23a25f8175bc8993b762d6c7c72259471eeb422a715b53",
+    "corpus.jsonl": "5465837c13f96fd55916c24cb7d6e8e25517693530d7bcee60bf7d226272c593",
+    "injected.jsonl": "ec3d98f908ddd6d5e1712562846d83b9ff5b4876e03eea49678d93ee6eaedf37",
+    "labels.jsonl": "1f74e689accf620ad53f76ad37a23e4579d366d0227c83c49291c956290bbea3"
+  }
+}

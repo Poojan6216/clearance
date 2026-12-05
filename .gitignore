@@ -24,3 +24,6 @@ htmlcov/
 .DS_Store
 .vscode/
 .idea/
+
+# regenerated deterministically by `python -m bench.real.priorauth.generate`
+bench/real/priorauth/data/
