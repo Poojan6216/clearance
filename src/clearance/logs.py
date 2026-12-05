@@ -44,6 +44,23 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, default=str, ensure_ascii=False)
 
 
+class _CurrentStderrHandler(logging.StreamHandler[IO[str]]):
+    """Writes to whatever ``sys.stderr`` is when a record is emitted, not when logging was set
+    up, so a stream swapped afterwards (a test runner, a redirect) receives the lines and a
+    stream closed afterwards is never written to."""
+
+    def __init__(self) -> None:
+        super().__init__(sys.stderr)
+
+    @property
+    def stream(self) -> IO[str]:
+        return sys.stderr
+
+    @stream.setter
+    def stream(self, value: IO[str]) -> None:
+        del value  # always the current sys.stderr
+
+
 def configure_logging(verbosity: int = 0, stream: IO[str] | None = None) -> None:
     """Install the JSON handler on the ``clearance`` logger.
 
@@ -52,7 +69,9 @@ def configure_logging(verbosity: int = 0, stream: IO[str] | None = None) -> None
     level = {0: logging.WARNING, 1: logging.INFO}.get(verbosity, logging.DEBUG)
     root = logging.getLogger(ROOT_LOGGER_NAME)
     root.handlers.clear()
-    handler = logging.StreamHandler(stream if stream is not None else sys.stderr)
+    handler: logging.Handler = (
+        logging.StreamHandler(stream) if stream is not None else _CurrentStderrHandler()
+    )
     handler.setFormatter(JsonFormatter())
     root.addHandler(handler)
     root.setLevel(level)

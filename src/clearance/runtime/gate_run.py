@@ -217,6 +217,8 @@ def gate_calls(
             "source": source,
             "certificate_hash": certificate.content_hash,
             "certificate_version": certificate.version,
+            "channel_config_hash": config.channel_config_hash(),
+            "role_assignment_hash": config.role_assignment_hash(),
             "exit_code": int(outcome.exit_code),
         }
         if isinstance(result, Decision):

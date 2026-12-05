@@ -145,6 +145,14 @@ All notable changes to this project are documented here. The format follows
   proxy scores its captures when given channels, `gate --trace` accepts universal traces and
   scores them on the way in, and `Ledger.append_many` writes a batch under one lock and one fsync
   (Phase 4.5).
+- `clearance replay`: every recorded verdict re-derived from its call and the certificate that
+  decided it (hash-checked), failing on the first divergence with the call named; verdict records
+  now carry the configuration hashes the gate ran under. `clearance recertify --reason`: same
+  certificate id, next version, supersession recorded; `certify` refuses to recalibrate without it
+  and no certificate file is ever overwritten. `clearance provision`: the Phase 1.5 answer per
+  role from the ledger's own labelled pairs. `clearance report`: counts over a window (automation,
+  review load, realized error among audited CLEARs, holds by rule and role, certificates and
+  supersessions) as text, a markdown PR comment or a RESULTS fragment (Phase 4.6).
 
 ### Fixed
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -64,15 +65,24 @@ def value_channels() -> dict[ChannelId, Channel]:
     return {c: ValueChannel(c) for c in ChannelId if c is not ChannelId.VERBALIZED}
 
 
-def synthetic_trace(path: Path, n: int, seed: int = 0) -> list[dict[str, object]]:
-    """``n`` calls whose argument values are their scores; content is wrong below 0.25, target
-    and credential carry a few errors spread over the range. Returns the labels."""
+def synthetic_trace(
+    path: Path,
+    n: int,
+    seed: int = 0,
+    *,
+    prefix: str = "01JSYN",
+    cutoffs: Mapping[str, float] | None = None,
+) -> list[dict[str, object]]:
+    """``n`` calls whose argument values are their scores. By default content is wrong below
+    0.25 while target and credential carry a few errors spread over the range; with ``cutoffs``
+    every argument is wrong exactly when its score is below its cutoff (cleanly separable, so
+    the roles certify). Returns the labels."""
     rng = random.Random(seed)
     labels: list[dict[str, object]] = []
     with path.open("w", encoding="utf-8") as handle:
         for i in range(n):
             scores = {name: round(rng.random(), 3) for name in ("to", "token", "body")}
-            call_id = f"01JSYN{i:020d}"
+            call_id = f"{prefix}{i:020d}"
             handle.write(
                 json.dumps(
                     {
@@ -85,6 +95,12 @@ def synthetic_trace(path: Path, n: int, seed: int = 0) -> list[dict[str, object]
                 )
                 + "\n"
             )
+            if cutoffs is not None:
+                labels.extend(
+                    {"call_id": call_id, "argument": name, "correct": scores[name] >= cutoff}
+                    for name, cutoff in cutoffs.items()
+                )
+                continue
             labels.append(
                 {"call_id": call_id, "argument": "body", "correct": scores["body"] >= 0.25}
             )

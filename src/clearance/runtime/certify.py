@@ -9,7 +9,10 @@ into the ledger so the supersession chain starts here.
 Refusals, all before anything is written: no labels; a labelled call that carries no scores
 (scores are computed at capture, so the call must be captured again with scoring on); a labelled
 call scored under a different channel configuration than the one certifying (its scores mean
-something else); a label for a call the ledger does not have.
+something else); a label for a call the ledger does not have; and a ledger that already holds a
+certificate, because recalibration is ``clearance recertify --reason``: it keeps the certificate
+id, writes the next version, and records what superseded what and why (Hard Rule 8). Certificate
+files are never rewritten: a verdict recorded under v1 replays under the v1 file forever.
 """
 
 from __future__ import annotations
@@ -25,7 +28,13 @@ from clearance.gate.lattice import describe_uncertifiable
 from clearance.ledger.log import Ledger, LedgerRecord, MetaValue, RecordKind
 from clearance.logs import get_logger
 from clearance.model.calls import ArgumentRole
-from clearance.model.certificate import Certificate, build_certificate, new_cert_id
+from clearance.model.certificate import (
+    DEFAULT_CERTS_DIR,
+    Certificate,
+    CertificateError,
+    build_certificate,
+    new_cert_id,
+)
 from clearance.roles.coverage import CoverageReport, coverage
 from clearance.runtime.label import IndexedCall, index_calls
 from clearance.stats.ltt import DEFAULT_STARTS
@@ -167,6 +176,53 @@ class Certified:
         return any(rc.certified for rc in self.certificate.roles.values())
 
 
+def latest_certificate_record(ledger: Ledger) -> LedgerRecord | None:
+    """The most recent CERTIFICATE record, i.e. the certificate currently in force."""
+    latest: LedgerRecord | None = None
+    for record in ledger:
+        if record.kind is RecordKind.CERTIFICATE:
+            latest = record
+    return latest
+
+
+def load_recorded_certificate(
+    record: LedgerRecord, *, certs_dir: Path = DEFAULT_CERTS_DIR
+) -> Certificate:
+    """The certificate a CERTIFICATE record refers to, from the path it recorded or the certs
+    directory, checked against the content hash it recorded."""
+    if record.certificate_id is None:
+        raise CertifyError(f"ledger record {record.seq} is a certificate record without an id")
+    version = record.meta.get("version")
+    recorded_hash = record.meta.get("content_hash")
+    recorded_path = record.meta.get("path")
+    if not isinstance(version, int) or not isinstance(recorded_hash, str):
+        raise CertifyError(f"ledger record {record.seq} names no certificate version and hash")
+    candidates: list[Path] = []
+    if isinstance(recorded_path, str):
+        candidates.append(Path(recorded_path))
+    default = Path(certs_dir) / f"{record.certificate_id}.v{version}.json"
+    if default not in candidates:
+        candidates.append(default)
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            certificate = Certificate.load(path)
+        except CertificateError as exc:
+            raise CertifyError(f"certificate at {path} cannot be read: {exc}") from exc
+        if certificate.content_hash != recorded_hash:
+            raise CertifyError(
+                f"certificate {record.certificate_id} v{version} at {path} hashes to "
+                f"{certificate.content_hash[:12]}…, not the {recorded_hash[:12]}… the ledger "
+                "recorded; the file is not the one that was certified (Hard Rule 8)"
+            )
+        return certificate
+    raise CertifyError(
+        f"certificate {record.certificate_id} v{version} is not on disk (looked for "
+        f"{', '.join(str(p) for p in candidates)}); restore it or pass --certificate"
+    )
+
+
 def certify_ledger(
     ledger: Ledger,
     config: ClearanceConfig,
@@ -175,10 +231,81 @@ def certify_ledger(
     cert_id: str | None = None,
     version: int = 1,
     reason: str = "initial certification",
+    certs_dir: Path = DEFAULT_CERTS_DIR,
     clock: Callable[[], datetime] | None = None,
 ) -> Certified:
-    """Calibrate, seal, write, record. ``out`` defaults to ``.clearance/certs/<id>.v<n>.json``."""
+    """First certification: calibrate, seal, write, record.
+
+    ``out`` defaults to ``<certs_dir>/<id>.v<n>.json``. A ledger that already holds a
+    certificate is refused: that is ``recertify_ledger``, which needs a reason.
+    """
     del clock  # the certificate carries the calibration window, not a wall clock
+    existing = latest_certificate_record(ledger)
+    if existing is not None:
+        raise CertifyError(
+            f"the ledger already holds certificate {existing.certificate_id} "
+            f"v{existing.meta.get('version')} ({existing.meta.get('path')}). Recalibration is "
+            "`clearance recertify --reason '...'`: it writes the next version under the same id "
+            "and records why (Hard Rule 8). To start over, use a fresh ledger"
+        )
+    return _calibrate_and_write(
+        ledger,
+        config,
+        out=out,
+        cert_id=cert_id,
+        version=version,
+        reason=reason,
+        supersedes=None,
+        certs_dir=certs_dir,
+    )
+
+
+def recertify_ledger(
+    ledger: Ledger,
+    config: ClearanceConfig,
+    *,
+    reason: str,
+    out: Path | None = None,
+    previous: Certificate | None = None,
+    certs_dir: Path = DEFAULT_CERTS_DIR,
+) -> Certified:
+    """Recalibrate over the ledger as it stands now: same certificate id, next version, the
+    supersession recorded with its reason. The previous file is left exactly as it was."""
+    if not reason.strip():
+        raise CertifyError(
+            "recertify needs --reason: a certificate is never recalibrated silently (Hard Rule 8). "
+            "Say what changed: new labels, a shift the monitor flagged, a configuration change"
+        )
+    if previous is None:
+        record = latest_certificate_record(ledger)
+        if record is None:
+            raise CertifyError(
+                "nothing to recertify: the ledger holds no certificate yet; run `clearance certify`"
+            )
+        previous = load_recorded_certificate(record, certs_dir=certs_dir)
+    return _calibrate_and_write(
+        ledger,
+        config,
+        out=out,
+        cert_id=previous.cert_id,
+        version=previous.version + 1,
+        reason=reason.strip(),
+        supersedes=previous,
+        certs_dir=certs_dir,
+    )
+
+
+def _calibrate_and_write(
+    ledger: Ledger,
+    config: ClearanceConfig,
+    *,
+    out: Path | None,
+    cert_id: str | None,
+    version: int,
+    reason: str,
+    supersedes: Certificate | None,
+    certs_dir: Path,
+) -> Certified:
     data = labeled_data(ledger, config)
     budgets = config.roles.as_mapping()
     action_alpha = config.action_level.alpha if config.action_level is not None else None
@@ -201,7 +328,13 @@ def certify_ledger(
         cert_id=cert_id or new_cert_id(),
         version=version,
     )
-    path = certificate.save(out if out is not None else certificate.default_path())
+    target = out if out is not None else certificate.default_path(certs_dir)
+    if target.exists():
+        raise CertifyError(
+            f"{target} already exists; a certificate file is never overwritten (Hard Rule 8). "
+            "Pass --out for a different path"
+        )
+    path = certificate.save(target)
     report = coverage(
         data.data, budgets, config.delta, allocation=config.delta_allocation, starts=DEFAULT_STARTS
     )
@@ -216,6 +349,9 @@ def certify_ledger(
         "certified_roles": ",".join(r.value for r in result.certified_roles),
         "uncertified_roles": ",".join(r.value for r in result.uncertified_roles),
     }
+    if supersedes is not None:
+        meta["supersedes_version"] = supersedes.version
+        meta["supersedes_hash"] = supersedes.content_hash
     record = ledger.append(RecordKind.CERTIFICATE, certificate_id=certificate.cert_id, meta=meta)
     log.info(
         "certificate written",
@@ -226,6 +362,7 @@ def certify_ledger(
             "path": str(path),
             "certified": [r.value for r in result.certified_roles],
             "uncertified": [r.value for r in result.uncertified_roles],
+            "supersedes": supersedes.version if supersedes is not None else None,
         },
     )
     return Certified(certificate, path, result, report, data, record)
@@ -239,6 +376,9 @@ def render_certify_table(certified: Certified) -> str:
         f"certificate {cert.cert_id} v{cert.version}  status={cert.status.value}  "
         f"δ={cert.delta:g}  calls={certified.data.n_calls}  labels={certified.data.n_labels}"
     )
+    superseded = certified.record.meta.get("supersedes_version")
+    if isinstance(superseded, int):
+        header += f"  supersedes v{superseded}"
     columns = (
         f"{'role':<11}{'status':<36}{'threshold':<11}{'n':>6}{'cleared':>9}{'errors':>8}"
         f"{'alpha':>8}{'delta_r':>10}"

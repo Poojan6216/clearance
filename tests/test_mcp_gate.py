@@ -171,6 +171,8 @@ async def test_clear_forwards_and_returns_the_upstream_result_untouched(tmp_path
         "exposed_as": "send_message",
         "certificate_hash": fx.demo3().content_hash,
         "certificate_version": fx.demo3().version,
+        "channel_config_hash": gate.config.channel_config_hash(),
+        "role_assignment_hash": gate.config.role_assignment_hash(),
         "exit_code": 0,
         "action_level_bound": pytest.approx(0.010 + 0.050),
         "action_level_source": "union",

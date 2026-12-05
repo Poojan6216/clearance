@@ -205,6 +205,8 @@ class Gatekeeper:
         record_meta: dict[str, MetaValue] = {"source": self.source, **(meta or {})}
         record_meta["certificate_hash"] = self.certificate.content_hash
         record_meta["certificate_version"] = self.certificate.version
+        record_meta["channel_config_hash"] = self.config.channel_config_hash()
+        record_meta["role_assignment_hash"] = self.config.role_assignment_hash()
         record_meta["exit_code"] = int(outcome.exit_code)
         if isinstance(result, Decision):
             record_meta["action_level_bound"] = result.evidence.action_level_bound

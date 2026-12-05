@@ -28,11 +28,12 @@ from clearance.errors import ClearanceError
 from clearance.exit_codes import ExitCode
 from clearance.ledger.log import DEFAULT_LEDGER_PATH, Ledger
 from clearance.logs import configure_logging, get_logger
-from clearance.model.certificate import Certificate
+from clearance.model.calls import ArgumentRole
+from clearance.model.certificate import DEFAULT_CERTS_DIR, Certificate
 from clearance.project import init_project
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.capture import CaptureFormat, capture_file
-from clearance.runtime.certify import certify_ledger, render_certify_table
+from clearance.runtime.certify import certify_ledger, recertify_ledger, render_certify_table
 from clearance.runtime.gate_run import gate_trace
 from clearance.runtime.label import label_ledger, read_labels
 
@@ -150,11 +151,8 @@ def _channels_or_exit(config: ClearanceConfig) -> dict[ChannelId, Channel]:
         raise typer.Exit(ExitCode.ERROR) from exc
 
 
-def _not_yet(command: str, phase: str) -> NoReturn:
-    typer.echo(
-        f"`clearance {command}` is not implemented yet: it arrives in BUILD_SPEC Phase {phase}.",
-        err=True,
-    )
+def _fail(message: str) -> NoReturn:
+    typer.echo(message, err=True)
     raise typer.Exit(ExitCode.ERROR)
 
 
@@ -367,9 +365,12 @@ def certify(
         typer.Option(
             "--out",
             help="Where to write the certificate.",
-            show_default=".clearance/certs/<id>.v1.json",
+            show_default="<certs-dir>/<id>.v1.json",
         ),
     ] = None,
+    certs_dir: Annotated[
+        Path, typer.Option("--certs-dir", help="Where certificates are kept.")
+    ] = DEFAULT_CERTS_DIR,
     reason: Annotated[
         str, typer.Option("--reason", help="Recorded in the ledger with the certificate.")
     ] = "initial certification",
@@ -383,7 +384,7 @@ def certify(
     config = _load_config_or_exit(ctx)
     ledger = Ledger(ledger_path)
     try:
-        certified = certify_ledger(ledger, config, out=out, reason=reason)
+        certified = certify_ledger(ledger, config, out=out, reason=reason, certs_dir=certs_dir)
     except ClearanceError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
@@ -535,28 +536,197 @@ def _gate_mcp(
 
 
 @app.command()
-def provision(ctx: typer.Context) -> None:
-    """How many labeled runs until a role is certifiable at its budget."""
-    _load_config_or_exit(ctx)
-    _not_yet("provision", "4.6")
+def provision(
+    ctx: typer.Context,
+    role: Annotated[
+        list[ArgumentRole] | None,
+        typer.Option("--role", help="Role(s) to answer for. Default: all six."),
+    ] = None,
+    alpha: Annotated[
+        float | None,
+        typer.Option("--alpha", help="Budget to answer for. Default: the role's configured alpha."),
+    ] = None,
+    delta: Annotated[
+        float | None,
+        typer.Option(
+            "--delta",
+            help=(
+                "The role's own δ share. Default: the configured δ split by the configured "
+                "allocation over the roles with data plus this one."
+            ),
+        ),
+    ] = None,
+    base_rate: Annotated[
+        float | None,
+        typer.Option(
+            "--base-rate", help="Assumed base error rate, for a role with no labelled data."
+        ),
+    ] = None,
+    auroc: Annotated[
+        float | None,
+        typer.Option("--auroc", help="Assumed scorer AUROC, with --base-rate."),
+    ] = None,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger whose labelled, scored calls are the data.")
+    ] = DEFAULT_LEDGER_PATH,
+    as_json: Annotated[bool, typer.Option("--json", help="Machine-readable output.")] = False,
+) -> None:
+    """How many labelled runs each role needs before a certificate is possible (Phase 1.5).
+
+    Three parts per role, always all reported: the floor (unconditional), the frontier (what the
+    observed base error rate caps automation at) and the expected sample size under a named
+    resampling source: the ledger's own pairs when the role has any, an assumed scorer when
+    --base-rate and --auroc are given, otherwise the floor alone.
+    """
+    from clearance.runtime.provisioning import provision_json, provision_roles, render_provision
+
+    config = _load_config_or_exit(ctx)
+    ledger = Ledger(ledger_path) if ledger_path.exists() else None
+    try:
+        items, ignored = provision_roles(
+            config,
+            ledger=ledger,
+            roles=role,
+            alpha=alpha,
+            delta=delta,
+            base_rate=base_rate,
+            auroc=auroc,
+        )
+    except ClearanceError as exc:
+        _fail(str(exc))
+    if ledger is None:
+        typer.echo(f"no ledger at {ledger_path}: answering from the budgets alone", err=True)
+    typer.echo(provision_json(items, ignored) if as_json else render_provision(items, ignored))
 
 
 @app.command()
-def report(ctx: typer.Context) -> None:
-    """Render automation rate, realized error and review load as markdown."""
+def report(
+    ctx: typer.Context,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger to report on.")
+    ] = DEFAULT_LEDGER_PATH,
+    window: Annotated[
+        str,
+        typer.Option("--window", help="all, or a span back from the newest record: 24h, 30d, 2w."),
+    ] = "all",
+    certs_dir: Annotated[
+        Path, typer.Option("--certs-dir", help="Where the deciding certificates are kept.")
+    ] = DEFAULT_CERTS_DIR,
+    fmt: Annotated[
+        str,
+        typer.Option(
+            "--format", help="text, markdown (a PR comment) or fragment (for RESULTS.md)."
+        ),
+    ] = "text",
+    out: Annotated[
+        Path | None, typer.Option("--out", help="Write the report here instead of stdout.")
+    ] = None,
+) -> None:
+    """What the ledger says happened over a window: automation, review load, realized error,
+    holds by rule and role, the certificates that decided. Counts only; nothing estimated."""
+    from clearance.report.markdown import render_markdown, render_results_fragment, render_text
+    from clearance.runtime.report_run import summarize_ledger
+
     _load_config_or_exit(ctx)
-    _not_yet("report", "4.6")
+    renderers = {
+        "text": render_text,
+        "markdown": render_markdown,
+        "fragment": render_results_fragment,
+    }
+    renderer = renderers.get(fmt)
+    if renderer is None:
+        _fail(f"--format must be one of {', '.join(renderers)}, got {fmt!r}")
+    try:
+        summary = summarize_ledger(Ledger(ledger_path), window=window, certs_dir=certs_dir)
+    except ClearanceError as exc:
+        _fail(str(exc))
+    text = renderer(summary)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text + "\n", encoding="utf-8")
+        typer.echo(f"wrote {out}", err=True)
+    else:
+        typer.echo(text)
+    for problem in summary.problems:
+        typer.echo(f"PROBLEM: {problem}", err=True)
 
 
 @app.command()
-def replay(ctx: typer.Context) -> None:
-    """Re-derive every historical verdict from the ledger; a mismatch is a failure."""
+def replay(
+    ctx: typer.Context,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger whose verdicts to re-derive.")
+    ] = DEFAULT_LEDGER_PATH,
+    certs_dir: Annotated[
+        Path, typer.Option("--certs-dir", help="Where the deciding certificates are kept.")
+    ] = DEFAULT_CERTS_DIR,
+) -> None:
+    """Re-derive every recorded verdict from its call and certificate; fail on the first that
+    differs (Hard Rule 7). Exit 0 when every verdict reproduces, 3 otherwise."""
+    from clearance.ledger.replay import replay_ledger
+
     _load_config_or_exit(ctx)
-    _not_yet("replay", "4.6")
+    try:
+        summary = replay_ledger(Ledger(ledger_path), certs_dir=certs_dir)
+    except ClearanceError as exc:
+        _fail(str(exc))
+    typer.echo(summary.describe())
 
 
 @app.command()
-def recertify(ctx: typer.Context) -> None:
-    """Explicitly recalibrate with a logged reason, writing a new certificate version."""
-    _load_config_or_exit(ctx)
-    _not_yet("recertify", "4.6")
+def recertify(
+    ctx: typer.Context,
+    reason: Annotated[
+        str | None,
+        typer.Option(
+            "--reason",
+            help="Why the certificate is being recalibrated. Required and recorded in the ledger.",
+        ),
+    ] = None,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger holding the scored, labelled calls.")
+    ] = DEFAULT_LEDGER_PATH,
+    certificate: Annotated[
+        Path | None,
+        typer.Option(
+            "--certificate",
+            help="The certificate to supersede. Default: the latest one the ledger recorded.",
+        ),
+    ] = None,
+    certs_dir: Annotated[
+        Path, typer.Option("--certs-dir", help="Where certificates are kept.")
+    ] = DEFAULT_CERTS_DIR,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            "--out",
+            help="Where to write the new version.",
+            show_default="<certs-dir>/<id>.v<n+1>.json",
+        ),
+    ] = None,
+) -> None:
+    """Recalibrate over the ledger as it stands: same certificate id, next version, and a
+    CERTIFICATE record saying what it supersedes and why. The previous file is left as it was."""
+    if reason is None or not reason.strip():
+        _fail(
+            "recertify needs --reason: a certificate is never recalibrated silently (Hard Rule 8). "
+            "Say what changed: new labels, a shift the monitor flagged, a configuration change"
+        )
+    config = _load_config_or_exit(ctx)
+    ledger = Ledger(ledger_path)
+    previous: Certificate | None = None
+    if certificate is not None:
+        try:
+            previous = Certificate.load(certificate)
+        except ClearanceError as exc:
+            _fail(str(exc))
+    try:
+        certified = recertify_ledger(
+            ledger, config, reason=reason, out=out, previous=previous, certs_dir=certs_dir
+        )
+    except ClearanceError as exc:
+        _fail(str(exc))
+    typer.echo(render_certify_table(certified))
+    if not certified.any_certified:
+        typer.echo("no role certified: nothing would CLEAR under this certificate", err=True)
+        raise typer.Exit(ExitCode.UNCERTIFIABLE)

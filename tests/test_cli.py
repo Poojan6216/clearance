@@ -13,9 +13,7 @@ from clearance.exit_codes import ExitCode
 
 runner = CliRunner()
 
-IMPLEMENTED: frozenset[str] = frozenset({"init", "capture", "label", "certify", "gate"})
 GATE_ARGS = ["gate", "--certificate", "cert.json", "--trace", "scored.jsonl"]
-STUBS: tuple[str, ...] = tuple(c for c in SUBCOMMANDS if c not in IMPLEMENTED)
 
 
 @pytest.fixture(scope="module")
@@ -45,12 +43,11 @@ def test_registered_commands_match_the_spec() -> None:
     assert registered == set(SUBCOMMANDS)
 
 
-@pytest.mark.parametrize("command", STUBS)
-def test_stub_exits_with_error_code_and_names_its_phase(command: str, example_config: Path) -> None:
-    result = runner.invoke(app, ["--config", str(example_config), command])
-    assert result.exit_code == ExitCode.ERROR
-    assert "not implemented yet" in result.output
-    assert "Phase" in result.output
+@pytest.mark.parametrize("command", SUBCOMMANDS)
+def test_no_subcommand_is_a_stub(command: str) -> None:
+    result = runner.invoke(app, [command, "--help"])
+    assert result.exit_code == 0, result.output
+    assert "not implemented" not in result.output
 
 
 def test_config_error_surfaces_through_cli(tmp_path: Path) -> None:

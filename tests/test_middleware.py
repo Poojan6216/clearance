@@ -107,6 +107,8 @@ def test_clear_records_a_verdict_and_tells_nobody(tmp_path: Path) -> None:
         "source": "middleware",
         "certificate_hash": fx.demo3().content_hash,
         "certificate_version": fx.demo3().version,
+        "channel_config_hash": k.config.channel_config_hash(),
+        "role_assignment_hash": k.config.role_assignment_hash(),
         "exit_code": 0,
         "action_level_bound": pytest.approx(0.010 + 0.050),
         "action_level_source": "union",

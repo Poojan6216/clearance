@@ -35,6 +35,10 @@ class LabelError(ClearanceError):
     """The label file or its join to the ledger is not usable."""
 
 
+class CallIdReusedError(ClearanceError):
+    """One call id names two different calls in the ledger (Hard Rule 11: refuse, don't guess)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Label:
     call_id: str
@@ -118,11 +122,22 @@ class IndexedCall:
 
 
 def index_calls(ledger: Ledger) -> dict[str, IndexedCall]:
-    """Every call the ledger carries, by id, from its most recent CAPTURE or VERDICT record."""
+    """Every call the ledger carries, by id, from its most recent CAPTURE or VERDICT record.
+
+    The same id may recur (a captured call later gated, a call gated twice) only with the same
+    content; an id that comes back with different hashes or scores is refused, because labels
+    refer to ids and would otherwise be joined to the wrong scores.
+    """
     out: dict[str, IndexedCall] = {}
     for record in ledger:
         if record.call is None:
             continue
+        previous = out.get(record.call.call_id)
+        if previous is not None and previous.call.to_json() != record.call.to_json():
+            raise CallIdReusedError(
+                f"call id {record.call.call_id!r} appears at ledger records {previous.seq} and "
+                f"{record.seq} with different content; call ids must name one call"
+            )
         hash_ = record.meta.get("channel_config_hash")
         out[record.call.call_id] = IndexedCall(
             record.call, record.seq, record.ts, hash_ if isinstance(hash_, str) else None
