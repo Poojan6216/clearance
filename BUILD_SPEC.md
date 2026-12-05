@@ -568,7 +568,7 @@ hold:
 
 **Goal:** an installable CLI that captures tool calls, assigns roles, and stores a faithful, PHI-free ledger. No statistics, no verdicts.
 
-- [ ] **0.1 — Project scaffold**
+- [x] **0.1 — Project scaffold**
   `uv init`, pyproject per §5, ruff + mypy strict, Apache-2.0, pytest layout, pre-commit running ruff and mypy.
   **Verify:** `uv run ruff check`, `uv run mypy --strict src/`, `uv run pytest` pass on an empty suite.
 
@@ -950,3 +950,8 @@ Phases 5 and 7 are the ones that make anyone care. If the schedule slips, cut fr
 ## Progress Log
 
 *Agent: append one line per completed task. Format: `[phase.task] what you did — any decisions or blockers`.*
+
+Format: `date — task — what shipped — decisions / blockers`. One line per task; decisions that the spec left open are logged here, not re-litigated later.
+
+- 2026-12-04 — **env** — Fresh M5 / 16 GB macOS 26.6 machine. Installed `uv` 0.13.13 (user-local, `~/.local/bin`) and CPython 3.12.16 via `uv python install`. No Homebrew, Node, or Ollama yet; each is installed only when a phase needs it. Repo-local git author set to match the two existing commits.
+- 2026-12-04 — **0.1** — Scaffold: hatchling backend, ruff (lint+format, line 100), mypy `--strict` over `src/` **and** `tests/`, pytest + pytest-asyncio + hypothesis + pytest-cov, pre-commit (pre-commit-hooks v5 + local ruff/mypy hooks), Apache-2.0 LICENSE, README with no numbers, CHANGELOG, `.gitignore` with `.clearance/`. Verify passed: `ruff check`, `ruff format --check`, `mypy`, `pytest`. **Decisions:** (a) renamed `Build_Spec.md` → `BUILD_SPEC.md` to match §6; (b) the "empty suite" is one smoke test (`__version__` == installed metadata) so pytest exits 0, not 5; (c) `RESULTS.md` is not created by hand — it appears when its generator does (Phase 5); (d) `*.md` excluded from `ruff format`, which was reformatting the illustrative code blocks in this spec; (e) `scipy-stubs` as a dev dependency so scipy is typed under strict mypy; (f) deps for later phases (`mcp`, `anthropic`, `mlx-lm`, `mapie`) are added in the phase that uses them, not up front; (g) `bench/`, `docs/`, `.github/` directories are created when their phases land, `src/` and `tests/` skeletons now.

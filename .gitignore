@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Clearance runtime state: ledger and certificates are per-deployment, never committed.
+.clearance/
+
+# Local inference caches
+.cache/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
