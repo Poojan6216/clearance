@@ -21,6 +21,7 @@ from clearance.errors import ClearanceError
 from clearance.exit_codes import ExitCode
 from clearance.ledger.log import DEFAULT_LEDGER_PATH, Ledger
 from clearance.logs import configure_logging, get_logger
+from clearance.model.certificate import Certificate
 from clearance.project import init_project
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.capture import CaptureFormat, capture_file
@@ -287,10 +288,11 @@ def certify(ctx: typer.Context) -> None:
 def gate(
     ctx: typer.Context,
     certificate: Annotated[
-        Path, typer.Option("--certificate", help="Certificate JSON written by `clearance certify`.")
-    ],
+        Path | None,
+        typer.Option("--certificate", help="Certificate JSON written by `clearance certify`."),
+    ] = None,
     trace: Annotated[
-        Path,
+        Path | None,
         typer.Option(
             "--trace",
             help=(
@@ -298,18 +300,58 @@ def gate(
                 "no values). `-` reads stdin."
             ),
         ),
-    ],
+    ] = None,
     ledger_path: Annotated[
         Path, typer.Option("--ledger", help="Ledger file to record verdicts in.")
     ] = DEFAULT_LEDGER_PATH,
+    mcp_upstream: Annotated[
+        str | None,
+        typer.Option(
+            "--mcp-upstream",
+            help=(
+                "Command line of an upstream MCP stdio server to gate. The proxy serves MCP on "
+                "stdio; point your agent at it. Every call is scored, decided under the "
+                "certificate and forwarded only on CLEAR."
+            ),
+        ),
+    ] = None,
+    upstream_name: Annotated[
+        str, typer.Option("--upstream-name", help="Label for the upstream in the ledger.")
+    ] = "upstream",
+    record_only: Annotated[
+        bool,
+        typer.Option(
+            "--record-only",
+            help=(
+                "With --mcp-upstream: capture and forward every call without deciding, for "
+                "calibration. Same as `clearance capture --mcp-upstream`. No certificate."
+            ),
+        ),
+    ] = False,
 ) -> None:
-    """Decide CLEAR, HOLD or UNCERTIFIABLE for scored tool calls under a certificate.
+    """Decide CLEAR, HOLD or UNCERTIFIABLE for tool calls under a certificate.
 
-    Exit code: 0 every call CLEAR, 1 some HOLD, 2 some UNCERTIFIABLE, 3 a rule raised or an error.
-    Over several calls the worst code wins. One §2 verdict block per call on stdout.
+    Over a scored trace (--trace): one §2 verdict block per call on stdout, exit code 0 every
+    call CLEAR, 1 some HOLD, 2 some UNCERTIFIABLE, 3 a rule raised or an error; the worst wins.
+    In front of an MCP server (--mcp-upstream): the proxy runs until the agent disconnects, and
+    holds go where hold.mode says (exit_code holds are logged; use queue_file for a human tool).
     """
     config = _load_config_or_exit(ctx)
     ledger = Ledger(ledger_path)
+
+    if mcp_upstream is not None:
+        _gate_mcp(config, ledger, mcp_upstream, upstream_name, certificate, trace, record_only)
+        return
+    if record_only:
+        typer.echo("--record-only applies to --mcp-upstream only", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    if certificate is None or trace is None:
+        typer.echo(
+            "gate needs --certificate and --trace (a scored trace), or --mcp-upstream COMMAND "
+            "to gate a live MCP server",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR)
     try:
         summary = gate_trace(
             trace, certificate, config, ledger=ledger, write=typer.echo, caller="`clearance gate`"
@@ -325,6 +367,60 @@ def gate(
         err=True,
     )
     raise typer.Exit(summary.exit_code)
+
+
+def _gate_mcp(
+    config: ClearanceConfig,
+    ledger: Ledger,
+    mcp_upstream: str,
+    upstream_name: str,
+    certificate: Path | None,
+    trace: Path | None,
+    record_only: bool,
+) -> None:
+    """Serve the proxy on stdio. Nothing goes to stdout here: stdout is the MCP channel."""
+    if trace is not None:
+        typer.echo("give either --trace or --mcp-upstream, not both", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    if record_only and certificate is not None:
+        typer.echo(
+            "--record-only decides nothing, so it takes no --certificate; drop one or the other",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR)
+    if not record_only and certificate is None:
+        typer.echo(
+            "gating an MCP server needs --certificate (or --record-only to capture without "
+            "deciding)",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR)
+    try:
+        from clearance.runtime.mcp_proxy import ProxyGate, run_stdio_proxy
+    except ImportError as exc:
+        typer.echo(
+            "the MCP proxy needs the `mcp` package: install clearance with the mcp extra "
+            "(uv pip install 'clearance[mcp]')",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR) from exc
+    assigner = RoleAssigner(config.role_assignment)
+    gate: ProxyGate | None = None
+    if certificate is not None:
+        try:
+            gate = ProxyGate.from_config(config, Certificate.load(certificate))
+        except ClearanceError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(ExitCode.ERROR) from exc
+    asyncio.run(
+        run_stdio_proxy(
+            shlex.split(mcp_upstream),
+            upstream_name=upstream_name,
+            ledger=ledger,
+            assigner=assigner,
+            gate=gate,
+        )
+    )
 
 
 @app.command()

@@ -127,6 +127,11 @@ All notable changes to this project are documented here. The format follows
   did not CLEAR, joined to the ledger by record seq and hash). A mode the caller cannot serve
   is refused before any call is read; a mandatory test pushes the seeded secrets through the
   gate and asserts none reach the queue file (Phase 4.4).
+- The MCP proxy gates: every call is scored by the configured channels, decided under the
+  certificate, recorded, and forwarded only on CLEAR. HOLD, UNCERTIFIABLE and a refusal return a
+  value-free hold payload the agent can relay and never reach the upstream; drift is refused at
+  assembly. `clearance gate --mcp-upstream` (with `--record-only` for capture), a channel
+  factory from configuration, and a text completer over any provider (Phase 4.2).
 
 ### Fixed
 

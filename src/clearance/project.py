@@ -103,6 +103,10 @@ def _mcp_findings(root: Path) -> list[Finding]:
                     f"--upstream-name {shlex.quote(name)}"
                 )
         steps.append("then point your MCP client at the proxy instead of the server it wraps")
+        steps.append(
+            "once certified, swap `capture` for `gate --certificate <certificate.json>` with the "
+            "same --mcp-upstream: every call is decided before it reaches the server"
+        )
         findings.append(
             Finding(
                 ProjectShape.MCP,

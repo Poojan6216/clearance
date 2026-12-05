@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from clearance.config import ModelSpec, Provider
 from clearance.inference.anthropic import AnthropicProvider
-from clearance.inference.base import ToolProvider
+from clearance.inference.base import ChatMessage, Completer, Completion, ToolProvider
 from clearance.inference.mlx import MlxCompleter
 from clearance.inference.ollama import DEFAULT_HOST, OllamaProvider
 from clearance.inference.openai_compat import (
@@ -31,3 +31,39 @@ def make_provider(spec: ModelSpec) -> ToolProvider:
         base_url=spec.endpoint or DEFAULT_BASE_URL,
         credential_env=spec.credential_env or DEFAULT_CREDENTIAL_ENV,
     )
+
+
+class ProviderCompleter:
+    """A plain ``Completer`` over any ``ToolProvider``: one user turn, no tools, the text back.
+
+    The agreement and verbalized channels ask for text (a JSON object, a number) and never for a
+    tool call, so a hosted checker is driven through the same adapter that drives the agent. A
+    refusal or a failed turn is a refused ``Completion`` with its token usage; the channel counts
+    it and scores the uninformative midpoint, never a pass.
+    """
+
+    def __init__(self, provider: ToolProvider) -> None:
+        self._provider = provider
+
+    @property
+    def provider(self) -> ToolProvider:
+        return self._provider
+
+    def complete(self, system: str, user: str, *, max_tokens: int) -> Completion:
+        turn = self._provider.complete_with_tools(
+            [ChatMessage.user(user)], [], system=system, max_tokens=max_tokens
+        )
+        return Completion(
+            turn.text,
+            refused=turn.refused or turn.failed,
+            input_tokens=turn.usage.input_tokens,
+            output_tokens=turn.usage.output_tokens,
+            model=turn.model,
+        )
+
+
+def make_completer(spec: ModelSpec) -> Completer:
+    """The text completer for a configured checker. Local MLX models complete directly."""
+    if spec.provider is Provider.MLX:
+        return MlxCompleter(spec)
+    return ProviderCompleter(make_provider(spec))
