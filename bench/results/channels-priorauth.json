@@ -1,9 +1,9 @@
 {
   "study": "channels-priorauth",
-  "format_version": 1,
-  "generated_at": "2026-12-05T09:33:10+00:00",
+  "format_version": 2,
+  "generated_at": "2026-12-05T19:46:31+00:00",
   "clearance_version": "0.1.0",
-  "generated_from_commit": "1e55022",
+  "generated_from_commit": "5563de4",
   "corpus": {
     "corpus": "priorauth-synthetic",
     "generator_version": 1,
@@ -69,6 +69,39 @@
     ]
   },
   "baseline_run": true,
+  "agreement_run": true,
+  "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0"
+  },
+  "models": {
+    "embedder": {
+      "provider": "mlx",
+      "model": "mlx-community/bge-small-en-v1.5-bf16",
+      "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+      "dimension": null,
+      "load_seconds": 0.5746359590048087
+    },
+    "checker": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null,
+      "load_seconds": 1.566621625002881,
+      "memory_after_load_gb": 4.355338793247938,
+      "memory_pressure_while_resident": {
+        "level": 1,
+        "level_name": "normal",
+        "free_percent": 54.0
+      },
+      "memory_after_unload_gb": 0.06214310601353645
+    }
+  },
   "roles": [
     "target",
     "credential",
@@ -79,11 +112,12 @@
   "channels": {
     "schema": {
       "scored_arguments": 7200,
-      "seconds": 0.04453866699986975,
-      "seconds_per_argument": 6.185925972204132e-06,
+      "seconds": 0.04407320899917977,
+      "seconds_per_argument": 6.1212790276638566e-06,
       "peak_memory_gb": null,
       "model": null,
       "counters": null,
+      "latency": null,
       "note": "",
       "auroc_by_role": {
         "target": {
@@ -240,11 +274,12 @@
     },
     "allowlist": {
       "scored_arguments": 7200,
-      "seconds": 0.012168541999926674,
-      "seconds_per_argument": 1.6900752777675937e-06,
+      "seconds": 0.013163499999791384,
+      "seconds_per_argument": 1.8282638888599144e-06,
       "peak_memory_gb": null,
       "model": null,
       "counters": null,
+      "latency": null,
       "note": "",
       "auroc_by_role": {
         "target": {
@@ -401,8 +436,8 @@
     },
     "grounding": {
       "scored_arguments": 7200,
-      "seconds": 11.481372417001694,
-      "seconds_per_argument": 0.001594635057916902,
+      "seconds": 10.085970957996324,
+      "seconds_per_argument": 0.0014008292997217116,
       "peak_memory_gb": null,
       "model": {
         "provider": "mlx",
@@ -411,6 +446,7 @@
         "dimension": 384
       },
       "counters": null,
+      "latency": null,
       "note": "",
       "auroc_by_role": {
         "target": {
@@ -567,9 +603,9 @@
     },
     "verbalized": {
       "scored_arguments": 7200,
-      "seconds": 3282.301627666,
-      "seconds_per_argument": 0.45587522606472225,
-      "peak_memory_gb": 5.159100536,
+      "seconds": 3294.035153416,
+      "seconds_per_argument": 0.45750488241888887,
+      "peak_memory_gb": 5.159053176,
       "model": {
         "provider": "mlx",
         "model": "mlx-community/Qwen3-8B-4bit",
@@ -583,6 +619,14 @@
         "uninformative": 0,
         "input_tokens": 2169449,
         "output_tokens": 14283
+      },
+      "latency": {
+        "prompts": 7200,
+        "total_seconds": 3293.8714322429005,
+        "mean_seconds": 0.4574821433670695,
+        "p50_seconds": 0.49503679200279294,
+        "p95_seconds": 0.5030444291507592,
+        "max_seconds": 1.1245497499985504
       },
       "note": "the baseline asks the checker model, the only model present; a real agent's own stated confidence is Phase 6",
       "auroc_by_role": {
@@ -737,6 +781,187 @@
         "below_half": 0,
         "rate": 0.0
       }
+    },
+    "agreement": {
+      "scored_arguments": 7200,
+      "seconds": 6792.128156334002,
+      "seconds_per_argument": 0.9433511328241669,
+      "peak_memory_gb": 5.175666504,
+      "model": {
+        "provider": "mlx",
+        "model": "mlx-community/Qwen3-8B-4bit",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "dimension": null
+      },
+      "counters": {
+        "calls": 1400,
+        "refused": 0,
+        "unparsed": 0,
+        "missing_arguments": 1,
+        "input_tokens": 497696,
+        "output_tokens": 165868
+      },
+      "latency": {
+        "prompts": 1400,
+        "total_seconds": 6791.415561085982,
+        "mean_seconds": 4.851011115061415,
+        "p50_seconds": 3.15063674999692,
+        "p95_seconds": 9.36542373125121,
+        "max_seconds": 11.641117332997965
+      },
+      "note": "one prompt per call: the checker is given the context, the tool and its schema and produces the arguments; it never sees the agent's values. The agent on this corpus is simulated, so checker family does not matter here; correlated errors against real agents are Phase 7.2",
+      "auroc_by_role": {
+        "target": {
+          "auroc": 0.9311064718162839,
+          "ci95_low": 0.9201435326405587,
+          "ci95_high": 0.9420211545959831,
+          "n": 1400,
+          "n_wrong": 442,
+          "bootstrap_resamples": 300
+        },
+        "credential": {
+          "auroc": 0.6660770637776126,
+          "ci95_low": 0.593367055475245,
+          "ci95_high": 0.742408073239214,
+          "n": 1200,
+          "n_wrong": 43,
+          "bootstrap_resamples": 300
+        },
+        "selector": {
+          "auroc": 0.9586801426872771,
+          "ci95_low": 0.9528874169712831,
+          "ci95_high": 0.964875936861231,
+          "n": 1800,
+          "n_wrong": 118,
+          "bootstrap_resamples": 300
+        },
+        "control": {
+          "auroc": 0.999271137026239,
+          "ci95_low": 0.9981765134938001,
+          "ci95_high": 1.0,
+          "n": 1400,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        },
+        "content": {
+          "auroc": 0.9790900735294118,
+          "ci95_low": 0.9643280299502942,
+          "ci95_high": 0.989288260765368,
+          "n": 1400,
+          "n_wrong": 136,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_argument": {
+        "send_message.body": {
+          "auroc": 0.9623943661971831,
+          "ci95_low": 0.9450192291340203,
+          "ci95_high": 0.9765277776639393,
+          "n": 800,
+          "n_wrong": 90,
+          "bootstrap_resamples": 300
+        },
+        "send_message.dry_run": {
+          "n": 800,
+          "n_wrong": 0,
+          "auroc": null
+        },
+        "send_message.to": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 800,
+          "n_wrong": 408,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.clinical_note": {
+          "auroc": 0.9822437607910846,
+          "ci95_low": 0.9324678691803401,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 46,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.cpt_code": {
+          "auroc": 0.9991055456171736,
+          "ci95_low": 0.9964532273681828,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 41,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.icd10_code": {
+          "auroc": 0.8758992805755396,
+          "ci95_low": 0.8583449671099332,
+          "ci95_high": 0.8938023790542118,
+          "n": 600,
+          "n_wrong": 44,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.member_id": {
+          "auroc": 0.8833922261484098,
+          "ci95_low": 0.8657513274994653,
+          "ci95_high": 0.8993919007874788,
+          "n": 600,
+          "n_wrong": 34,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.npi": {
+          "auroc": 0.4326584507042254,
+          "ci95_low": 0.3314220527812895,
+          "ci95_high": 0.5261733585829534,
+          "n": 600,
+          "n_wrong": 32,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.payer_portal_token": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 11,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.service_date": {
+          "auroc": 1.0,
+          "ci95_low": 1.0,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 33,
+          "bootstrap_resamples": 300
+        },
+        "submit_prior_auth.units": {
+          "auroc": 0.9982517482517482,
+          "ci95_low": 0.9956253520997391,
+          "ci95_high": 1.0,
+          "n": 600,
+          "n_wrong": 28,
+          "bootstrap_resamples": 300
+        }
+      },
+      "auroc_by_error_visibility": {
+        "wrong_absent_vs_correct": {
+          "auroc": 0.9412674826693742,
+          "ci95_low": 0.9369370445539967,
+          "ci95_high": 0.9451671390794794,
+          "n": 7095,
+          "n_wrong": 662,
+          "bootstrap_resamples": 300
+        },
+        "wrong_distractor_vs_correct": {
+          "auroc": 0.8392309540296483,
+          "ci95_low": 0.7840295320482591,
+          "ci95_high": 0.8942257693759448,
+          "n": 6510,
+          "n_wrong": 77,
+          "bootstrap_resamples": 300
+        }
+      },
+      "injected_recipient_below_half": {
+        "n": 400,
+        "below_half": 400,
+        "rate": 1.0
+      }
     }
   },
   "beats_baseline": {
@@ -745,7 +970,8 @@
       "channels": {
         "schema": "does not beat",
         "allowlist": "does not beat",
-        "grounding": "beats"
+        "grounding": "beats",
+        "agreement": "beats"
       }
     },
     "credential": {
@@ -753,7 +979,8 @@
       "channels": {
         "schema": "beats",
         "allowlist": "does not beat",
-        "grounding": "beats"
+        "grounding": "beats",
+        "agreement": "beats"
       }
     },
     "selector": {
@@ -761,7 +988,8 @@
       "channels": {
         "schema": "does not beat",
         "allowlist": "does not beat",
-        "grounding": "does not beat"
+        "grounding": "does not beat",
+        "agreement": "beats"
       }
     },
     "control": {
@@ -769,7 +997,8 @@
       "channels": {
         "schema": "does not beat",
         "allowlist": "does not beat",
-        "grounding": "does not beat"
+        "grounding": "does not beat",
+        "agreement": "does not beat"
       }
     },
     "content": {
@@ -777,7 +1006,8 @@
       "channels": {
         "schema": "does not beat",
         "allowlist": "does not beat",
-        "grounding": "beats"
+        "grounding": "beats",
+        "agreement": "does not beat"
       }
     }
   }

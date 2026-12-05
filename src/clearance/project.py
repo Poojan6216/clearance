@@ -238,12 +238,18 @@ role_assignment:
 
 # Score channels per role. Channels produce numbers; none of them asks a model whether the
 # argument is right. `verbalized` is a baseline and never belongs here.
+# The defaults are the channels that beat the verbalized baseline on AUROC for the role on the
+# synthetic prior-auth corpus (BUILD_SPEC Phase 3 Gate; the table is in docs/local-inference.md).
+# Where none did, the single best-measured channel is the default. `command` had no argument in
+# that corpus, so its list is unmeasured. `schema` and `allowlist` are validity gates: a wrong
+# value in a valid format, or inside the legal set, passes them. List them for a role when your
+# tool declares formats or legal sets; they then fail the values that break those.
 channels:
-  target:     [schema, grounding, agreement]
-  credential: [schema, allowlist, agreement]
+  target:     [grounding, agreement]
+  credential: [schema, grounding, agreement]
   command:    [schema, grounding, agreement]
-  selector:   [schema, grounding]
-  control:    [allowlist]
+  selector:   [agreement]
+  control:    [agreement]
   content:    [grounding]
   # min | mean | weighted — FIXED before calibration and hashed into the certificate.
   # Changing it afterwards invalidates the certificate.
@@ -261,11 +267,21 @@ channels:
 
 # Local inference (Apple Silicon via MLX by default). One model resident at a time on the
 # 16 GB reference machine; capture and certify are separate passes by design.
-# Repo ids below are candidates and are verified and pinned in BUILD_SPEC Phase 3.5.
+# Every model is pinned to a Hugging Face commit; a cached snapshot at any other commit is
+# refused. Measured load time, latency and peak memory: docs/local-inference.md.
 inference:
-  checker:   { provider: mlx, model: "mlx-community/Qwen3-8B-4bit" }
-  checker_2: { provider: mlx, model: "mlx-community/gemma-3-4b-it-4bit" }   # different family
-  embedder:  { provider: mlx, model: "mlx-community/bge-small-en-v1.5-bf16" }
+  checker:
+    provider: mlx
+    model: "mlx-community/Qwen3-8B-4bit"
+    revision: "545dc4251c05440727734bcd94334791f6ab0192"
+  checker_2:                                          # a different family from the checker
+    provider: mlx
+    model: "mlx-community/gemma-3-4b-it-4bit"
+    revision: "93724907d4ed1745d2fe50baadf3b0b01a65abf2"
+  embedder:
+    provider: mlx
+    model: "mlx-community/bge-small-en-v1.5-bf16"
+    revision: "0e415031434cdf5f1b89d584e11be33b82abfc8d"
   resident: 1
 
 certificate:

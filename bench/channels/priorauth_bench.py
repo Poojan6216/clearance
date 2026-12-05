@@ -21,12 +21,18 @@ writes ``bench/results/channels-priorauth.json``.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
+import os
+import platform
+import re
+import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import numpy as np
@@ -36,13 +42,14 @@ from bench.real.priorauth import generate as corpus
 from bench.sim.mondrian_resplit import git_commit
 from clearance import __version__
 from clearance.adapters.jsonl import read_jsonl_calls
+from clearance.channels.agreement import AgreementChannel
 from clearance.channels.allowlist import AllowlistChannel
 from clearance.channels.base import Channel, ChannelScore, ScoringInput
 from clearance.channels.grounding import GroundingChannel
 from clearance.channels.schema import SchemaChannel
 from clearance.channels.verbalized import VerbalizedChannel
 from clearance.config import ChannelId, ModelSpec, Provider
-from clearance.inference.base import ModelPin
+from clearance.inference.base import Completer, Completion, ModelPin
 from clearance.model.calls import Argument, ArgumentRole, ToolCall
 from clearance.stats.synthetic import seed_from
 
@@ -115,6 +122,97 @@ class ChannelRun:
     model: ModelPin | None = None
     counters: dict[str, int] | None = None
     note: str = ""
+    latency: dict[str, object] | None = None
+
+
+@dataclass
+class TimedCompleter:
+    """Wraps a completer and records how long each prompt took; prints progress to stderr."""
+
+    inner: Completer
+    label: str
+    seconds: list[float] = field(default_factory=list)
+    every: int = 100
+
+    def complete(self, system: str, user: str, *, max_tokens: int) -> Completion:
+        start = time.perf_counter()
+        out = self.inner.complete(system, user, max_tokens=max_tokens)
+        self.seconds.append(time.perf_counter() - start)
+        if len(self.seconds) % self.every == 0:
+            print(
+                f"{self.label}: {len(self.seconds)} prompts, {sum(self.seconds):.0f}s so far",
+                file=sys.stderr,
+            )
+        return out
+
+
+def latency(seconds: list[float]) -> dict[str, object] | None:
+    """Per-prompt wall-clock summary; ``None`` when nothing was prompted."""
+    if not seconds:
+        return None
+    arr = np.asarray(seconds, dtype=np.float64)
+    return {
+        "prompts": len(seconds),
+        "total_seconds": float(arr.sum()),
+        "mean_seconds": float(arr.mean()),
+        "p50_seconds": float(np.percentile(arr, 50)),
+        "p95_seconds": float(np.percentile(arr, 95)),
+        "max_seconds": float(arr.max()),
+    }
+
+
+def _sysctl(key: str) -> str | None:
+    try:
+        out = subprocess.run(
+            ["/usr/sbin/sysctl", "-n", key], capture_output=True, text=True, timeout=10, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out.stdout.strip() or None
+
+
+def _package_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
+def machine() -> dict[str, object]:
+    """The reference machine, without anything that identifies its owner."""
+    memory = None
+    with contextlib.suppress(ValueError, OSError, AttributeError):
+        memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    return {
+        "chip": _sysctl("machdep.cpu.brand_string"),
+        "memory_gb": round(memory / 2**30, 1) if memory else None,
+        "os": f"{platform.system()} {platform.mac_ver()[0] or platform.release()}",
+        "python": platform.python_version(),
+        "mlx": _package_version("mlx"),
+        "mlx_lm": _package_version("mlx-lm"),
+        "mlx_embeddings": _package_version("mlx-embeddings"),
+    }
+
+
+def memory_pressure() -> dict[str, object]:
+    """macOS memory pressure, sampled now: the kernel's level (1 normal, 2 warning, 4 critical)
+    and the system-wide free percentage. Both ``None`` off macOS."""
+    level = _sysctl("kern.memorystatus_vm_pressure_level")
+    free: float | None = None
+    try:
+        out = subprocess.run(
+            ["/usr/bin/memory_pressure"], capture_output=True, text=True, timeout=30, check=False
+        )
+        match = re.search(r"free percentage:\s*(\d+)%", out.stdout)
+        free = float(match.group(1)) if match else None
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    names = {"1": "normal", "2": "warning", "4": "critical"}
+    return {
+        "level": int(level) if level and level.isdigit() else None,
+        "level_name": names.get(level or ""),
+        "free_percent": free,
+    }
 
 
 def run_channel(
@@ -206,6 +304,7 @@ def summarise(rows: list[LabeledArgument], runs: Iterable[ChannelRun]) -> dict[s
             "peak_memory_gb": run.peak_memory_gb,
             "model": run.model.to_json() if run.model else None,
             "counters": run.counters,
+            "latency": run.latency,
             "note": run.note,
             "auroc_by_role": by_role,
             "auroc_by_argument": by_argument,
@@ -252,6 +351,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--verbalized", action="store_true", help="run the baseline with the pinned checker"
     )
+    parser.add_argument(
+        "--agreement", action="store_true", help="run cross-model agreement with the pinned checker"
+    )
     parser.add_argument("--limit", type=int, default=None, help="score only the first N calls")
     args = parser.parse_args(argv)
 
@@ -273,11 +375,17 @@ def main(argv: list[str] | None = None) -> int:
     runs.append(run_channel(SchemaChannel(), rows, everything))
     runs.append(run_channel(AllowlistChannel(ALLOWLISTS), rows, everything))
 
+    models: dict[str, dict[str, object]] = {}
     embedder = None
     if args.embedder:
         from clearance.inference.embeddings import load_embedder
 
+        started = time.perf_counter()
         embedder = load_embedder(EMBEDDER)
+        models["embedder"] = {
+            **embedder.describe().to_json(),
+            "load_seconds": time.perf_counter() - started,
+        }
     grounding = run_channel(GroundingChannel(embedder), rows, everything)
     if embedder is not None:
         grounding.model = embedder.describe()
@@ -285,21 +393,59 @@ def main(argv: list[str] | None = None) -> int:
         grounding.note = "no embedder: presence sub-scores only"
     runs.append(grounding)
 
-    if args.verbalized:
+    checker = None
+    if args.verbalized or args.agreement:
+        import mlx.core as mx
+
         from clearance.inference.mlx import MlxCompleter
 
-        completer = MlxCompleter(CHECKER)
-        channel = VerbalizedChannel(completer)
-        run = run_channel(channel, rows, everything)
-        run.model = completer.describe()
-        run.peak_memory_gb = completer.peak_memory_gb()
-        run.counters = channel.counters.to_json()
+        checker = MlxCompleter(CHECKER)
+        started = time.perf_counter()
+        checker.load()
+        models["checker"] = {
+            **checker.describe().to_json(),
+            "load_seconds": time.perf_counter() - started,
+            "memory_after_load_gb": mx.get_active_memory() / 2**30,
+        }
+
+    if args.verbalized:
+        assert checker is not None
+        mx.reset_peak_memory()
+        timed = TimedCompleter(checker, "verbalized")
+        verbalized = VerbalizedChannel(timed)
+        run = run_channel(verbalized, rows, everything)
+        run.model = checker.describe()
+        run.peak_memory_gb = checker.peak_memory_gb()
+        run.counters = verbalized.counters.to_json()
+        run.latency = latency(timed.seconds)
         run.note = (
             "the baseline asks the checker model, the only model present; a real agent's own "
             "stated confidence is Phase 6"
         )
-        completer.unload()
         runs.append(run)
+
+    if args.agreement:
+        assert checker is not None
+        mx.reset_peak_memory()
+        timed = TimedCompleter(checker, "agreement")
+        agreement = AgreementChannel(timed)
+        run = run_channel(agreement, rows, everything)
+        run.model = checker.describe()
+        run.peak_memory_gb = checker.peak_memory_gb()
+        run.counters = agreement.counters.to_json()
+        run.latency = latency(timed.seconds)
+        run.note = (
+            "one prompt per call: the checker is given the context, the tool and its schema and "
+            "produces the arguments; it never sees the agent's values. The agent on this corpus "
+            "is simulated, so checker family does not matter here; correlated errors against "
+            "real agents are Phase 7.2"
+        )
+        runs.append(run)
+
+    if checker is not None:
+        models["checker"]["memory_pressure_while_resident"] = memory_pressure()
+        checker.unload()
+        models["checker"]["memory_after_unload_gb"] = mx.get_active_memory() / 2**30
 
     for run in runs:
         print(
@@ -309,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     summary = summarise(rows, runs)
     report = {
         "study": "channels-priorauth",
-        "format_version": 1,
+        "format_version": 2,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "clearance_version": __version__,
         "generated_from_commit": git_commit(),
@@ -320,6 +466,9 @@ def main(argv: list[str] | None = None) -> int:
         "calls": len({r.call.call_id for r in rows}),
         "allowlists": {k: list(v) for k, v in ALLOWLISTS.items()},
         "baseline_run": args.verbalized,
+        "agreement_run": args.agreement,
+        "machine": machine(),
+        "models": models,
         **summary,
         "beats_baseline": beats_baseline(summary),
     }

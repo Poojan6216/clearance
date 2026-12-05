@@ -101,6 +101,17 @@ All notable changes to this project are documented here. The format follows
   `bench/results/channels-priorauth.json`: grounding beats the verbalized baseline on `target`
   (0.936 vs 0.506), `credential` and `content`, not on `selector` (0.750 vs 0.803) or `control`;
   the injected recipient scores below 0.5 in 400 of 400 traces (Phase 3.4).
+- Cross-model agreement measured: the channel benchmark's `--agreement` pass (one prompt per
+  call on the pinned `Qwen3-8B-4bit` checker, 1,400 prompts in 113 minutes, p50 3.2 s, peak
+  5.18 GB, memory pressure normal) and `bench/local/checker_smoke.py`, which times the load,
+  latency, peak memory and memory pressure of both pinned checkers over 40 calls each
+  (`bench/results/local-inference.json`). `scripts/gen_local_inference.py` renders
+  `docs/local-inference.md` from the two result files and the example configuration: machine,
+  pinned checkers, the memory verdict (the 8B stays the default; the 4B is the option), the full
+  passes and the Phase 3 Gate table. Agreement AUROC: `target` 0.931, `credential` 0.666,
+  `selector` 0.959, `control` 0.999, `content` 0.979; the injected recipient scores below 0.5 in
+  400 of 400 traces; blind spot: `submit_prior_auth.npi` 0.433 (the fax carries a second NPI).
+  `channels-priorauth.json` is format 2 (adds latency, machine, models) (Phase 3.5).
 - Combination fixed before calibration: `channels/combine.py` with `min`, `mean` and
   `weighted` (weights renormalised over the channels that scored; every listed channel must
   carry a weight, checked at config load) and `score_call`, the scoring pass that runs each
@@ -170,6 +181,21 @@ All notable changes to this project are documented here. The format follows
   with committed manifests of ids and digests; `python -m bench.real.datasets check` reconstructs
   every item set from the pinned sources. `agentdojo` is an opt-in `bench` dependency group
   (Phase 6.1).
+
+### Changed
+
+- Default channel lists per role follow the Phase 3 Gate: a default channel that did not beat the
+  verbalized baseline on AUROC for its role on the synthetic prior-auth corpus was removed from
+  that role's list. `target` is `[grounding, agreement]` (schema 0.243 against 0.506 removed),
+  `credential` is `[schema, grounding, agreement]` (allowlist 0.500 against 0.605 removed;
+  grounding 0.791 added), `selector` is `[agreement]` (schema 0.500 and grounding 0.750 against
+  0.803 removed), `control` is `[agreement]` (allowlist 0.500 against a perfect 1.000 removed;
+  nothing beats it, agreement 0.999 is kept as the best measured because a role must list a
+  channel), `content` stays `[grounding]`, `command` is unmeasured and unchanged. `schema` and
+  `allowlist` remain opt-in validity gates; the losses are published in
+  `docs/local-inference.md` (Phase 3 Gate).
+- Model pins: the example configuration pins `checker`, `checker_2` and `embedder` to the
+  Hugging Face commits measured in `docs/local-inference.md` (Phase 3.5).
 
 ### Fixed
 

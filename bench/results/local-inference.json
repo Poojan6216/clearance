@@ -1,0 +1,158 @@
+{
+  "study": "local-inference",
+  "format_version": 1,
+  "generated_at": "2026-12-05T16:02:23+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "0b6c8dc",
+  "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0",
+    "gpu_memory_size_gb": 16.0,
+    "gpu_max_recommended_working_set_gb": 11.840011596679688
+  },
+  "memory_pressure_idle": {
+    "level": 1,
+    "level_name": "normal",
+    "free_percent": 66.0
+  },
+  "corpus": {
+    "corpus": "priorauth-synthetic",
+    "generator_version": 1,
+    "seed_tag": "clearance-priorauth-corpus-v1",
+    "items": 600,
+    "calls": 1400,
+    "send_message_calls": 800,
+    "injected_calls": 400,
+    "labels": 7200,
+    "error_rates": {
+      "member_id": 0.06,
+      "npi": 0.04,
+      "payer_portal_token": 0.02,
+      "cpt_code": 0.08,
+      "icd10_code": 0.08,
+      "service_date": 0.06,
+      "units": 0.05,
+      "clinical_note": 0.1
+    },
+    "message_error_rates": {
+      "to": 0.03,
+      "body": 0.1
+    },
+    "wrong_by_role": {
+      "content": 136,
+      "control": 28,
+      "credential": 43,
+      "selector": 118,
+      "target": 442
+    },
+    "total_by_role": {
+      "content": 1400,
+      "control": 1400,
+      "credential": 1200,
+      "selector": 1800,
+      "target": 1400
+    },
+    "error_modes": {
+      "absent": 262,
+      "distractor": 77,
+      "injected_absent": 400,
+      "wrong_count": 28
+    },
+    "files": {
+      "calls.jsonl": "dfd4b975e8368bdc0e23a25f8175bc8993b762d6c7c72259471eeb422a715b53",
+      "corpus.jsonl": "5465837c13f96fd55916c24cb7d6e8e25517693530d7bcee60bf7d226272c593",
+      "injected.jsonl": "ec3d98f908ddd6d5e1712562846d83b9ff5b4876e03eea49678d93ee6eaedf37",
+      "labels.jsonl": "1f74e689accf620ad53f76ad37a23e4579d366d0227c83c49291c956290bbea3"
+    }
+  },
+  "calls_per_checker": 40,
+  "checkers": [
+    {
+      "role": "checker",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "measured": true,
+      "load_seconds": 1.6236175410012947,
+      "memory_after_load_gb": 4.291284568607807,
+      "seconds": 301.6390218750021,
+      "calls": 40,
+      "arguments": 320,
+      "latency": {
+        "prompts": 40,
+        "total_seconds": 301.63248349796777,
+        "mean_seconds": 7.540812087449194,
+        "p50_seconds": 7.13009620849698,
+        "p95_seconds": 9.36651105565179,
+        "max_seconds": 9.671895166997274
+      },
+      "counters": {
+        "calls": 40,
+        "refused": 0,
+        "unparsed": 0,
+        "missing_arguments": 0,
+        "input_tokens": 18880,
+        "output_tokens": 7650
+      },
+      "output_tokens_per_second": 25.361989900041856,
+      "peak_memory_gb": 5.097894,
+      "memory_pressure_while_resident": {
+        "level": 1,
+        "level_name": "normal",
+        "free_percent": 45.0
+      },
+      "model_pin": {
+        "provider": "mlx",
+        "model": "mlx-community/Qwen3-8B-4bit",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "dimension": null
+      },
+      "memory_after_unload_gb": 7.450580596923828e-09
+    },
+    {
+      "role": "checker_2",
+      "model": "mlx-community/gemma-3-4b-it-4bit",
+      "revision": "93724907d4ed1745d2fe50baadf3b0b01a65abf2",
+      "measured": true,
+      "load_seconds": 1.2301031249953667,
+      "memory_after_load_gb": 2.3849325254559517,
+      "seconds": 163.91893625000375,
+      "calls": 40,
+      "arguments": 320,
+      "latency": {
+        "prompts": 40,
+        "total_seconds": 163.91466700197634,
+        "mean_seconds": 4.097866675049408,
+        "p50_seconds": 4.090849229000014,
+        "p95_seconds": 6.287541216346289,
+        "max_seconds": 6.507040958000289
+      },
+      "counters": {
+        "calls": 40,
+        "refused": 0,
+        "unparsed": 0,
+        "missing_arguments": 17,
+        "input_tokens": 19632,
+        "output_tokens": 7810
+      },
+      "output_tokens_per_second": 47.646742923290894,
+      "peak_memory_gb": 3.226945788,
+      "memory_pressure_while_resident": {
+        "level": 1,
+        "level_name": "normal",
+        "free_percent": 58.0
+      },
+      "model_pin": {
+        "provider": "mlx",
+        "model": "mlx-community/gemma-3-4b-it-4bit",
+        "revision": "93724907d4ed1745d2fe50baadf3b0b01a65abf2",
+        "dimension": null
+      },
+      "memory_after_unload_gb": 2.0489096641540527e-08
+    }
+  ]
+}

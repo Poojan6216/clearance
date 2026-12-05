@@ -31,6 +31,10 @@ BUDGET_SECONDS = 600.0
 def without_model_channels(text: str) -> str:
     """Drop what needs a local model from a generated ``clearance.yaml``."""
     text = re.sub(r",\s*agreement\]", "]", text)
+    # Roles whose only default channel needs the checker (Phase 3 Gate): control keeps the
+    # model-free allow-list channel so the configuration-error step below is still exercised.
+    text = re.sub(r"control:(\s*)\[agreement\]", r"control:\1[allowlist]", text)
+    text = re.sub(r"\[agreement\]", "[schema]", text)
     text = re.sub(r"\n  embedder:\n(?:    .*\n)+", "\n", text)
     assert "agreement" not in re.sub(r"#.*", "", text)
     assert "embedder" not in re.sub(r"#.*", "", text)
@@ -59,7 +63,7 @@ def test_first_use_path_completes_within_ten_minutes(
     capture = runner.invoke(app, [*cfg, "capture", str(corpus / "calls.jsonl")])
     assert capture.exit_code == 0, capture.output
     assert "captured 1400 calls" in capture.output
-    assert "scored by schema, allowlist, grounding" in capture.output
+    assert "scored by schema, allowlist, grounding" in capture.output  # defaults, less agreement
     lap("capture")
 
     label = runner.invoke(app, [*cfg, "label", str(corpus / "labels.jsonl")])
