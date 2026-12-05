@@ -576,7 +576,7 @@ hold:
   `config.py` with the §7 Pydantic models (extra=forbid), schema version, line-numbered errors. `cli.py` with all nine subcommands present (stubs beyond `init` and `capture`). Structured JSON logs to stderr.
   **Verify:** 12+ malformed configs each produce a specific error naming field and line. Round-trip load → dump → load is stable. An `alpha` of 0 or ≥ 1 is rejected with an explanation of what α means.
 
-- [ ] **0.3 — Call model and role assignment**
+- [x] **0.3 — Call model and role assignment**
   `model/calls.py`, `roles/taxonomy.py`, `roles/assign.py`. Role assignment is deterministic from (tool schema, argument name, config rules), in that priority. Unmatched arguments fall to `content` **with a logged warning naming the argument**, because a mis-roled `target` is the primary attack (Phase 7.3).
   **Verify:** table-driven tests over 30 argument names across 8 tool schemas; an argument matching two patterns resolves by first-match and the test asserts the order; the default-role warning fires exactly once per (tool, argument).
 
