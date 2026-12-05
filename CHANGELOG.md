@@ -13,3 +13,6 @@ All notable changes to this project are documented here. The format follows
 - Configuration model with line-numbered errors, duplicate-key rejection and stable round
   trips; `clearance` CLI skeleton with all nine subcommands; JSON logging to stderr;
   `clearance.yaml.example` (Phase 0.2).
+- Call model (`ToolCall`, `Argument`, `ScoredArgument`, `ScoredCall`), role taxonomy with
+  default budgets, and deterministic role assignment with a once-per-(tool, argument)
+  default-role warning (Phase 0.3).
