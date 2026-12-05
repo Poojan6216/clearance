@@ -65,6 +65,9 @@ All notable changes to this project are documented here. The format follows
   action-level certificate (config `action_level`, a δ stratum in calibration, hashed into the
   certificate, headlined when it applies); the composition study shows an adversary can break
   the union bound while every per-role certificate holds (Phase 2.4).
+- The human verdict block (`report/human.py`) in the §2 shape for CLEAR, HOLD, UNCERTIFIABLE and
+  the three refusals, with ten golden blocks and two AST tests that forbid any computation in
+  the renderer (Phase 2.5).
 
 ### Fixed
 

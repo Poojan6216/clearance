@@ -1,0 +1,5 @@
+action: submit_prior_auth           verdict=REFUSED (unknown_role)
+  role(s) control, selector appear on the call but were absent when certificate 01JESMALLTWOROLES000000001 was calibrated. Clearance has no evidence about them and will not guess (Hard Rule 11): capture and label calls carrying these roles, then recertify
+
+No verdict. Clearance refused to decide under this certificate and configuration; the
+message above names what to fix. Nothing was cleared.

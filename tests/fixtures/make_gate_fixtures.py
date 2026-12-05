@@ -35,6 +35,7 @@ GATE_DIR = FIXTURES / "gate"
 CERTS_DIR = FIXTURES / "certs"
 CONFIG_PATH = GATE_DIR / "clearance.yaml"
 CASES_PATH = GATE_DIR / "lattice_cases.json"
+REPORT_DIR = FIXTURES / "report"
 
 WINDOW = ("2026-11-01T00:00:00+00:00", "2026-11-20T23:59:59+00:00")
 R = ArgumentRole
@@ -878,10 +879,71 @@ def cases_text() -> str:
     return json.dumps({"cases": golden_cases()}, indent=2, ensure_ascii=False) + "\n"
 
 
+# -----------------------------------------------------------------------------------
+# Verdict blocks (Phase 2.5): one golden text per verdict and per raising branch
+# -----------------------------------------------------------------------------------
+
+REPORT_CASES: dict[str, str] = {
+    "clear": "demo1_all_clear",
+    "clear_with_action_certificate": "action_certificate_applies",
+    "hold_below_threshold": "demo2_hijacked_target",
+    "hold_two_roles": "two_roles_below_named",
+    "hold_expired": "expired_perfect_scores",
+    "uncertifiable_floor": "demo3_credential_uncertifiable_n",
+    "uncertifiable_three_reasons": "mixed_three_uncertifiable_roles",
+    "refused_hash": "tampered_perfect_scores",
+    "refused_drift": "drift_both",
+    "refused_unknown_role": "two_unknown_roles_named",
+}
+"""Golden verdict block name -> the lattice case it renders."""
+
+
+def render_case(case: dict[str, object]) -> str:
+    """Render one lattice case as the human block, through the real engine."""
+    from clearance.errors import LatticeError
+    from clearance.gate.engine import decide
+    from clearance.model.calls import Argument, ScoredArgument, ScoredCall
+    from clearance.report.human import render_error, render_verdict
+
+    arguments = []
+    specs = case["arguments"]
+    assert isinstance(specs, dict)
+    for name, spec in specs.items():
+        channels = dict(spec.get("channels", {}))
+        role = ArgumentRole(str(spec["role"]))
+        arguments.append(
+            ScoredArgument(Argument(name, role, "0" * 64, "string"), channels, float(spec["score"]))
+        )
+    call = ScoredCall(
+        f"golden-{case['name']}", str(case["tool"]), "0" * 64, tuple(arguments), "0" * 64
+    )
+    certificate = CERTIFICATES[str(case["certificate"])]()
+    config = CONFIGS[str(case["config"])]()
+    monitor = (
+        "no shift detected (14 runs since last check)"
+        if case["name"] == "demo1_all_clear"
+        else None
+    )
+    try:
+        decision = decide(call, certificate, config)
+    except LatticeError as exc:
+        return render_error(exc, tool_name=call.tool_name) + "\n"
+    return (
+        render_verdict(decision, certificate, tool_name=call.tool_name, monitor_line=monitor) + "\n"
+    )
+
+
+def report_texts() -> dict[str, str]:
+    by_name = {str(c["name"]): c for c in golden_cases()}
+    return {name: render_case(by_name[case]) for name, case in REPORT_CASES.items()}
+
+
 def expected_files() -> dict[Path, str]:
     files = {CONFIG_PATH: BASE_CONFIG_TEXT, CASES_PATH: cases_text()}
     for name, make in CERTIFICATES.items():
         files[CERTS_DIR / f"{name}.json"] = make().dumps()
+    for name, text in report_texts().items():
+        files[REPORT_DIR / f"{name}.txt"] = text
     return files
 
 

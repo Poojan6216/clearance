@@ -1,0 +1,5 @@
+action: submit_prior_auth           verdict=REFUSED (config_drift)
+  certificate 01JEDEMO1PRIORAUTH00000001 was calibrated under a different configuration (channel_config_hash, role_assignment_hash). channel_config_hash: certificate 28964b6b8ae8…, this gate 197616e2f9a8…; role_assignment_hash: certificate 025cf8b80189…, this gate 29a514a5a1ca…. A certificate is only valid for the channels, combination rule and role-assignment rules it was calibrated under (Hard Rule 8): run the gate with that configuration, or recertify under this one with `clearance recertify --reason ...`
+
+No verdict. Clearance refused to decide under this certificate and configuration; the
+message above names what to fix. Nothing was cleared.

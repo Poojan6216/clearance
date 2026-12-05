@@ -1,0 +1,30 @@
+action: submit_prior_auth           verdict=UNCERTIFIABLE
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.97    ≥ 0.91      0.010         1200    clear
+  credential  0.99    (none)      0.005         23      UNCERTIFIABLE
+  selector    0.88    (none)      0.020         1000    UNCERTIFIABLE
+  content     0.74    (none)      0.050         400     UNCERTIFIABLE
+  control     —       (no args)   —             —       n/a
+
+- role `content` has an observed base error rate of 0.950 over
+  400 labeled runs. Any certificate at budget 0.05 must hold at least
+  94.7% of its calls, below the automation this configuration calls
+  useful. No amount of data changes that: lower the base rate or raise the budget.
+- role `credential` has 23 labeled runs. At its δ share of 0.010 the
+  smallest selective error rate this certificate can state with 23 runs is
+  0.229. Your budget for this role is 0.005.
+- role `selector` has 1000 labeled runs, above the floor, but no threshold certified
+  at budget 0.02: the observed errors among the cleared runs are too many for this
+  sample. More labeled runs from the same scorer may fix it.
+- Clearance will not clear this action. It cannot certify the roles content, credential, selector.
+- This is not a statement about the agent. The agent may be perfect. There is
+  not enough evidence to say so at the budget you asked for.
+
+HOLD for human (uncertifiable). To make this decidable:
+  clearance provision --role content --alpha 0.05 --delta 0.05
+    -> no sample size reaches budget 0.05 at base error rate 0.950; lower the base rate or raise the budget
+  clearance provision --role credential --alpha 0.005 --delta 0.05
+    -> minimum 1196 labeled runs with zero observed errors; 1173 more needed
+  clearance provision --role selector --alpha 0.02 --delta 0.05
+    -> the floor (297 runs) is met; the expected sample size comes from
+       the observed score distribution, which `provision` resamples

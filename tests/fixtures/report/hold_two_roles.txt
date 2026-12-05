@@ -1,0 +1,10 @@
+action: submit_prior_auth           verdict=HOLD
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.50    ≥ 0.91      0.010         1200    HOLD
+  credential  0.99    ≥ 0.95      0.005         2400    clear
+  selector    0.50    ≥ 0.80      0.020         1200    HOLD
+  content     0.74    ≥ 0.60      0.050         1200    clear
+  control     —       (no args)   —             —       n/a
+
+HOLD for human. Reason: selector scored 0.50, below the certified threshold 0.80.
+  target scored 0.50, below the certified threshold 0.91.

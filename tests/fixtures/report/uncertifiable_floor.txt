@@ -1,0 +1,18 @@
+action: submit_prior_auth           verdict=UNCERTIFIABLE
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.96    ≥ 0.91      0.010         1200    clear
+  credential  0.98    (none)      0.005         23      UNCERTIFIABLE
+  selector    —       (no args)   —             —       n/a
+  control     —       (no args)   —             —       n/a
+  content     —       (no args)   —             —       n/a
+
+- role `credential` has 23 labeled runs. At its δ share of 0.010 the
+  smallest selective error rate this certificate can state with 23 runs is
+  0.229. Your budget for this role is 0.005.
+- Clearance will not clear this action. It cannot certify the role credential.
+- This is not a statement about the agent. The agent may be perfect. There is
+  not enough evidence to say so at the budget you asked for.
+
+HOLD for human (uncertifiable). To make this decidable:
+  clearance provision --role credential --alpha 0.005 --delta 0.05
+    -> minimum 1196 labeled runs with zero observed errors; 1173 more needed

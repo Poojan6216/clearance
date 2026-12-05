@@ -1,0 +1,12 @@
+action: submit_prior_auth           verdict=CLEAR
+  role        score   threshold   certified α   n_cal   verdict
+  target      0.97    ≥ 0.91      0.010         1200    clear
+  credential  0.99    ≥ 0.95      0.005         2400    clear
+  selector    0.88    ≥ 0.80      0.020         1200    clear
+  content     0.74    ≥ 0.60      0.050         1200    clear
+  control     —       (no args)   —             —       n/a
+
+- certificate: LTT, exact binomial, δ=0.05, calibrated 2026-11-01..2026-11-20, id 01JEWITHACTIONLEVEL0000001 v1
+- action-level error bound (action-level certificate, α=0.050; union over roles would say ≤ 0.085): ≤ 0.050
+
+CLEAR. Executing without review.

@@ -1,0 +1,14 @@
+action: submit_prior_auth           verdict=HOLD
+  role        score   threshold   certified α   n_cal   verdict
+  target      1.00    ≥ 0.91      0.010         1200    clear
+  credential  0.95    ≥ 0.95      0.005         2400    clear
+  selector    0.80    ≥ 0.80      0.020         1200    clear
+  control     0.70    ≥ 0.70      0.020         1200    clear
+  content     0.60    ≥ 0.60      0.050         1200    clear
+
+- certificate: LTT, exact binomial, δ=0.05, calibrated 2026-11-01..2026-11-20, id 01JEDEMO1PRIORAUTH00000001 v1
+- certificate status: expired — horizon of 5000 gated calls reached (5000 verdicts in the ledger)
+
+HOLD for human. Reason: certificate 01JEDEMO1PRIORAUTH00000001 v1 is expired: horizon of 5000 gated calls reached (5000 verdicts in the ledger).
+  An expired or recertify certificate cannot clear anything. Recertify with
+  `clearance recertify --reason ...`.
