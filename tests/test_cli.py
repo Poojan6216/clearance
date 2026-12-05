@@ -13,7 +13,7 @@ from clearance.exit_codes import ExitCode
 
 runner = CliRunner()
 
-IMPLEMENTED: frozenset[str] = frozenset({"init", "capture", "gate"})
+IMPLEMENTED: frozenset[str] = frozenset({"init", "capture", "label", "certify", "gate"})
 GATE_ARGS = ["gate", "--certificate", "cert.json", "--trace", "scored.jsonl"]
 STUBS: tuple[str, ...] = tuple(c for c in SUBCOMMANDS if c not in IMPLEMENTED)
 

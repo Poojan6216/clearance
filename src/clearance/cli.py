@@ -16,7 +16,14 @@ from typing import Annotated, NoReturn
 import typer
 
 from clearance import __version__
-from clearance.config import ClearanceConfig, ConfigError, ConfigNotFoundError, load_config
+from clearance.channels.base import Channel
+from clearance.config import (
+    ChannelId,
+    ClearanceConfig,
+    ConfigError,
+    ConfigNotFoundError,
+    load_config,
+)
 from clearance.errors import ClearanceError
 from clearance.exit_codes import ExitCode
 from clearance.ledger.log import DEFAULT_LEDGER_PATH, Ledger
@@ -25,7 +32,9 @@ from clearance.model.certificate import Certificate
 from clearance.project import init_project
 from clearance.roles.assign import RoleAssigner
 from clearance.runtime.capture import CaptureFormat, capture_file
+from clearance.runtime.certify import certify_ledger, render_certify_table
 from clearance.runtime.gate_run import gate_trace
+from clearance.runtime.label import label_ledger, read_labels
 
 log = get_logger("cli")
 
@@ -123,6 +132,24 @@ def _load_config_or_exit(ctx: typer.Context) -> ClearanceConfig:
         raise typer.Exit(ExitCode.ERROR) from exc
 
 
+def _channels_or_exit(config: ClearanceConfig) -> dict[ChannelId, Channel]:
+    """The configured channel instances, or exit 3 naming what is missing."""
+    from clearance.channels.build import build_channels
+
+    try:
+        return build_channels(config)
+    except ImportError as exc:
+        typer.echo(
+            f"a configured channel needs a package that is not installed ({exc}); install the "
+            "matching extra (local, providers) or pass --no-score to capture without scores",
+            err=True,
+        )
+        raise typer.Exit(ExitCode.ERROR) from exc
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+
+
 def _not_yet(command: str, phase: str) -> NoReturn:
     typer.echo(
         f"`clearance {command}` is not implemented yet: it arrives in BUILD_SPEC Phase {phase}.",
@@ -207,11 +234,27 @@ def capture(
     upstream_name: Annotated[
         str, typer.Option("--upstream-name", help="Label for the upstream in the ledger.")
     ] = "upstream",
+    no_score: Annotated[
+        bool,
+        typer.Option(
+            "--no-score",
+            help=(
+                "Record roles and value hashes only. Scores are computed at capture because the "
+                "ledger keeps no values, so calls captured this way cannot calibrate a "
+                "certificate."
+            ),
+        ),
+    ] = False,
 ) -> None:
-    """Ingest tool calls into the ledger with roles and value hashes, no scores yet."""
+    """Ingest tool calls into the ledger: roles, value hashes and the configured channels' scores.
+
+    Scoring happens here, while the values are in memory; the ledger never holds them.
+    """
     config = _load_config_or_exit(ctx)
     assigner = RoleAssigner(config.role_assignment)
     ledger = Ledger(ledger_path)
+    channels = None if no_score else _channels_or_exit(config)
+    channels_config = None if no_score else config
 
     if mcp_upstream is not None:
         if source is not None:
@@ -233,6 +276,8 @@ def capture(
                 upstream_name=upstream_name,
                 ledger=ledger,
                 assigner=assigner,
+                channels=channels,
+                config=channels_config,
             )
         )
         return
@@ -246,14 +291,25 @@ def capture(
         raise typer.Exit(ExitCode.ERROR)
 
     try:
-        summary = capture_file(source, ledger=ledger, assigner=assigner, fmt=fmt)
+        summary = capture_file(
+            source,
+            ledger=ledger,
+            assigner=assigner,
+            fmt=fmt,
+            channels=channels,
+            config=channels_config,
+        )
     except ClearanceError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
 
+    if channels is not None:
+        scoring = "scored by " + ", ".join(c.value for c in channels)
+    else:
+        scoring = "unscored (--no-score): these calls cannot calibrate a certificate"
     typer.echo(
         f"captured {summary.calls} calls ({summary.arguments} arguments) "
-        f"from {summary.source} via {summary.adapter}"
+        f"from {summary.source} via {summary.adapter}; {scoring}"
     )
     typer.echo(
         f"ledger: {ledger.path}  records={summary.ledger_records}  head={summary.head_hash[:12]}"
@@ -271,17 +327,70 @@ def capture(
 
 
 @app.command()
-def label(ctx: typer.Context) -> None:
-    """Attach ground-truth outcomes to captured calls."""
+def label(
+    ctx: typer.Context,
+    labels: Annotated[
+        Path,
+        typer.Argument(
+            help=(
+                "JSONL of ground truth, one {call_id, argument, correct} per line, for calls "
+                "already captured. `role`, `error_mode` and `note` are accepted; only the "
+                "verdict and the names reach the ledger."
+            ),
+        ),
+    ],
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger holding the captured calls.")
+    ] = DEFAULT_LEDGER_PATH,
+) -> None:
+    """Attach ground-truth outcomes to captured calls, one LABEL record per argument."""
     _load_config_or_exit(ctx)
-    _not_yet("label", "4.5")
+    ledger = Ledger(ledger_path)
+    try:
+        summary = label_ledger(read_labels(labels), ledger, source=labels.name)
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+    for line in summary.describe():
+        typer.echo(line)
+    typer.echo(f"ledger: {ledger.path}  records={summary.ledger_records}")
 
 
 @app.command()
-def certify(ctx: typer.Context) -> None:
-    """Run Learn-Then-Test per role over the labeled ledger and write a certificate."""
-    _load_config_or_exit(ctx)
-    _not_yet("certify", "4.5")
+def certify(
+    ctx: typer.Context,
+    ledger_path: Annotated[
+        Path, typer.Option("--ledger", help="Ledger holding the scored, labelled calls.")
+    ] = DEFAULT_LEDGER_PATH,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            "--out",
+            help="Where to write the certificate.",
+            show_default=".clearance/certs/<id>.v1.json",
+        ),
+    ] = None,
+    reason: Annotated[
+        str, typer.Option("--reason", help="Recorded in the ledger with the certificate.")
+    ] = "initial certification",
+) -> None:
+    """Run Learn-Then-Test per role over the labelled ledger and write a certificate.
+
+    Prints the per-role table, UNCERTIFIABLE rows included, with what each would need. Exit 0
+    when some role certified, 2 when none did (the certificate is still written: nothing would
+    CLEAR under it, and it says why), 3 when the ledger cannot calibrate at all.
+    """
+    config = _load_config_or_exit(ctx)
+    ledger = Ledger(ledger_path)
+    try:
+        certified = certify_ledger(ledger, config, out=out, reason=reason)
+    except ClearanceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+    typer.echo(render_certify_table(certified))
+    if not certified.any_certified:
+        typer.echo("no role certified: nothing would CLEAR under this certificate", err=True)
+        raise typer.Exit(ExitCode.UNCERTIFIABLE)
 
 
 @app.command()
@@ -296,8 +405,10 @@ def gate(
         typer.Option(
             "--trace",
             help=(
-                "Scored trace: one ScoredCall JSON object per line (hashes, roles and scores, "
-                "no values). `-` reads stdin."
+                "Trace to decide: a universal JSONL trace ({tool, arguments, context} per line), "
+                "scored on the way in with the configured channels, or a scored trace (one "
+                "ScoredCall JSON object per line: hashes, roles and scores, no values). "
+                "`-` reads stdin as a scored trace."
             ),
         ),
     ] = None,
@@ -331,8 +442,8 @@ def gate(
 ) -> None:
     """Decide CLEAR, HOLD or UNCERTIFIABLE for tool calls under a certificate.
 
-    Over a scored trace (--trace): one §2 verdict block per call on stdout, exit code 0 every
-    call CLEAR, 1 some HOLD, 2 some UNCERTIFIABLE, 3 a rule raised or an error; the worst wins.
+    Over a trace (--trace): one §2 verdict block per call on stdout, exit code 0 every call
+    CLEAR, 1 some HOLD, 2 some UNCERTIFIABLE, 3 a rule raised or an error; the worst wins.
     In front of an MCP server (--mcp-upstream): the proxy runs until the agent disconnects, and
     holds go where hold.mode says (exit_code holds are logged; use queue_file for a human tool).
     """

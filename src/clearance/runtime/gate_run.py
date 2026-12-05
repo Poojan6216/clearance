@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from clearance.config import ClearanceConfig
+from clearance.adapters.jsonl import read_jsonl_calls
+from clearance.channels.base import Channel
+from clearance.channels.combine import score_call
+from clearance.config import ChannelId, ClearanceConfig
 from clearance.errors import AssumptionViolationError, ClearanceError, LatticeError
 from clearance.exit_codes import ExitCode
 from clearance.gate.engine import decide
@@ -33,6 +36,7 @@ from clearance.model.calls import ScoredCall
 from clearance.model.certificate import Certificate
 from clearance.model.verdict import Decision, Verdict
 from clearance.report.human import render_error, render_verdict
+from clearance.roles.assign import RoleAssigner
 from clearance.runtime.hold import (
     HoldCallback,
     HoldConfigError,
@@ -56,6 +60,36 @@ EXIT_FOR_VERDICT: dict[Verdict, ExitCode] = {
 
 class ScoredTraceError(ClearanceError):
     """A scored trace could not be read."""
+
+
+def is_raw_trace(path: Path) -> bool:
+    """A universal trace (``{tool, arguments, context}`` per line) rather than a scored one."""
+    if str(path) == "-" or not path.is_file():
+        return False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip():
+            continue
+        try:
+            obj: object = json.loads(raw)
+        except json.JSONDecodeError:
+            return False
+        return isinstance(obj, Mapping) and "tool" in obj and "tool_name" not in obj
+    return False
+
+
+def score_raw_trace(
+    path: Path,
+    config: ClearanceConfig,
+    channels: Mapping[ChannelId, Channel],
+    *,
+    assigner: RoleAssigner | None = None,
+) -> list[ScoredCall]:
+    """Read a universal trace and score every call with the configured channels, as capture does."""
+    assigner = assigner if assigner is not None else RoleAssigner(config.role_assignment)
+    calls = read_jsonl_calls(path)
+    return [
+        score_call(call, assigner.assign_call(call), channels, config.channels) for call in calls
+    ]
 
 
 def read_scored_jsonl(path: Path) -> list[ScoredCall]:
@@ -234,16 +268,26 @@ def gate_trace(
     on_hold: HoldCallback | None = None,
     holds: HoldHandler | None = None,
     caller: str = "this caller",
+    channels: Callable[[], Mapping[ChannelId, Channel]] | None = None,
 ) -> GateRunSummary:
-    """Load the certificate and the scored trace, then ``gate_calls``.
+    """Load the certificate and the trace, then ``gate_calls``.
 
-    The hold handler is resolved first: a mode this caller cannot serve is refused before the
-    certificate or the trace is opened.
+    A scored trace (ledger-safe ``ScoredCall`` lines) is gated as is. A universal trace with
+    values and context is scored first with the channels ``channels()`` returns, built from the
+    configuration by default and only when needed. The hold handler is resolved first: a mode
+    this caller cannot serve is refused before the certificate or the trace is opened.
     """
     if holds is None:
         holds = handler_for(config.hold, on_hold=on_hold, caller=caller)
     certificate = Certificate.load(certificate_path)
-    calls: Sequence[ScoredCall] = read_scored_jsonl(trace)
+    calls: Sequence[ScoredCall]
+    if is_raw_trace(trace):
+        from clearance.channels.build import build_channels
+
+        instances = channels() if channels is not None else build_channels(config)
+        calls = score_raw_trace(trace, config, instances)
+    else:
+        calls = read_scored_jsonl(trace)
     source = "<stdin>" if str(trace) == "-" else trace.name
     return gate_calls(
         calls, certificate, config, ledger=ledger, source=source, write=write, holds=holds

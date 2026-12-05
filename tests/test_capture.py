@@ -308,11 +308,13 @@ def test_cli_capture_jsonl(tmp_path: Path, repo_root: Path) -> None:
             str(JSONL),
             "--ledger",
             str(ledger_path),
+            "--no-score",
         ],
     )
     assert result.exit_code == 0, result.output
     assert "captured 6 calls" in result.output
     assert "via jsonl" in result.output
+    assert "unscored (--no-score): these calls cannot calibrate a certificate" in result.output
     assert "fell to the default role" in result.output
     assert "submit_prior_auth.clinical_note" in result.output
     assert Ledger(ledger_path).verify().records == 6
@@ -328,6 +330,7 @@ def test_cli_capture_otel_without_tool_calls_exits_3(tmp_path: Path, repo_root: 
             str(OTEL_EMPTY),
             "--ledger",
             str(tmp_path / "l.jsonl"),
+            "--no-score",
         ],
     )
     assert result.exit_code == ExitCode.ERROR

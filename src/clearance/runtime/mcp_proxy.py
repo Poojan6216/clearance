@@ -36,6 +36,7 @@ from mcp.server.stdio import stdio_server
 
 from clearance.channels.base import Channel
 from clearance.channels.build import build_channels
+from clearance.channels.combine import score_call
 from clearance.config import ChannelId, ClearanceConfig
 from clearance.errors import ClearanceError
 from clearance.ledger.log import Ledger, MetaValue, RecordKind
@@ -162,9 +163,15 @@ class ClearanceProxy:
         ledger: Ledger,
         assigner: RoleAssigner,
         gate: ProxyGate | None = None,
+        channels: Mapping[ChannelId, Channel] | None = None,
+        config: ClearanceConfig | None = None,
     ) -> None:
+        """``gate`` makes the proxy decide. Without one it records and forwards; give
+        ``channels`` and ``config`` too and the captures carry scores, which calibration needs."""
         if not upstreams:
             raise ProxyError("a proxy needs at least one upstream")
+        if (channels is None) != (config is None):
+            raise ProxyError("record-only scoring needs both the channel instances and the config")
         names = [u.name for u in upstreams]
         if len(set(names)) != len(names):
             raise ProxyError(f"upstream names must be unique, got {names}")
@@ -186,6 +193,8 @@ class ClearanceProxy:
                 caller="the MCP proxy",
             )
         )
+        self._record_channels = channels
+        self._record_config = config
         self._routes: dict[str, _Route] = {}
         self._context = ""
         self.counters = ProxyCounters()
@@ -303,7 +312,31 @@ class ClearanceProxy:
                 context=self._context,
                 tool_schema=route.tool.input_schema,
             )
-            scored = ScoredCall.unscored(call, self._assigner.assign_call(call))
+            assigned = self._assigner.assign_call(call)
+            if self._record_channels is not None and self._record_config is not None:
+                try:
+                    scored = score_call(
+                        call, assigned, self._record_channels, self._record_config.channels
+                    )
+                    meta["scored"] = True
+                    meta["channel_config_hash"] = self._record_config.channel_config_hash()
+                except ClearanceError as exc:
+                    # Record-only forwards regardless; the capture is kept, marked unscored, and
+                    # `clearance certify` will refuse it later rather than guess.
+                    log.error(
+                        "capture could not be scored; recorded unscored",
+                        extra={
+                            "event": "proxy.capture_unscored",
+                            "call_id": call.call_id,
+                            "tool": route.tool.name,
+                            "error": type(exc).__name__,
+                        },
+                    )
+                    scored = ScoredCall.unscored(call, assigned)
+                    meta["scored"] = False
+                    meta["score_error"] = type(exc).__name__
+            else:
+                scored = ScoredCall.unscored(call, assigned)
             self._ledger.append(RecordKind.CAPTURE, call=scored, meta=meta)
             self.counters.captured += 1
             # The result goes straight back to the agent. It is never logged or inspected.
@@ -340,10 +373,13 @@ async def run_stdio_proxy(
     ledger: Ledger,
     assigner: RoleAssigner,
     gate: ProxyGate | None,
+    channels: Mapping[ChannelId, Channel] | None = None,
+    config: ClearanceConfig | None = None,
 ) -> None:
     """Spawn ``command`` as an upstream stdio MCP server and serve the proxy on our own stdio.
 
-    ``gate=None`` is record-only. Nothing may be printed to stdout here: it is the MCP channel.
+    ``gate=None`` is record-only; with ``channels`` and ``config`` its captures carry scores.
+    Nothing may be printed to stdout here: it is the MCP channel.
     """
     if not command:
         raise ProxyError("the upstream command is empty")
@@ -354,7 +390,12 @@ async def run_stdio_proxy(
     ):
         await session.initialize()
         proxy = ClearanceProxy(
-            [Upstream(upstream_name, session)], ledger=ledger, assigner=assigner, gate=gate
+            [Upstream(upstream_name, session)],
+            ledger=ledger,
+            assigner=assigner,
+            gate=gate,
+            channels=channels,
+            config=config,
         )
         await proxy.refresh_tools()
         log.info(
@@ -378,8 +419,16 @@ async def run_record_only_stdio_proxy(
     upstream_name: str,
     ledger: Ledger,
     assigner: RoleAssigner,
+    channels: Mapping[ChannelId, Channel] | None = None,
+    config: ClearanceConfig | None = None,
 ) -> None:
-    """``run_stdio_proxy`` without a gate: capture and forward everything."""
+    """``run_stdio_proxy`` without a gate: capture (scored when channels are given) and forward."""
     await run_stdio_proxy(
-        command, upstream_name=upstream_name, ledger=ledger, assigner=assigner, gate=None
+        command,
+        upstream_name=upstream_name,
+        ledger=ledger,
+        assigner=assigner,
+        gate=None,
+        channels=channels,
+        config=config,
     )

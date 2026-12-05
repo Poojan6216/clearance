@@ -15,7 +15,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -67,6 +67,18 @@ class LedgerTamperedError(ClearanceError):
 
 class LedgerFormatError(ClearanceError):
     """A record is well-hashed but not a shape this build understands, or an append is invalid."""
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerEntry:
+    """One record to append, before it is chained and hashed. See ``Ledger.append_many``."""
+
+    kind: RecordKind
+    call: ScoredCall | None = None
+    certificate_id: str | None = None
+    verdict: str | None = None
+    rule_id: str | None = None
+    meta: Mapping[str, MetaValue] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,35 +245,63 @@ class Ledger:
         meta: Mapping[str, MetaValue] | None = None,
     ) -> LedgerRecord:
         """Append one record, chained to the current tail, fsynced before returning."""
-        _check_shape(kind, call, certificate_id, verdict, rule_id)
-        safe_meta = _validate_meta(meta, "meta")
+        (record,) = self.append_many(
+            [LedgerEntry(kind, call, certificate_id, verdict, rule_id, meta)]
+        )
+        return record
+
+    def append_many(self, entries: Iterable[LedgerEntry]) -> list[LedgerRecord]:
+        """Append records in order under one lock, chained, with one fsync at the end.
+
+        Every entry is checked before the file is touched, so a malformed one leaves the ledger
+        exactly as it was. A capture of a thousand calls or a label file of thousands of lines is
+        one durable write rather than thousands.
+        """
+        prepared: list[tuple[LedgerEntry, Mapping[str, MetaValue]]] = []
+        for entry in entries:
+            _check_shape(entry.kind, entry.call, entry.certificate_id, entry.verdict, entry.rule_id)
+            prepared.append((entry, _validate_meta(entry.meta, "meta")))
+        if not prepared:
+            return []
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        records: list[LedgerRecord] = []
         with self._locked():
             prev_hash, seq = self._tail()
-            content: dict[str, object] = {
-                "v": RECORD_VERSION,
-                "seq": seq,
-                "prev": prev_hash,
-                "ts": self._clock().isoformat(timespec="milliseconds"),
-                "kind": kind.value,
-                "call": call.to_json() if call is not None else None,
-                "certificate_id": certificate_id,
-                "verdict": verdict,
-                "rule_id": rule_id,
-                "meta": dict(safe_meta),
-            }
-            record_hash = LedgerRecord.hash_content(content)
-            record = LedgerRecord.from_content(content, record_hash, seq)
-            line = (record.to_line() + "\n").encode("utf-8")
+            payload = bytearray()
+            for entry, safe_meta in prepared:
+                content: dict[str, object] = {
+                    "v": RECORD_VERSION,
+                    "seq": seq,
+                    "prev": prev_hash,
+                    "ts": self._clock().isoformat(timespec="milliseconds"),
+                    "kind": entry.kind.value,
+                    "call": entry.call.to_json() if entry.call is not None else None,
+                    "certificate_id": entry.certificate_id,
+                    "verdict": entry.verdict,
+                    "rule_id": entry.rule_id,
+                    "meta": dict(safe_meta),
+                }
+                record_hash = LedgerRecord.hash_content(content)
+                record = LedgerRecord.from_content(content, record_hash, seq)
+                payload += (record.to_line() + "\n").encode("utf-8")
+                records.append(record)
+                prev_hash = record_hash
+                seq += 1
             with self.path.open("ab") as handle:
-                handle.write(line)
+                handle.write(bytes(payload))
                 handle.flush()
                 os.fsync(handle.fileno())
         log.debug(
             "ledger append",
-            extra={"event": "ledger.append", "seq": seq, "kind": kind.value, "hash": record_hash},
+            extra={
+                "event": "ledger.append",
+                "first_seq": records[0].seq,
+                "count": len(records),
+                "kinds": sorted({r.kind.value for r in records}),
+                "hash": records[-1].hash,
+            },
         )
-        return record
+        return records
 
     def _tail(self) -> tuple[str, int]:
         """(hash of the last record, next seq). Genesis when the file is missing or empty."""

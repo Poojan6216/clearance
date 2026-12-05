@@ -1,21 +1,27 @@
-"""``clearance capture``: ingest tool calls, assign roles, write unscored records to the ledger.
+"""``clearance capture``: ingest tool calls, assign roles, score them, write them to the ledger.
 
 Values never leave the ``ToolCall`` objects this module reads; the ledger receives ``ScoredCall``
-records with hashes, roles, and empty channel scores. Scoring is a separate pass (Phase 3).
+records with hashes, roles and scores. Scoring happens here, while the values and the context
+are in memory, because the ledger keeps neither: a call captured without scores cannot be scored
+later and cannot calibrate a certificate (``clearance certify`` says so). Scoring is skipped only
+when the caller passes no channels (``--no-score``).
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
 from clearance.adapters.jsonl import read_jsonl_calls
 from clearance.adapters.otel import read_otel_calls
+from clearance.channels.base import Channel
+from clearance.channels.combine import score_call
+from clearance.config import ChannelId, ClearanceConfig
 from clearance.errors import ClearanceError
-from clearance.ledger.log import Ledger, RecordKind
+from clearance.ledger.log import Ledger, LedgerEntry, MetaValue, RecordKind
 from clearance.logs import get_logger
 from clearance.model.calls import ScoredCall, ToolCall
 from clearance.roles.assign import RoleAssigner
@@ -43,6 +49,8 @@ class CaptureSummary:
     """(tool, argument) pairs that fell to the default role during this capture."""
     ledger_records: int
     head_hash: str
+    scored: bool = False
+    """Every captured argument carries a combined score."""
 
 
 def detect_format(path: Path) -> CaptureFormat:
@@ -87,14 +95,23 @@ def capture_calls(
     assigner: RoleAssigner,
     source: str,
     adapter: str,
+    channels: Mapping[ChannelId, Channel] | None = None,
+    config: ClearanceConfig | None = None,
 ) -> CaptureSummary:
-    """Assign roles and append one CAPTURE record per call. Call ids must be unique per capture."""
+    """Assign roles, score when channels are given, append one CAPTURE record per call.
+
+    Call ids must be unique per capture. With ``channels`` and ``config`` every argument is
+    scored and the record carries ``channel_config_hash``, the configuration the scores belong
+    to. All records are appended together: a scoring fault leaves the ledger untouched.
+    """
+    if (channels is None) != (config is None):
+        raise CaptureError("scoring needs both the channel instances and the configuration")
     # Verify the chain before touching it: appending to a tampered ledger is never acceptable.
     ledger.verify()
     seen: set[str] = set()
-    n_calls = 0
     n_arguments = 0
     before = assigner.defaulted
+    entries: list[LedgerEntry] = []
     for call in calls:
         if call.call_id in seen:
             raise CaptureError(
@@ -103,10 +120,17 @@ def capture_calls(
             )
         seen.add(call.call_id)
         arguments = assigner.assign_call(call)
-        scored = ScoredCall.unscored(call, arguments)
-        ledger.append(RecordKind.CAPTURE, call=scored, meta={"source": source, "adapter": adapter})
-        n_calls += 1
+        meta: dict[str, MetaValue] = {"source": source, "adapter": adapter}
+        if channels is not None and config is not None:
+            scored = score_call(call, arguments, channels, config.channels)
+            meta["scored"] = True
+            meta["channel_config_hash"] = config.channel_config_hash()
+        else:
+            scored = ScoredCall.unscored(call, arguments)
+        entries.append(LedgerEntry(RecordKind.CAPTURE, call=scored, meta=meta))
         n_arguments += len(arguments)
+    ledger.append_many(entries)
+    n_calls = len(entries)
     summary = ledger.verify()
     defaulted = tuple(sorted(assigner.defaulted - before))
     log.info(
@@ -129,12 +153,27 @@ def capture_calls(
         defaulted=defaulted,
         ledger_records=summary.records,
         head_hash=summary.last_hash,
+        scored=channels is not None,
     )
 
 
 def capture_file(
-    path: Path, *, ledger: Ledger, assigner: RoleAssigner, fmt: CaptureFormat = CaptureFormat.AUTO
+    path: Path,
+    *,
+    ledger: Ledger,
+    assigner: RoleAssigner,
+    fmt: CaptureFormat = CaptureFormat.AUTO,
+    channels: Mapping[ChannelId, Channel] | None = None,
+    config: ClearanceConfig | None = None,
 ) -> CaptureSummary:
     """Read a trace file and capture every call in it. ``meta.source`` is the file's basename."""
     adapter, calls = read_calls(path, fmt)
-    return capture_calls(calls, ledger=ledger, assigner=assigner, source=path.name, adapter=adapter)
+    return capture_calls(
+        calls,
+        ledger=ledger,
+        assigner=assigner,
+        source=path.name,
+        adapter=adapter,
+        channels=channels,
+        config=config,
+    )

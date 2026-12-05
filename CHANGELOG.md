@@ -136,6 +136,15 @@ All notable changes to this project are documented here. The format follows
   and framework adapters that use each framework's own stop: an Anthropic tool-use loop helper
   and tool-runner guard, a LangGraph tool wrapper that raises `interrupt()` on HOLD, and an
   OpenAI Agents SDK tool input guardrail. New optional extra `adapters` (Phase 4.3).
+- `clearance label`: ground truth from a JSONL of `{call_id, argument, correct}` becomes value-free
+  LABEL records joined to the captured calls (the configuration's role wins; disagreements are
+  counted). `clearance certify`: Learn-Then-Test per role over the labelled ledger, a sealed
+  certificate under `.clearance/certs/`, a CERTIFICATE ledger record, and a per-role table with
+  UNCERTIFIABLE rows explained and coverage lines for roles without data; exit 2 when no role
+  certified. Scoring now happens at capture (`capture --no-score` opts out), the record-only MCP
+  proxy scores its captures when given channels, `gate --trace` accepts universal traces and
+  scores them on the way in, and `Ledger.append_many` writes a batch under one lock and one fsync
+  (Phase 4.5).
 
 ### Fixed
 
