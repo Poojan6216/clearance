@@ -10,3 +10,6 @@ All notable changes to this project are documented here. The format follows
 
 - Project scaffold: `uv` + hatchling packaging, ruff, mypy `--strict`, pytest, pre-commit,
   Apache-2.0 license (BUILD_SPEC Phase 0.1).
+- Configuration model with line-numbered errors, duplicate-key rejection and stable round
+  trips; `clearance` CLI skeleton with all nine subcommands; JSON logging to stderr;
+  `clearance.yaml.example` (Phase 0.2).

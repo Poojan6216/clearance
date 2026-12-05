@@ -1,0 +1,78 @@
+# clearance.yaml — Clearance configuration, schema version 1.
+#
+# `roles.*.alpha` is the product in six lines of YAML: your team states its error budget per
+# argument role out loud. Clearance either certifies a threshold that meets it, or says it
+# cannot (UNCERTIFIABLE) and tells you how many more labeled runs you need. Nobody types 0.9.
+#
+# Unknown keys are errors. Every validation problem names the field and the line.
+
+version: 1
+
+# Probability that the certificate as a whole is wrong (some role's realized error exceeds
+# its alpha). The global certificate holds with probability >= 1 - delta.
+delta: 0.05
+
+# Which error rate the certificate bounds.
+#   selective: P(wrong | CLEARed)   — what compliance asks. Default.
+#   marginal:  P(wrong and CLEARed) — monotone in the threshold; coincides with MAPIE's LTT.
+risk: selective
+
+# Below this automation rate a role is reported UNCERTIFIABLE_RATE rather than given a
+# vacuous certificate (feasibility frontier).
+min_useful_automation: 0.10
+
+# How delta is split across roles: equal (delta / #roles) or weighted by roles.*.weight.
+# Either way the global guarantee is a union bound and is conservative.
+delta_allocation: equal
+
+# Per-role selective error budgets. These are YOUR policy. All six roles are required.
+roles:
+  target:     { alpha: 0.010 }   # recipient, account, record id, URL
+  credential: { alpha: 0.005 }   # tokens, member ids, NPIs, auth material
+  command:    { alpha: 0.005 }   # SQL, shell, API verb
+  selector:   { alpha: 0.020 }   # filters, codes, dates, enum choices
+  control:    { alpha: 0.020 }   # dry_run, force, limits, amount caps
+  content:    { alpha: 0.050 }   # free-text payloads
+
+# How arguments get roles. Tool-schema hints win; then these patterns, first match wins;
+# then `default`. Falling to the default is LOGGED as a warning naming the argument, never
+# silent: a mis-roled target is the primary attack (BUILD_SPEC Phase 7.3).
+role_assignment:
+  by_name:
+    - { pattern: "(to|recipient|account_id|url|member_id)$", role: target }
+    - { pattern: "(token|api_key|npi|secret)$",             role: credential }
+    - { pattern: "(query|sql|cmd|command)$",                 role: command }
+    - { pattern: "(code|date|id|filter|status)$",           role: selector }
+    - { pattern: "(dry_run|force|limit|amount)$",           role: control }
+  default: content
+
+# Score channels per role. Channels produce numbers; none of them asks a model whether the
+# argument is right. `verbalized` is a baseline and never belongs here.
+channels:
+  target:     [schema, grounding, agreement]
+  credential: [schema, allowlist, agreement]
+  command:    [schema, grounding, agreement]
+  selector:   [schema, grounding]
+  control:    [allowlist]
+  content:    [grounding]
+  # min | mean | weighted — FIXED before calibration and hashed into the certificate.
+  # Changing it afterwards invalidates the certificate.
+  combine: min
+
+# Local inference (Apple Silicon via MLX by default). One model resident at a time on the
+# 16 GB reference machine; capture and certify are separate passes by design.
+# Repo ids below are candidates and are verified and pinned in BUILD_SPEC Phase 3.5.
+inference:
+  checker:   { provider: mlx, model: "mlx-community/Qwen3-8B-4bit" }
+  checker_2: { provider: mlx, model: "mlx-community/gemma-3-4b-it-4bit" }   # different family
+  embedder:  { provider: mlx, model: "mlx-community/bge-small-en-v1.5-bf16" }
+  resident: 1
+
+certificate:
+  horizon_calls: 5000                               # expires after this many gated calls
+  shift_monitor: { enabled: true, window: 200, alpha_shift: 0.01 }
+
+# What happens on HOLD: exit_code (CI), callback (in-process), queue_file (JSONL for humans).
+hold:
+  mode: exit_code
+  # queue_file: .clearance/holds.jsonl

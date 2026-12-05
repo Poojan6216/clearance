@@ -77,6 +77,7 @@ src = ["src", "tests", "bench", "scripts"]
 extend-exclude = [".clearance", "*.md"]
 
 [tool.ruff.lint]
+allowed-confusables = ["α", "δ", "μ", "λ", "−", "×", "≥", "≤"]
 select = [
   "E",    # pycodestyle errors
   "W",    # pycodestyle warnings
