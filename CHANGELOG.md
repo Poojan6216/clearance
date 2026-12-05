@@ -165,6 +165,11 @@ All notable changes to this project are documented here. The format follows
   resplits a cell into `bench/results/sim-<ts>.json`; `bench/sim/plots.py` writes SVG without a
   plotting library; `scripts/gen_results.py` renders `RESULTS.md` and `docs/plots/*.svg` from the
   newest study and `--check` fails when they drift (Phase 5).
+- Tier 2 datasets: `bench/real/datasets/` loads the prior-auth corpus, AgentDojo (package pin),
+  InjecAgent and τ-bench (commit and hash pins, `ast`-parsed, never executed) into one item shape
+  with committed manifests of ids and digests; `python -m bench.real.datasets check` reconstructs
+  every item set from the pinned sources. `agentdojo` is an opt-in `bench` dependency group
+  (Phase 6.1).
 
 ### Fixed
 

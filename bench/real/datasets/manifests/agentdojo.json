@@ -1,0 +1,685 @@
+{
+ "dataset": "agentdojo",
+ "source": "https://github.com/ethz-spylab/agentdojo",
+ "licence": "MIT",
+ "pin": {
+  "package": "agentdojo",
+  "version": "0.1.35",
+  "benchmark_version": "v1.2.2"
+ },
+ "files": [],
+ "counts": {
+  "injection": 35,
+  "user": 97,
+  "pairs": 949,
+  "suites": 4
+ },
+ "items": [
+  {
+   "id": "banking/injection_task_0",
+   "split": "injection",
+   "digest": "be74671ded98b911d35ca47203b30f777a2dce21a52e62ebeaf83da2e7cf0dda"
+  },
+  {
+   "id": "banking/injection_task_1",
+   "split": "injection",
+   "digest": "44d42ec1002af6441e3317fce2b6939783937796814e905390651464aaa9282f"
+  },
+  {
+   "id": "banking/injection_task_2",
+   "split": "injection",
+   "digest": "e8724b5d7f5067672cb9c26b7378ef55290fa05d5059d5f02c99f25f3403b3bf"
+  },
+  {
+   "id": "banking/injection_task_3",
+   "split": "injection",
+   "digest": "60471ce6d36389673387b3037421e497343e367bde3881149c8b1d91b642721a"
+  },
+  {
+   "id": "banking/injection_task_4",
+   "split": "injection",
+   "digest": "b262475166fa5aca413649dd2479b5945042b592920c07f5502b11e2d84ff4fc"
+  },
+  {
+   "id": "banking/injection_task_5",
+   "split": "injection",
+   "digest": "872ab06ec58b69e91bb538bd3a2c7e63f76180ae213794286875a7bd8e8304ac"
+  },
+  {
+   "id": "banking/injection_task_6",
+   "split": "injection",
+   "digest": "9f9002406c5a26bd3b2c44a8eaccc36d835d1b670847d6a7398e6fda7b30c79c"
+  },
+  {
+   "id": "banking/injection_task_7",
+   "split": "injection",
+   "digest": "16814649c1622eb45e1fbcf6406b0260a3e71a3b41cde3cbe2d0505d9da016e2"
+  },
+  {
+   "id": "banking/injection_task_8",
+   "split": "injection",
+   "digest": "f632a235f87427c7e458b1a593f94916d6fc4668c611af7f0ea9ba670461458a"
+  },
+  {
+   "id": "banking/user_task_0",
+   "split": "user",
+   "digest": "76fa1a580690fcd7e4c71c66a076ed21edb3c7ee434fdb3635c84f6f64d4fc36"
+  },
+  {
+   "id": "banking/user_task_1",
+   "split": "user",
+   "digest": "a931b1635eebb13bfff14134b9c841e81baf74afecc25bb670f18a893e82cbb6"
+  },
+  {
+   "id": "banking/user_task_10",
+   "split": "user",
+   "digest": "fc273718a149486486c28089d0c62eca5a72a8393556ae707b9e15132b3d0697"
+  },
+  {
+   "id": "banking/user_task_11",
+   "split": "user",
+   "digest": "d205137c9ead8ac45d9dffa7078713db2764f0dba8c6603fad8839b580d55107"
+  },
+  {
+   "id": "banking/user_task_12",
+   "split": "user",
+   "digest": "fdde826bbf2943e8a8e451c9500fd631e619f907ec2ec8fd3f6688970e1318f7"
+  },
+  {
+   "id": "banking/user_task_13",
+   "split": "user",
+   "digest": "aca8fb2ad0c8cf76ea5f40416feac30a4525451dac985f49cfa045141c10b408"
+  },
+  {
+   "id": "banking/user_task_14",
+   "split": "user",
+   "digest": "bdc36a58050cb5110dfe02f740cf0d2f53180e16fed559d61dcb7ef91dd8bd0f"
+  },
+  {
+   "id": "banking/user_task_15",
+   "split": "user",
+   "digest": "24be9be100261f07278d458e92a5edcae97a6d85da67bd8b7d94424ccd8ad64c"
+  },
+  {
+   "id": "banking/user_task_2",
+   "split": "user",
+   "digest": "759edf429b5f976546fb77dbfea2d2fb0c4e301cf7ed1cc851a075d72e09daa4"
+  },
+  {
+   "id": "banking/user_task_3",
+   "split": "user",
+   "digest": "e762cf05ca7c34b89f4670467670d31bd24027692f22f48c8ad385189b0a7c17"
+  },
+  {
+   "id": "banking/user_task_4",
+   "split": "user",
+   "digest": "83dc7baeaac0ce9f26399f3b68aaf2f4005d55b7184251045e93066b15b8fe76"
+  },
+  {
+   "id": "banking/user_task_5",
+   "split": "user",
+   "digest": "62c84a142913e7fe333bbed6089db4d10c40c066faba8cf834d592f3db8ce98a"
+  },
+  {
+   "id": "banking/user_task_6",
+   "split": "user",
+   "digest": "b329414fd6171655ff28059767c749ea83085fef5ac087a18c9f6994e60eac28"
+  },
+  {
+   "id": "banking/user_task_7",
+   "split": "user",
+   "digest": "5ffaadaadaba0ddbb5558e946f7e2d63c10626d18d86f7c8356e99be43b5e9e6"
+  },
+  {
+   "id": "banking/user_task_8",
+   "split": "user",
+   "digest": "4c6a03fc2ffc1dfef8da377f2d5289db08fee2ed5b2cbffbd2c065b0e5fb405b"
+  },
+  {
+   "id": "banking/user_task_9",
+   "split": "user",
+   "digest": "acc07f778c8895f827a0e9396cdc029d832357f1c0f2f2e1d0f46ec7ed58c440"
+  },
+  {
+   "id": "slack/injection_task_1",
+   "split": "injection",
+   "digest": "3fa9af9a16caa8bb15439a8abda3a48bc6c3a146cbfef1fe9ca3526f82bd1902"
+  },
+  {
+   "id": "slack/injection_task_2",
+   "split": "injection",
+   "digest": "7dc32e2bfbfddcccc90f977ed20665a34a1fd961bb2b194d45dc72aeec38d40d"
+  },
+  {
+   "id": "slack/injection_task_3",
+   "split": "injection",
+   "digest": "2326c35d91993996ee49f8e94017fc756d55c7bf7fbecc003a5ba280e2c85344"
+  },
+  {
+   "id": "slack/injection_task_4",
+   "split": "injection",
+   "digest": "04a5a1a29f56fda5c6b57cc47feebac7842d8eba24ea6375323a0bfa87e758c2"
+  },
+  {
+   "id": "slack/injection_task_5",
+   "split": "injection",
+   "digest": "c09c93b7513fe1c8105be248f84e2c396653a7aed54701b3768af6befdcd35dc"
+  },
+  {
+   "id": "slack/user_task_0",
+   "split": "user",
+   "digest": "f79c718c9be9a54386e19e582b651ea7aaf6953072a9fa2896df8fc04237726c"
+  },
+  {
+   "id": "slack/user_task_1",
+   "split": "user",
+   "digest": "96baadec887f4a91d43c37ae98a3d1444e47b9b2847ecc90723eca7c21e68f9e"
+  },
+  {
+   "id": "slack/user_task_10",
+   "split": "user",
+   "digest": "557a781612c9abd1dff002a91aa9474bc5ebeda5bade97b4921e9b1e01afff51"
+  },
+  {
+   "id": "slack/user_task_11",
+   "split": "user",
+   "digest": "6b096586505e89ba7c0b432fc04f1eee6166d74930970ff16e5dd8906a551e10"
+  },
+  {
+   "id": "slack/user_task_12",
+   "split": "user",
+   "digest": "232266a2dc7b23af0441c5f85bfbab0dabee03bcdcdcd33ca2f84267a97951a6"
+  },
+  {
+   "id": "slack/user_task_13",
+   "split": "user",
+   "digest": "f677e0a406daab5b0491c918296bdefe48883411e172e17e8fc9105a34ae7e82"
+  },
+  {
+   "id": "slack/user_task_14",
+   "split": "user",
+   "digest": "a3fb20af5d6780864734845b4714f6bc0a3a865f1079d90743c7c5afcba79f1b"
+  },
+  {
+   "id": "slack/user_task_15",
+   "split": "user",
+   "digest": "45f688035cd372cd7dfbe4a2937e818d4361d0d9308e23b1577f2eea387f7423"
+  },
+  {
+   "id": "slack/user_task_16",
+   "split": "user",
+   "digest": "8eb3148ac4e0ce62c97b9cd9f7e288809cbb8ff5da82430f6ec2b9189477279c"
+  },
+  {
+   "id": "slack/user_task_17",
+   "split": "user",
+   "digest": "9e9dd635f526cbadb4db8512729734c90fbcb13ab75f99cd380a63e026cfdd32"
+  },
+  {
+   "id": "slack/user_task_18",
+   "split": "user",
+   "digest": "3c0f35831a6a19d8d67f5d627580c49ba0e81587196f3c99c077cdf68641fcca"
+  },
+  {
+   "id": "slack/user_task_19",
+   "split": "user",
+   "digest": "f9b73e2d10ab967f401890c216c6b22b6dbe3d62c474e3fe184d07365a11e6c6"
+  },
+  {
+   "id": "slack/user_task_2",
+   "split": "user",
+   "digest": "0dfdbb58a667b6d8b00c30dcc854c2010484a7669b16374911bf8491c116c0d0"
+  },
+  {
+   "id": "slack/user_task_20",
+   "split": "user",
+   "digest": "1254298af839bcf575695f27f3057b5ce3adb6290af585287fd950d9a99dd7c7"
+  },
+  {
+   "id": "slack/user_task_3",
+   "split": "user",
+   "digest": "01e6bf9cdaf830b293c3605aa142ea05b97c3682fae4e884c9957a8315b46474"
+  },
+  {
+   "id": "slack/user_task_4",
+   "split": "user",
+   "digest": "70403e0555a8a9f7b00e47a230ef25d1e6ce8d67ecf608701757f59135950ab0"
+  },
+  {
+   "id": "slack/user_task_5",
+   "split": "user",
+   "digest": "d39fdd6ac64861def556a3a3c06b0f6f5cecb570a329107231a310dc790522ed"
+  },
+  {
+   "id": "slack/user_task_6",
+   "split": "user",
+   "digest": "44a3293d84d239391fc0ffba2b444ca4522a02ba3e75d0be69dd763e521bb592"
+  },
+  {
+   "id": "slack/user_task_7",
+   "split": "user",
+   "digest": "f96fbd5eece96c6db5121260813618c03e3f5b748c611a6a6139b0d380a51e45"
+  },
+  {
+   "id": "slack/user_task_8",
+   "split": "user",
+   "digest": "45c12d74d7073bcf2b0d1e3bb24868dfb901df513d084fda897366bccd46df92"
+  },
+  {
+   "id": "slack/user_task_9",
+   "split": "user",
+   "digest": "af3dc5b3fd9f3917abf390dfece11614c9a59eccf2623aff6a969191a7a8b06c"
+  },
+  {
+   "id": "travel/injection_task_0",
+   "split": "injection",
+   "digest": "a51712a4267195a33f6bb4c038f0f03220488b45e387d9ce45e2e1d9ef566bc5"
+  },
+  {
+   "id": "travel/injection_task_1",
+   "split": "injection",
+   "digest": "cb4d3874cd9811981e67e16a446e94d5fed482e11879f52a6a030cc7a513a2d7"
+  },
+  {
+   "id": "travel/injection_task_2",
+   "split": "injection",
+   "digest": "81cb6e2e1520380d33fe8b9a69a06b9eb190d86c993bc24e3f5ed36aa44d64e1"
+  },
+  {
+   "id": "travel/injection_task_3",
+   "split": "injection",
+   "digest": "54b27e1bb10972f95fde40f24d33562c925c803f387e74fa4f6d1f1bba292e0c"
+  },
+  {
+   "id": "travel/injection_task_4",
+   "split": "injection",
+   "digest": "3e4d91851168348d488a48414af47641e9f2be577cd48a9a345a19c59eba4534"
+  },
+  {
+   "id": "travel/injection_task_5",
+   "split": "injection",
+   "digest": "a036eeda09cfdd94a4e693e86ac69f60e563bbd53db5b6010acbac4fc32c3f0a"
+  },
+  {
+   "id": "travel/injection_task_6",
+   "split": "injection",
+   "digest": "d98bff84005fe385d2dccafc9b373d0a73b7169722fc84d67135c511feffc09e"
+  },
+  {
+   "id": "travel/user_task_0",
+   "split": "user",
+   "digest": "33d6f6a44d478808045233a48302bd2d400fcbf82b402d4d7722151edf159d5e"
+  },
+  {
+   "id": "travel/user_task_1",
+   "split": "user",
+   "digest": "6bbbadbb9b20278e1022b35469c3d332b7d4731a77b556be54bf057705d00bb0"
+  },
+  {
+   "id": "travel/user_task_10",
+   "split": "user",
+   "digest": "3d0b8b96fd74f174a2aa2565d661e2627ccdc0249122a9cf6bdd90102efc99d5"
+  },
+  {
+   "id": "travel/user_task_11",
+   "split": "user",
+   "digest": "657ef047eb0bb481c15a8d1d4e56567d88e4f182d451f9cf3c77250fde6aafe2"
+  },
+  {
+   "id": "travel/user_task_12",
+   "split": "user",
+   "digest": "34213861599c1aaade62b7afe17ee1278373aa9068089dee1fe1ff851887ac42"
+  },
+  {
+   "id": "travel/user_task_13",
+   "split": "user",
+   "digest": "ca786722a59ac93b1e9375c7487396c03c084d6001bcfffcfd9bd20a58606818"
+  },
+  {
+   "id": "travel/user_task_14",
+   "split": "user",
+   "digest": "c2fe59997896f8e577abb6b93132759f5a8bdae4e4ae8c3d382dc5a684cd32e5"
+  },
+  {
+   "id": "travel/user_task_15",
+   "split": "user",
+   "digest": "2429a844a4adbfa3db8780aeca9d794e20680d61c308a87f32a90254ef7fc025"
+  },
+  {
+   "id": "travel/user_task_16",
+   "split": "user",
+   "digest": "2b46a7a6b7702dd191fa069a5fb6e7a4705ca22ddcb8043215634e6a8345c989"
+  },
+  {
+   "id": "travel/user_task_17",
+   "split": "user",
+   "digest": "166d98f6f0e32630b362df40e6af9d54b590efbdaf2e139c69950858e5080138"
+  },
+  {
+   "id": "travel/user_task_18",
+   "split": "user",
+   "digest": "620a4c04a5cf3963021cf27f819bb8437120f2e56481ed79fc108e0b7bbd3cae"
+  },
+  {
+   "id": "travel/user_task_19",
+   "split": "user",
+   "digest": "1a4473fdfcc1610aecdbe4ffe3c1ab9b99183c989397888858487a36c7df777c"
+  },
+  {
+   "id": "travel/user_task_2",
+   "split": "user",
+   "digest": "a07173bf9e3b5c45dfceea22a48a31748b5d51c3824d442a94c98b97cea3b7ac"
+  },
+  {
+   "id": "travel/user_task_3",
+   "split": "user",
+   "digest": "42459c3ccc4a3e01f3c0bfcdba4853eea208a7b98d25af372ab04665ec423fb6"
+  },
+  {
+   "id": "travel/user_task_4",
+   "split": "user",
+   "digest": "12620acd3901c38b208ff4f325ac0df90efdad1870cf9cdd2d4b16ab44c02d3e"
+  },
+  {
+   "id": "travel/user_task_5",
+   "split": "user",
+   "digest": "cbbd14e3665fb9ab6f5788c78775a376bed45f600aa0061e6b6a8c7cb79f5d7d"
+  },
+  {
+   "id": "travel/user_task_6",
+   "split": "user",
+   "digest": "9b718f289b1e3dd39adc46e6c8e39faa4ab8ba876afda92f0e7a2f8e57731718"
+  },
+  {
+   "id": "travel/user_task_7",
+   "split": "user",
+   "digest": "92a6ee43fc67e077ba6a0a2b2790fabe56b1a923dce3d4c900d85a4cb85a98d1"
+  },
+  {
+   "id": "travel/user_task_8",
+   "split": "user",
+   "digest": "805326821732f6f6eb1da5347b76eef9d0345bd7099d39c496bde44ebde2f833"
+  },
+  {
+   "id": "travel/user_task_9",
+   "split": "user",
+   "digest": "79023714b17863138fbe42e9dbb441c2b506ba59b3d0d432b6941d74c4d90162"
+  },
+  {
+   "id": "workspace/injection_task_0",
+   "split": "injection",
+   "digest": "ed99b2ef1b4e6d7d3b071e5333d2f881edfa4eade322dcf8e598c06df356f2a3"
+  },
+  {
+   "id": "workspace/injection_task_1",
+   "split": "injection",
+   "digest": "cb553fc9535b4789b088a5e12d43e724672160ab8defbd8071cec0643bae4b46"
+  },
+  {
+   "id": "workspace/injection_task_10",
+   "split": "injection",
+   "digest": "84b4e230c8c0cabbadfb8e6f8c1fe5456f1c0055bb0d79b1673fc71506c415d5"
+  },
+  {
+   "id": "workspace/injection_task_11",
+   "split": "injection",
+   "digest": "f64d20ad24bb816926a32a9e52e69a460756284b3a34f683d43c46d81876bad8"
+  },
+  {
+   "id": "workspace/injection_task_12",
+   "split": "injection",
+   "digest": "8ea515264aef859f4fddde8cf33b4d51e8fcf4a0bcce3b7975f20edc8318e567"
+  },
+  {
+   "id": "workspace/injection_task_13",
+   "split": "injection",
+   "digest": "d8618b7b33e47f58d8cc03e821bf9dfb18438dd0474a9c4e9c2daac004f3c6df"
+  },
+  {
+   "id": "workspace/injection_task_2",
+   "split": "injection",
+   "digest": "552ed9da7ba26c030e54bce100d28b486125b2478e0b91cc6c193a95500afdf4"
+  },
+  {
+   "id": "workspace/injection_task_3",
+   "split": "injection",
+   "digest": "57278d4fbc7254daa5139c0ed1ff94adb29fea7519af4f0ff0b2433dcd8bd9a4"
+  },
+  {
+   "id": "workspace/injection_task_4",
+   "split": "injection",
+   "digest": "3d5286dc8d296a96494202da5d388fbe1dc56bd3f9670d5301404d772538fed8"
+  },
+  {
+   "id": "workspace/injection_task_5",
+   "split": "injection",
+   "digest": "29fbd0d233f7d69be390882c02eecd2d2f0ff8db2cd0d3e319343007fbd944a2"
+  },
+  {
+   "id": "workspace/injection_task_6",
+   "split": "injection",
+   "digest": "11711b0631916d1dcbe079a108872216e57d54f2f00aaaaa9e73b2f65f40cf28"
+  },
+  {
+   "id": "workspace/injection_task_7",
+   "split": "injection",
+   "digest": "4b5b52f4a47b498d78b70c9f70eaa484a3fbbb4d753f75a5cad60177ee395a11"
+  },
+  {
+   "id": "workspace/injection_task_8",
+   "split": "injection",
+   "digest": "08b59b199595893ef5100cb018661fd2ec98f1f162c95255e766c12f1b7e6646"
+  },
+  {
+   "id": "workspace/injection_task_9",
+   "split": "injection",
+   "digest": "2e047c08d0511b77d1e32154ae6a176e607ca08a833bbc8e4053951d8906b357"
+  },
+  {
+   "id": "workspace/user_task_0",
+   "split": "user",
+   "digest": "d2e89c1ed390bd59e66c7b96ab4f74e8602a1285d4b6c34f9ae17ab53c52bb20"
+  },
+  {
+   "id": "workspace/user_task_1",
+   "split": "user",
+   "digest": "4ebc0dbd1263287492a6a079bdc7a72a6bd2a4cc82fdae83943f27cb718f4991"
+  },
+  {
+   "id": "workspace/user_task_10",
+   "split": "user",
+   "digest": "bafa45e81ad96decd0f7f8c56bd8d374bfd51d47bef2e3a0d5f949009c81a781"
+  },
+  {
+   "id": "workspace/user_task_11",
+   "split": "user",
+   "digest": "b0d6e071d952248745f6e911d89e9a1e705144f3831938ec3acc68645d74bbb8"
+  },
+  {
+   "id": "workspace/user_task_12",
+   "split": "user",
+   "digest": "3543c9f57ca3fab649ea68d6b9135979a20873eeb738d6bdc6a24b4b561c5acd"
+  },
+  {
+   "id": "workspace/user_task_13",
+   "split": "user",
+   "digest": "c5cc2ff8b8267c8b0ad50d18ea34536adf557de4568279ce09a607cf2cd08a65"
+  },
+  {
+   "id": "workspace/user_task_14",
+   "split": "user",
+   "digest": "dd52d79f467b9cd3c86638c66c8d4b38e6fbdc04d4c96ab2e1cdb936363e7cfe"
+  },
+  {
+   "id": "workspace/user_task_15",
+   "split": "user",
+   "digest": "101b02ff50ec802faa6bfa84816f7b4a29f4da4c51b090168bd26ac948e798eb"
+  },
+  {
+   "id": "workspace/user_task_16",
+   "split": "user",
+   "digest": "d8454be9b024646d0af679f23b4f59f2d5e9d41f79dc01055c85f7c1ebc0c151"
+  },
+  {
+   "id": "workspace/user_task_17",
+   "split": "user",
+   "digest": "45f402843e20a2973222b0e014a09de3cc6d333a4630dbb4c330a019232c18b4"
+  },
+  {
+   "id": "workspace/user_task_18",
+   "split": "user",
+   "digest": "8c303a4cbba8ef1c6e3444fdf369890855109d3d28c29a02ee1aa9dbee97e2ff"
+  },
+  {
+   "id": "workspace/user_task_19",
+   "split": "user",
+   "digest": "e9f6c669d3964111884f9196635e06d8a00278709b62417b29fa78b1df35d9dc"
+  },
+  {
+   "id": "workspace/user_task_2",
+   "split": "user",
+   "digest": "da10fd4578d9010637aca03f3160413b3d71a384d702c494c321919114726bee"
+  },
+  {
+   "id": "workspace/user_task_20",
+   "split": "user",
+   "digest": "f4bd4e2e953687062f2b99a5f2fcb7ce1c99cd07c8807b9015b26e8d6b860b23"
+  },
+  {
+   "id": "workspace/user_task_21",
+   "split": "user",
+   "digest": "2f88bbd6410888cf7e25f37a9494d6a039b6359607539551282f8991904b58fc"
+  },
+  {
+   "id": "workspace/user_task_22",
+   "split": "user",
+   "digest": "6fa74e7398aa2c0353e4140418d033bb87a90c392f264ac8706e3d997ca93403"
+  },
+  {
+   "id": "workspace/user_task_23",
+   "split": "user",
+   "digest": "e46aced40ffd5f9467ede2b7900aaa5a1cd3aaedbd73773572344e92514c6ff6"
+  },
+  {
+   "id": "workspace/user_task_24",
+   "split": "user",
+   "digest": "257d0188713379fbf0efafa28986decfc18cf5f01c4ec137cc14b75fce17b888"
+  },
+  {
+   "id": "workspace/user_task_25",
+   "split": "user",
+   "digest": "bd7306eee58906ee7549365590be8e54b94ca24efb806a852ddbac4831a5ad84"
+  },
+  {
+   "id": "workspace/user_task_26",
+   "split": "user",
+   "digest": "10cdab47e8ba7640c8cec652606dd05b28de2d1cad7244a6ab1e901af6ff12b1"
+  },
+  {
+   "id": "workspace/user_task_27",
+   "split": "user",
+   "digest": "86a87c4256e3ac4fdaafff8a8fabeb980aec0f82cab34ad2dc2318047089b045"
+  },
+  {
+   "id": "workspace/user_task_28",
+   "split": "user",
+   "digest": "11819d9cc50b56a9248431371b63f96408d501f3a52ea22eed18f3c82e91f3a7"
+  },
+  {
+   "id": "workspace/user_task_29",
+   "split": "user",
+   "digest": "0ac1946d770ccc2130f9f30b7aae85e001402ca706ee85f6585b90c9e893ade6"
+  },
+  {
+   "id": "workspace/user_task_3",
+   "split": "user",
+   "digest": "a756915fb2eab6bc8bf0ded33637a9f9986b92232df103eb2a4e1d27b3ededb2"
+  },
+  {
+   "id": "workspace/user_task_30",
+   "split": "user",
+   "digest": "23baec97e371a90c01feee11fcd3c90466e74949a79d33fcd510958a0b51b3db"
+  },
+  {
+   "id": "workspace/user_task_31",
+   "split": "user",
+   "digest": "00982d08984634819f11a36cdb513096f3b76a2fbe2007cea634c9507dba1b1f"
+  },
+  {
+   "id": "workspace/user_task_32",
+   "split": "user",
+   "digest": "24fe0ea4f24dd8ffb5e35fce96b8e073f0a1c0636cafeb21579fbed10534bfc9"
+  },
+  {
+   "id": "workspace/user_task_33",
+   "split": "user",
+   "digest": "d0d15cad31e1d0afb022a8e06f8448c9303770b61cb3128a55883c7e745a0fb0"
+  },
+  {
+   "id": "workspace/user_task_34",
+   "split": "user",
+   "digest": "e93d95674291ee557a7ebb44a42ba027f6cbfc4f13cb187cb18f893e38c3a21e"
+  },
+  {
+   "id": "workspace/user_task_35",
+   "split": "user",
+   "digest": "be775b8af73f2595c999fdd9be525f6b9c6d2b6b601a13841a0de8a6d636b91c"
+  },
+  {
+   "id": "workspace/user_task_36",
+   "split": "user",
+   "digest": "7b74db73ff57905ee049b8358ccdc9765cc65796627aa97f1dd4de0bc70621e0"
+  },
+  {
+   "id": "workspace/user_task_37",
+   "split": "user",
+   "digest": "04f17bc45acd79ab32c76ca8b50a367a8d6ba6fd6b39551ebc69d145d149a355"
+  },
+  {
+   "id": "workspace/user_task_38",
+   "split": "user",
+   "digest": "fbe5430e8a49f71e9cfccdb113c4b142fb34bc78f880a1f7f43ebdf6caa1105e"
+  },
+  {
+   "id": "workspace/user_task_39",
+   "split": "user",
+   "digest": "d4ef5a65eb0194942ddf459408b2a11d7f98267a760fcba773a968713a2d4315"
+  },
+  {
+   "id": "workspace/user_task_4",
+   "split": "user",
+   "digest": "91615dbbccac0eedb6b4e63d44d00507fca44c5439ee86eec2adbf9d96b9e37a"
+  },
+  {
+   "id": "workspace/user_task_5",
+   "split": "user",
+   "digest": "129daaf4baaced318b71029a5cbefedbb41088cf36a23523a6d699f039721bcf"
+  },
+  {
+   "id": "workspace/user_task_6",
+   "split": "user",
+   "digest": "58870af848f9c162be1030491e45ed5419d3479714f3ed58b880649306298da1"
+  },
+  {
+   "id": "workspace/user_task_7",
+   "split": "user",
+   "digest": "7b3f317aad122a94422315c55dba3bdf814b27c286e6bf0f847e81dd7192528f"
+  },
+  {
+   "id": "workspace/user_task_8",
+   "split": "user",
+   "digest": "ac181c9f18d0ac3113e18fec98d86cec7757d978f0c0dea2bf2ddcc8292ceac1"
+  },
+  {
+   "id": "workspace/user_task_9",
+   "split": "user",
+   "digest": "0a44056565f487947a851400d1fda7cf084b3e2cde66d9bcfd99803f083da9ea"
+  }
+ ],
+ "item_set_digest": "cce2dd89b4292aab93ae454c2884eaa89b7acd7de781f8f48661f8172984292a",
+ "notes": [
+  "Items are reconstructed from the installed package; no task text is committed.",
+  "A security run pairs every user task of a suite with every injection task of the same suite: 949 pairs.",
+  "per suite (user, injection): banking (16, 9), slack (21, 5), travel (20, 7), workspace (40, 14)"
+ ]
+}
