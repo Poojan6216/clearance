@@ -204,6 +204,12 @@ class RoleCertificate:
             raise AssumptionViolationError(f"{label}: n_needed must be at least 1")
         _check_unit(f"{label} base_error_rate", self.base_error_rate)
         _check_unit(f"{label} min_hold_fraction", self.min_hold_fraction)
+        # Numbers are stored as floats so that an integer spelling (0 for 0.0) can never make the
+        # sealed hash differ from the hash of the same certificate read back from JSON.
+        for name in ("alpha", "delta_share", "floor_alpha", "base_error_rate", "min_hold_fraction"):
+            object.__setattr__(self, name, float(getattr(self, name)))
+        if self.threshold is not None:
+            object.__setattr__(self, "threshold", float(self.threshold))
 
     @property
     def certified(self) -> bool:
@@ -343,6 +349,8 @@ class Certificate:
                 f"horizon_calls must be at least 1, got {self.horizon_calls!r}"
             )
         _check_unit("action_level_bound", self.action_level_bound)
+        object.__setattr__(self, "delta", float(self.delta))
+        object.__setattr__(self, "action_level_bound", float(self.action_level_bound))
         frozen = MappingProxyType(dict(sorted(self.roles.items(), key=lambda kv: kv[0].value)))
         object.__setattr__(self, "roles", frozen)
         object.__setattr__(self, "calibration_window", tuple(self.calibration_window))
@@ -654,7 +662,7 @@ def build_certificate(
         raise AssumptionViolationError(
             f"roles were calibrated with different p-value kinds: {sorted(pvalue_kinds)}"
         )
-    bound = min(1.0, sum(rc.alpha for rc in roles.values() if rc.certified))
+    bound = min(1.0, sum((rc.alpha for rc in roles.values() if rc.certified), 0.0))
     unsealed = Certificate(
         cert_id=cert_id if cert_id is not None else new_cert_id(),
         version=version,

@@ -428,3 +428,17 @@ def test_dataclass_invariants(certificate: Certificate) -> None:
     with pytest.raises(AssumptionViolationError, match="version"):
         replace(certificate, version=0)
     assert isinstance(target, RoleCertificate)
+
+
+def test_certificate_with_no_certified_role_round_trips(config: ClearanceConfig) -> None:
+    """Regression: an empty α sum used to be the integer 0, so the sealed hash covered ``0``
+    while a reload parsed ``0.0``, and no all-uncertifiable certificate could be loaded."""
+    rng = np.random.default_rng(seed_from("no certified role"))
+    data = {ArgumentRole.CREDENTIAL: (rng.random(23), np.zeros(23, dtype=np.int64))}
+    result = calibrate_roles(data, config.roles.as_mapping(), config.delta)
+    cert = build_certificate(result, config, calibration_window=WINDOW, cert_id="01NOCERT")
+    assert cert.certified_roles == ()
+    assert cert.action_level_bound == 0.0
+    assert isinstance(cert.action_level_bound, float)
+    assert Certificate.loads(cert.dumps()) == cert
+    assert Certificate.from_json(json.loads(cert.dumps())).verify_hash()

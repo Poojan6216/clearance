@@ -58,3 +58,12 @@ All notable changes to this project are documented here. The format follows
   three raising rules carry their rule id; verdict and evidence types (`model/verdict.py`); the
   evidence assembler and `decide()` (`gate/engine.py`); the action-level union bound
   (`gate/compose.py`); committed gate fixtures and a 45-case golden suite (Phase 2.2).
+- `decide()` verified pure: 5,000 random triples decided twice under a guard that makes the
+  clock, network, filesystem and every RNG raise, byte-identical; import and prompt purity tests
+  over `stats/` and `gate/` (Phase 2.3).
+
+### Fixed
+
+- A certificate with no certified role sealed its hash over an integer `0` bound and could not be
+  reloaded; numeric certificate fields are now stored as floats (found by the Phase 2.3
+  determinism test).

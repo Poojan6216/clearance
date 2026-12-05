@@ -159,7 +159,7 @@ def uncertifiable_role(
 def seal(
     cert_id: str, roles: dict[ArgumentRole, RoleCertificate], config: ClearanceConfig
 ) -> Certificate:
-    bound = min(1.0, sum(rc.alpha for rc in roles.values() if rc.certified))
+    bound = min(1.0, sum((rc.alpha for rc in roles.values() if rc.certified), 0.0))
     return Certificate(
         cert_id=cert_id,
         version=1,
