@@ -430,6 +430,8 @@ def test_certify_writes_a_certificate_records_it_and_prints_every_role(tmp_path:
         assert f"{role}" in table
     assert "no calibration data" in table
     assert "refused as unknown_role" in table
+    # no row is padded past its text (the captured demo page is held to the whitespace hook)
+    assert all(line == line.rstrip() for line in table.splitlines())
 
 
 # --- gate takes a universal trace -------------------------------------------------------------

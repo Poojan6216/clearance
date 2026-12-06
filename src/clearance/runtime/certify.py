@@ -387,7 +387,7 @@ def render_certify_table(certified: Certified) -> str:
     for role in ArgumentRole:
         rc = cert.roles.get(role)
         if rc is None:
-            lines.append(f"{role.value:<11}{'no calibration data':<36}")
+            lines.append(f"{role.value:<11}no calibration data")
             cov = certified.coverage.roles.get(role)
             if cov is not None:
                 lines.append(f"    {cov.describe()}")

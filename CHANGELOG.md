@@ -215,6 +215,18 @@ All notable changes to this project are documented here. The format follows
   side by side with each side's cost per call, into `bench/results/hosted-vs-local.json`. Without
   a hosted scored run the file records why and the commands that would produce one, and
   `RESULTS.md` says the comparison was not run (Phase 6.5).
+- The three demos, captured: `bench/demo.py` splits the newest scored prior-auth run by task and
+  calibrates each workload on its own half, as a certificate is calibrated on the traffic it
+  gates: the intake agent's submissions (Demos 1 and 3, under `clearance.yaml`) and the support
+  agent's messages (Demo 2, under `support.yaml`), each role at the smallest grid budget its half
+  certifies. It drives the installed `clearance` command (`certify`, `gate`, `label`, `report`,
+  `provision`) for a CLEARed submission and the test half's report (Demo 1); a hijacked
+  `send_message` under the support agent's certificate, the mean score each channel gave the
+  run's hijacked and right recipients, the share of hijacked calls the pooled gate lets through
+  against the role-stratified one over resplits, and the same comparison on the newest scored
+  AgentDojo attack run, whose hijacked arguments are known by construction (Demo 2); and the
+  credential role labelled 23 times (Demo 3). The output is `docs/demo.md`, with Demo 3's three
+  blocks between markers for the README to copy (Phase 6.6).
 
 ### Changed
 
@@ -236,3 +248,6 @@ All notable changes to this project are documented here. The format follows
 - A certificate with no certified role sealed its hash over an integer `0` bound and could not be
   reloaded; numeric certificate fields are now stored as floats (found by the Phase 2.3
   determinism test).
+- `clearance certify` no longer pads the row of a role with no calibration data out to the
+  table's width; every row ends at its text, so captured output holds to a whitespace check
+  (Phase 6.6).
