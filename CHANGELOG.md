@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
 ### Added
 
 - Project scaffold: `uv` + hatchling packaging, ruff, mypy `--strict`, pytest, pre-commit,
@@ -283,6 +285,10 @@ All notable changes to this project are documented here. The format follows
   nightly workflow that reruns the full simulation study and fails through
   `bench/sim/headline_check.py` on a headline regression beyond the committed
   `bench/sim/headline-thresholds.json` (Phase 9.3).
+- Release 0.1.0. The version in `pyproject.toml`, `clearance.__version__` and the newest
+  section of this file are checked to agree (`tests/test_package.py`). The wheel builds from
+  the repository and installs into a clean environment, where the suite passes against it.
+  The PyPI publish waits for an explicit go-ahead (Phase 9.4).
 
 ### Changed
 
