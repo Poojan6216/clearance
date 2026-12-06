@@ -18,6 +18,16 @@ All notable changes to this project are documented here. The format follows
   the hosted spend; RESULTS.md prints them beside each run's table, and
   `docs/local-inference.md` sets the measured hosted pass beside its estimate (Phase 6.5).
 
+- Phase 6.5, measured: Claude Sonnet 5.5 as the checker scored the four Phase 6.2 runs again
+  (`bench/results/scored-hosted/`, `bench/results/hosted-vs-local.json`). On the prior-auth run
+  at α = 0.05 it certifies the `target` role where the local checker cannot, and automation goes
+  from 0.0 % to 62.7 % of test calls at $0.0028 per call; on AgentDojo and InjecAgent the two
+  checkers give the same automation at every budget. RESULTS.md prints the tables, with the
+  automation difference in signed percentage points.
+- `bench/results/cost.json` books what a hosted checker spends scoring a run (`stage: checker`);
+  the scoring pass does it itself, and `python -m bench.real.agents cost --book-scored` books a
+  pass after the fact. The Phase 6.5 spend, $7.13 of the $150 budget, is booked.
+
 ### Fixed
 
 - The Anthropic adapter leaves room for thinking. Thinking counts toward `max_tokens` and the
@@ -36,6 +46,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `docs/writeup.md` calls the hosted price from the 6.4 table an estimate and sets the measured
+  one beside it.
 - The CI workflows use the Node 24 majors of their actions (checkout v5, setup-python v6,
   upload-artifact v6, setup-uv v7): GitHub is retiring Node 20 on its runners.
 

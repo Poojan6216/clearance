@@ -167,6 +167,11 @@ Token counts are the local checker's tokenizer counts of the prompts this scorin
 hosted request was made (Phase 6.5), so a hosted checker's own tokenizer, latency and answers are
 not measured here.
 
+Measured since (Phase 6.5): the same run's agreement prompts, sent to `claude-sonnet-5-5`, took 586
+input and 160 output tokens per call by its own count, thinking included: $2.77 for 1,000 runs at
+the same list price, against the $1.85 estimated above, at a median of 2.11 s per prompt (p95 3.42
+s). Automation, realized error and cost side by side: RESULTS.md, Hosted vs local checker (6.5).
+
 ## RAM tier
 
 **16 GB tier.** Machine memory 16 GB. Pass 1 peak model memory 5.26 GB with pressure `normal` while
@@ -184,7 +189,7 @@ this tier. A larger tier buys a larger or second resident model, not a different
 - The AUROC table is one corpus with a simulated agent whose error rates were chosen;
   the gate's verdicts are point estimates on that corpus, and several intervals overlap.
   Real agents' errors (Phase 6) decide whether the default lists hold.
-- The hosted costs are list prices applied to the local tokenizer's counts of the
-  same prompts; no hosted request was made. A hosted checker's own tokenizer,
-  latency and answers are Phase 6.5. Local is free per token; the machine's time
-  is the cost, and electricity is not metered here.
+- The hosted costs in the table are list prices applied to the local tokenizer's
+  counts of the same prompts; the measured hosted pass is the paragraph under it.
+  Local is free per token; the machine's time is the cost, and electricity is not
+  metered here.

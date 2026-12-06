@@ -346,3 +346,27 @@ def test_renderer_shows_each_checkers_replies_and_the_spend(measured: dict[str, 
     assert "local, " not in text  # the local configuration ran no agreement channel
     assert "The hosted checker's prompts over these runs cost $" in text
     assert "None" not in text
+
+
+def test_renderer_names_each_checker_once_in_code_and_signs_the_automation_difference(
+    measured: dict[str, Any],
+) -> None:
+    run = measured["runs"][0]
+    cells = [
+        {**run["cells"][0], "delta_automation": 0.627},
+        {**run["cells"][0], "delta_automation": -0.05},
+        {**run["cells"][0], "delta_automation": 0.0},
+    ]
+    real = {
+        "_hosted": {
+            **measured,
+            "runs": [{**run, "cells": cells}],
+            "_path": Path("hosted-vs-local.json"),
+        }
+    }
+    text = gen_results.section_real_hosted(real)
+    assert "``" not in text  # a pin is already in backticks; doubling them shows on the page
+    assert "| Δ automation (points) |" in text
+    rows = [line for line in text.splitlines() if line.startswith("| 0.")]
+    deltas = [row.split(" | ")[3] for row in rows]
+    assert deltas == ["+62.7", "-5.0", "0.0"]

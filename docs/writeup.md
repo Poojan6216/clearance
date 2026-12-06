@@ -97,9 +97,10 @@ budget can permit roughly 8% target violations when target fields are about 12% 
 The certificate is something a small team can produce on its own hardware. Pass one scores the
 captured calls with the checker model resident: 1,400 calls in 9,106.8 s (2.5 h; 9.2 calls a minute,
 peak model memory 5.26 GB). Pass two certifies with no model loaded, in 0.09 s over 301 calibration
-calls. Two-pass total: 9,107.0 s. Scoring 1,000 runs costs $0.00 locally against $0.09 for the
-cheapest hosted model on file. [local-inference.md](local-inference.md) has the latency per channel
-and the memory per model.
+calls. Two-pass total: 9,107.0 s. Scoring 1,000 runs costs $0.00 locally against an estimated $0.09
+for the cheapest hosted model on file and a measured $2.77 for `claude-sonnet-5-5`, thinking
+included. [local-inference.md](local-inference.md) has the latency per channel and the memory per
+model.
 
 ## The attacks that beat it
 

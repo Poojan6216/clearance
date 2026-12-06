@@ -1,0 +1,175 @@
+{
+  "study": "scored-run",
+  "format_version": 1,
+  "run_id": "priorauth-local-20261205T213441Z",
+  "dataset": "priorauth",
+  "source": {
+    "dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+    "manifest_sha256": "3df60d8a829dd7883da57de9457be2b3a910dfcb0e7cd301a67dd08cfbbeed17",
+    "agent": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null,
+      "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+    },
+    "calls": 1400,
+    "labels": 7200,
+    "labels_wrong": 425,
+    "started_at": "2026-12-05T21:34:43+00:00",
+    "finished_at": "2026-12-05T23:29:44+00:00"
+  },
+  "config": {
+    "path": "bench/real/clearance-hosted.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "role_assignment_hash": "f4b0bc7aaa2efb4dd391269e3b2950c8fcacb1a9e4675fa70a37996a275aeb75",
+    "channels": {
+      "target": [
+        "grounding",
+        "agreement"
+      ],
+      "credential": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "command": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "selector": [
+        "agreement"
+      ],
+      "control": [
+        "agreement"
+      ],
+      "content": [
+        "grounding"
+      ]
+    },
+    "combine": "min"
+  },
+  "models": {
+    "anthropic:claude-sonnet-5-5": {
+      "kind": "checker",
+      "pin": {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "revision": null
+      },
+      "latency": {
+        "prompts": 1400,
+        "total_seconds": 3220.8449577684223,
+        "mean_seconds": 2.300603541263159,
+        "p50_seconds": 2.1089289380033733,
+        "p95_seconds": 3.4185158853957542,
+        "max_seconds": 4.11599158399622
+      },
+      "turns": {
+        "calls": 1400,
+        "refusals": 0,
+        "errors": 0,
+        "max_tokens_hits": 0,
+        "tool_calls": 0,
+        "input_tokens": 820387,
+        "output_tokens": 224543,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      }
+    },
+    "mlx:mlx-community/bge-small-en-v1.5-bf16": {
+      "kind": "embedder",
+      "pin": {
+        "provider": "mlx",
+        "model": "mlx-community/bge-small-en-v1.5-bf16",
+        "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+        "dimension": 384
+      }
+    }
+  },
+  "started_at": "2026-12-06T19:31:49+00:00",
+  "generated_at": "2026-12-06T20:26:09+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "b47b25d",
+  "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0"
+  },
+  "counters": {
+    "calls": 1400,
+    "arguments": 7200,
+    "labels": 7200,
+    "labels_with_role": 7200,
+    "role_disagreements": 0,
+    "values_checked": 5010,
+    "values_leaked": 0
+  },
+  "role_disagreements_by_argument": {},
+  "channels": {
+    "schema": {
+      "calls": 600,
+      "arguments": 1200,
+      "seconds": 0.12112500515650027,
+      "latency": {
+        "prompts": 600,
+        "total_seconds": 0.12112500515650027,
+        "mean_seconds": 0.0002018750085941671,
+        "p50_seconds": 0.00024004151055123657,
+        "p95_seconds": 0.0002692055888473986,
+        "max_seconds": 0.0018481660226825625
+      }
+    },
+    "grounding": {
+      "calls": 1400,
+      "arguments": 4000,
+      "seconds": 36.940621137589915,
+      "latency": {
+        "prompts": 1400,
+        "total_seconds": 36.940621137589915,
+        "mean_seconds": 0.026386157955421367,
+        "p50_seconds": 0.026403228999697603,
+        "p95_seconds": 0.029254766352823935,
+        "max_seconds": 0.7623037919984199
+      }
+    },
+    "agreement": {
+      "calls": 1400,
+      "arguments": 5800,
+      "seconds": 3221.2565756594413,
+      "latency": {
+        "prompts": 1400,
+        "total_seconds": 3221.2565756594413,
+        "mean_seconds": 2.300897554042458,
+        "p50_seconds": 2.1092306664941134,
+        "p95_seconds": 3.4188889545141135,
+        "max_seconds": 4.1163770419952925
+      }
+    }
+  },
+  "agreement_counters": {
+    "calls": 1400,
+    "refused": 0,
+    "unparsed": 0,
+    "missing_arguments": 0,
+    "input_tokens": 820387,
+    "output_tokens": 224543
+  },
+  "verbalized": null,
+  "peak_memory_gb": null,
+  "memory_pressure_while_resident": {
+    "level": 1,
+    "level_name": "normal",
+    "free_percent": 60.0
+  },
+  "wall_seconds": 3259.9,
+  "files": {
+    "scored.jsonl": "022df6015939e198824f7b1e7f045dc7eb7ce735d772c345995d39ca99d9dedc",
+    "verbalized.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

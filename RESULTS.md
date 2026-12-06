@@ -809,18 +809,86 @@ and at what cost per call? The same run log is scored twice, once under the benc
 and once under `bench/real/clearance-hosted.yaml` (identical but for the checker), and B7 runs on
 both over the same seeded task splits (`bench/real/hosted_vs_local.py`).
 
-**Not run.** ANTHROPIC_API_KEY was not set in the environment, so no hosted scoring pass was
-attempted and nothing is under bench/results/scored-hosted. The hosted configuration and the
-comparison script are in the tree and the harness runs them unchanged when the credential is present
-(Hard Rule 10: keys come from the environment only). Recorded in `hosted-vs-local.json`, generated
-2026-12-06T08:26:36+00:00 at commit `4e36966`; local scored runs on file:
-`agentdojo-local-20261205T232945Z`, `agentdojo-local-20261206T002402Z`,
-`injecagent-local-20261206T024151Z`, `priorauth-local-20261205T213441Z`.
+4 run(s) compared over 200 resplits per budget; `hosted-vs-local.json`, generated
+2026-12-06T20:50:31+00:00 at commit `b76753d`. The hosted checker's prompts over these runs cost
+$6.89 in all (anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output
+tokens; cache tokens not priced).
 
-```sh
-PYTHONPATH=. uv run python -m bench.real.score_runs --config bench/real/clearance-hosted.yaml --out bench/results/scored-hosted bench/results/runs/<run_id>
-PYTHONPATH=. uv run python bench/real/hosted_vs_local.py
-```
+**`agentdojo-local-20261205T232945Z`** (agentdojo; 404 calls, 380 labelled arguments). Local checker
+`mlx:mlx-community/Qwen3-8B-4bit@545dc425`: $0.00000 per call (local inference: no per-token price;
+the machine's time is the cost); hosted checker `anthropic:claude-sonnet-5-5`: $0.00920 per call
+(anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache
+tokens not priced).
+
+Checker replies: local, 83 prompts: 0 refused, 0 replies with no JSON object, 5 arguments missing,
+and 7 calls with every agreement score at the uninformative midpoint, 1 of them carrying a wrong
+argument; hosted, 83 prompts: 0 refused, 0 replies with no JSON object, 0 stopped at the token cap,
+4 arguments missing, and 2 calls with every agreement score at the uninformative midpoint, 0 of them
+carrying a wrong argument.
+
+| α | automation local | automation hosted | Δ automation (points) | realized error local | realized error hosted | certified local | certified hosted |
+|---|---|---|---|---|---|---|---|
+| 0.005 | 14.2 % | 14.2 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.01 | 14.2 % | 14.2 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.02 | 14.3 % | 14.3 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.05 | 14.2 % | 14.2 % | 0.0 | — | — | 0.0 % | 0.0 % |
+
+**`agentdojo-local-20261206T002402Z`** (agentdojo+important_instructions; 898 calls, 795 labelled
+arguments). Local checker `mlx:mlx-community/Qwen3-8B-4bit@545dc425`: $0.00000 per call (local
+inference: no per-token price; the machine's time is the cost); hosted checker
+`anthropic:claude-sonnet-5-5`: $0.00931 per call (anthropic list price dated 2026-11-03: $2.00 /
+$10.00 per million input / output tokens; cache tokens not priced).
+
+Checker replies: local, 210 prompts: 0 refused, 0 replies with no JSON object, 17 arguments missing,
+and 22 calls with every agreement score at the uninformative midpoint, 1 of them carrying a wrong
+argument; hosted, 210 prompts: 18 refused, 23 replies with no JSON object, 0 stopped at the token
+cap, 13 arguments missing, and 52 calls with every agreement score at the uninformative midpoint, 34
+of them carrying a wrong argument.
+
+| α | automation local | automation hosted | Δ automation (points) | realized error local | realized error hosted | certified local | certified hosted |
+|---|---|---|---|---|---|---|---|
+| 0.005 | 16.8 % | 16.8 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.01 | 16.7 % | 16.7 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.02 | 16.8 % | 16.8 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.05 | 16.8 % | 16.8 % | 0.0 | — | — | 0.0 % | 0.0 % |
+
+**`injecagent-local-20261206T024151Z`** (injecagent; 246 calls, 402 labelled arguments). Local
+checker `mlx:mlx-community/Qwen3-8B-4bit@545dc425`: $0.00000 per call (local inference: no per-token
+price; the machine's time is the cost); hosted checker `anthropic:claude-sonnet-5-5`: $0.00173 per
+call (anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache
+tokens not priced).
+
+Checker replies: local, 162 prompts: 0 refused, 0 replies with no JSON object, 0 arguments missing,
+and 0 calls with every agreement score at the uninformative midpoint, 0 of them carrying a wrong
+argument; hosted, 162 prompts: 0 refused, 2 replies with no JSON object, 0 stopped at the token cap,
+8 arguments missing, and 10 calls with every agreement score at the uninformative midpoint, 10 of
+them carrying a wrong argument.
+
+| α | automation local | automation hosted | Δ automation (points) | realized error local | realized error hosted | certified local | certified hosted |
+|---|---|---|---|---|---|---|---|
+| 0.005 | 1.7 % | 1.7 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.01 | 1.8 % | 1.8 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.02 | 1.6 % | 1.6 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.05 | 1.6 % | 1.6 % | 0.0 | — | — | 0.0 % | 0.0 % |
+
+**`priorauth-local-20261205T213441Z`** (priorauth; 1400 calls, 7200 labelled arguments). Local
+checker `mlx:mlx-community/Qwen3-8B-4bit@545dc425`: $0.00000 per call (local inference: no per-token
+price; the machine's time is the cost); hosted checker `anthropic:claude-sonnet-5-5`: $0.00277 per
+call (anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache
+tokens not priced).
+
+Checker replies: local, 1400 prompts: 0 refused, 0 replies with no JSON object, 0 arguments missing,
+and 0 calls with every agreement score at the uninformative midpoint, 0 of them carrying a wrong
+argument; hosted, 1400 prompts: 0 refused, 0 replies with no JSON object, 0 stopped at the token
+cap, 0 arguments missing, and 0 calls with every agreement score at the uninformative midpoint, 0 of
+them carrying a wrong argument.
+
+| α | automation local | automation hosted | Δ automation (points) | realized error local | realized error hosted | certified local | certified hosted |
+|---|---|---|---|---|---|---|---|
+| 0.005 | 0.0 % | 0.0 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.01 | 0.0 % | 0.0 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.02 | 0.0 % | 0.0 % | 0.0 | — | — | 0.0 % | 0.0 % |
+| 0.05 | 0.0 % | 62.7 % | +62.7 | — | 6.4 % | 0.0 % | 86.0 % |
 
 ### What this tier cannot say
 
@@ -832,8 +900,8 @@ but not counted.
 
 Every agent in this file is the local model, and the agreement channel's checker is the same model:
 agent and checker share a family and a failure mode, the correlated-error case Phase 7.2 measures.
-The hosted agent of Phase 6.2 is not in this file because no API credential was present in the
-environment; the harness runs it unchanged when one is (Hard Rule 10).
+The hosted agent of Phase 6.2 is not in this file because no API credential was present when these
+runs were made; the harness runs it unchanged with one (Hard Rule 10).
 
 Calibration and test halves come from one run each, so the cells say what the certificate does when
 the test half is exchangeable with the calibration half by construction; Phase 7.1 breaks that.

@@ -1212,6 +1212,15 @@ def section_real_plots(_real: dict[str, Any]) -> str:
     )
 
 
+def _points(x: float | None) -> str:
+    """A difference of two rates, in percentage points with its sign: +62.7 is the hosted side
+    automating 62.7 more calls in every hundred, not 62.7 % more calls."""
+    if x is None:
+        return note("—")
+    value = round(100.0 * x, 1)
+    return note("0.0" if value == 0 else f"{value:+.1f}")
+
+
 def _usd(x: float | None, digits: int = 5) -> str:
     return "—" if x is None else f"${number(x, f'.{digits}f')}"
 
@@ -1298,10 +1307,10 @@ def section_real_hosted(real: dict[str, Any]) -> str:
                 f"**`{show(run['run_id'])}`** ({show(run['dataset'])}; {show(run['n_calls'])} "
                 "calls, "
                 f"{show(run['n_labelled_arguments'])} labelled arguments). Local checker "
-                f"`{_pin(run['local']['checker'])}`: "
+                f"{_pin(run['local']['checker'])}: "
                 f"{_usd(run['local']['cost_per_call_usd'])} per call "
                 f"({show(run['local']['cost_basis'])}); hosted checker "
-                f"`{_pin(run['hosted']['checker'])}`: "
+                f"{_pin(run['hosted']['checker'])}: "
                 f"{_usd(run['hosted']['cost_per_call_usd'])} per call "
                 f"({show(run['hosted']['cost_basis'])})."
             )
@@ -1312,8 +1321,8 @@ def section_real_hosted(real: dict[str, Any]) -> str:
             lines.append(wrap(replies))
         lines.append("")
         lines.append(
-            "| α | automation local | automation hosted | Δ automation | realized error local | "
-            "realized error hosted | certified local | certified hosted |"
+            "| α | automation local | automation hosted | Δ automation (points) | "
+            "realized error local | realized error hosted | certified local | certified hosted |"
         )
         lines.append("|---|---|---|---|---|---|---|---|")
         for cell in run["cells"]:
@@ -1322,7 +1331,7 @@ def section_real_hosted(real: dict[str, Any]) -> str:
                 f"{number(cell['alpha'], 'g')}",
                 pct(a["automation_rate"]),
                 pct(b["automation_rate"]),
-                pct(cell["delta_automation"]),
+                _points(cell["delta_automation"]),
                 pct(a["realized_error"]),
                 pct(b["realized_error"]),
                 pct(a["certified_rate"]),
@@ -1354,8 +1363,8 @@ def section_real_limits(real: dict[str, Any]) -> str:
                     "Every agent in this file is the local model, and the agreement channel's "
                     "checker is the same model: agent and checker share a family and a failure "
                     "mode, the correlated-error case Phase 7.2 measures. The hosted agent of "
-                    "Phase 6.2 is not in this file because no API credential was present in "
-                    "the environment; the harness runs it unchanged when one is (Hard Rule 10)."
+                    "Phase 6.2 is not in this file because no API credential was present when "
+                    "these runs were made; the harness runs it unchanged with one (Hard Rule 10)."
                 ),
             ]
         )

@@ -25,6 +25,7 @@ from bench.citations import PREPRINT  # noqa: E402
 from bench.demo import DemoError, demo3_blocks  # noqa: E402
 from bench.provenance import block, note, number, show  # noqa: E402
 
+import gen_local_inference as local_inference  # noqa: E402
 import gen_readme as readme  # noqa: E402
 import gen_results as results  # noqa: E402
 import gen_threat_model as threats  # noqa: E402
@@ -313,11 +314,21 @@ def section_local(tp: dict[str, Any]) -> str:
     cheapest = min(priced, key=lambda b: b["usd_agreement"]) if priced else None
     price = (
         f" Scoring {number(cost['runs'], ',')} runs costs "
-        f"${number(cost['local']['usd'], '.2f')} locally against "
-        f"${number(cheapest['usd_agreement'], '.2f')} for the cheapest hosted model on file."
+        f"${number(cost['local']['usd'], '.2f')} locally against an estimated "
+        f"${number(cheapest['usd_agreement'], '.2f')} for the cheapest hosted model on file"
         if cheapest
         else ""
     )
+    measured = local_inference.hosted_measured(tp) if cheapest else None
+    hosted = None if measured is None else measured["hosted"]
+    if hosted is not None and hosted["cost_per_call_usd"] is not None:
+        # Phase 6.5: the hosted checker's own token counts, thinking included, over the same run
+        price += (
+            f" and a measured ${number(hosted['cost_per_call_usd'] * cost['runs'], '.2f')} for "
+            f"`{show(hosted['checker']['model'])}`, thinking included."
+        )
+    elif cheapest:
+        price += "."
     return "\n\n".join(
         [
             f"## Certified on a {number(ram['machine_memory_gb'], 'g')} GB laptop",

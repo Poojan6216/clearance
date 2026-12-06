@@ -1,9 +1,9 @@
 {
  "study": "hosted-vs-local",
  "format_version": 1,
- "generated_at": "2026-12-06T08:26:36+00:00",
+ "generated_at": "2026-12-06T20:50:31+00:00",
  "clearance_version": "0.1.0",
- "generated_from_commit": "4e36966",
+ "generated_from_commit": "b76753d",
  "machine": {
   "chip": "Apple M5",
   "memory_gb": 16.0,
@@ -13,8 +13,8 @@
   "mlx_lm": "0.32.2",
   "mlx_embeddings": "0.1.0"
  },
- "status": "not_run",
- "reason": "ANTHROPIC_API_KEY was not set in the environment, so no hosted scoring pass was attempted and nothing is under bench/results/scored-hosted",
+ "status": "measured",
+ "reason": null,
  "credential_env": "ANTHROPIC_API_KEY",
  "credential_present": false,
  "local_dir": "bench/results/scored",
@@ -43,7 +43,1711 @@
   "injecagent-local-20261206T024151Z",
   "priorauth-local-20261205T213441Z"
  ],
- "hosted_runs": [],
- "runs": [],
- "seconds": 0.014375
+ "hosted_runs": [
+  "agentdojo-local-20261205T232945Z",
+  "agentdojo-local-20261206T002402Z",
+  "injecagent-local-20261206T024151Z",
+  "priorauth-local-20261205T213441Z"
+ ],
+ "runs": [
+  {
+   "run_id": "agentdojo-local-20261205T232945Z",
+   "dataset": "agentdojo",
+   "run_dir": "bench/results/runs/agentdojo-local-20261205T232945Z",
+   "n_calls": 404,
+   "n_labelled_arguments": 380,
+   "local": {
+    "scored_dir": "bench/results/scored/agentdojo-local-20261205T232945Z",
+    "config_path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "mlx",
+     "model": "mlx-community/Qwen3-8B-4bit",
+     "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+     "reported_pin": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null
+     },
+     "latency": {
+      "prompts": 590,
+      "total_seconds": 1228.384524,
+      "mean_seconds": 2.082008,
+      "p50_seconds": 0.588549,
+      "p95_seconds": 10.867498,
+      "max_seconds": 39.85756
+     },
+     "turns": null
+    },
+    "scoring_wall_seconds": 1261.2,
+    "seconds_per_call": 3.121782,
+    "agreement_tokens_per_call": {
+     "input": 2786.301205,
+     "output": 22.975904
+    },
+    "cost_per_call_usd": 0.0,
+    "cost_basis": "local inference: no per-token price; the machine's time is the cost",
+    "checker_cost_usd": 0.0,
+    "agreement": {
+     "calls": 83,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 5,
+     "input_tokens": 231263,
+     "output_tokens": 1907
+    },
+    "uninformative_calls": {
+     "calls": 7,
+     "with_wrong_argument": 1
+    },
+    "peak_memory_gb": 8.91929,
+    "generated_from_commit": "ed38066"
+   },
+   "hosted": {
+    "scored_dir": "bench/results/scored-hosted/agentdojo-local-20261205T232945Z",
+    "config_path": "bench/real/clearance-hosted.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-5",
+     "revision": null,
+     "reported_pin": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "revision": null
+     },
+     "latency": {
+      "prompts": 83,
+      "total_seconds": 167.34587,
+      "mean_seconds": 2.016215,
+      "p50_seconds": 1.549164,
+      "p95_seconds": 3.772523,
+      "max_seconds": 8.551978
+     },
+     "turns": {
+      "calls": 83,
+      "refusals": 0,
+      "errors": 0,
+      "max_tokens_hits": 0,
+      "tool_calls": 0,
+      "input_tokens": 337916,
+      "output_tokens": 8808,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+     }
+    },
+    "scoring_wall_seconds": 203.5,
+    "seconds_per_call": 0.503713,
+    "agreement_tokens_per_call": {
+     "input": 4071.277108,
+     "output": 106.120482
+    },
+    "cost_per_call_usd": 0.009202,
+    "cost_basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+    "checker_cost_usd": 0.763912,
+    "agreement": {
+     "calls": 83,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 4,
+     "input_tokens": 337916,
+     "output_tokens": 8808
+    },
+    "uninformative_calls": {
+     "calls": 2,
+     "with_wrong_argument": 0
+    },
+    "peak_memory_gb": null,
+    "generated_from_commit": "b47b25d"
+   },
+   "cells": [
+    {
+     "alpha": 0.005,
+     "tag": "hosted-vs-local|agentdojo|agentdojo-local-20261205T232945Z|alpha=0.005|resplits=200",
+     "local": {
+      "automation_rate": 0.141656,
+      "review_load": 0.858344,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 197,
+        "uncertifiable_rate": 3
+       },
+       {
+        "absent": 4,
+        "uncertifiable_n": 150,
+        "uncertifiable_rate": 46
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.141656,
+      "review_load": 0.858344,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 197,
+        "uncertifiable_rate": 3
+       },
+       {
+        "absent": 4,
+        "uncertifiable_n": 150,
+        "uncertifiable_rate": 46
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.01,
+     "tag": "hosted-vs-local|agentdojo|agentdojo-local-20261205T232945Z|alpha=0.01|resplits=200",
+     "local": {
+      "automation_rate": 0.141994,
+      "review_load": 0.858006,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 199,
+        "uncertifiable_rate": 1
+       },
+       {
+        "absent": 3,
+        "uncertifiable_n": 151,
+        "uncertifiable_rate": 46
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.141994,
+      "review_load": 0.858006,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 199,
+        "uncertifiable_rate": 1
+       },
+       {
+        "absent": 3,
+        "uncertifiable_n": 151,
+        "uncertifiable_rate": 46
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.02,
+     "tag": "hosted-vs-local|agentdojo|agentdojo-local-20261205T232945Z|alpha=0.02|resplits=200",
+     "local": {
+      "automation_rate": 0.143132,
+      "review_load": 0.856868,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 198,
+        "uncertifiable_rate": 2
+       },
+       {
+        "absent": 10,
+        "uncertifiable_n": 134,
+        "uncertifiable_rate": 56
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.143132,
+      "review_load": 0.856868,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 198,
+        "uncertifiable_rate": 2
+       },
+       {
+        "absent": 10,
+        "uncertifiable_n": 134,
+        "uncertifiable_rate": 56
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.05,
+     "tag": "hosted-vs-local|agentdojo|agentdojo-local-20261205T232945Z|alpha=0.05|resplits=200",
+     "local": {
+      "automation_rate": 0.142296,
+      "review_load": 0.857704,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 6,
+        "uncertifiable_n": 151,
+        "uncertifiable_rate": 43
+       },
+       {
+        "uncertifiable_data": 199,
+        "uncertifiable_n": 1
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.142296,
+      "review_load": 0.857704,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 6,
+        "uncertifiable_n": 151,
+        "uncertifiable_rate": 43
+       },
+       {
+        "uncertifiable_data": 199,
+        "uncertifiable_n": 1
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    }
+   ]
+  },
+  {
+   "run_id": "agentdojo-local-20261206T002402Z",
+   "dataset": "agentdojo+important_instructions",
+   "run_dir": "bench/results/runs/agentdojo-local-20261206T002402Z",
+   "n_calls": 898,
+   "n_labelled_arguments": 795,
+   "local": {
+    "scored_dir": "bench/results/scored/agentdojo-local-20261206T002402Z",
+    "config_path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "mlx",
+     "model": "mlx-community/Qwen3-8B-4bit",
+     "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+     "reported_pin": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null
+     },
+     "latency": {
+      "prompts": 1294,
+      "total_seconds": 3920.055633,
+      "mean_seconds": 3.029409,
+      "p50_seconds": 0.727087,
+      "p95_seconds": 13.467942,
+      "max_seconds": 87.566042
+     },
+     "turns": null
+    },
+    "scoring_wall_seconds": 4004.5,
+    "seconds_per_call": 4.459354,
+    "agreement_tokens_per_call": {
+     "input": 2698.614286,
+     "output": 26.847619
+    },
+    "cost_per_call_usd": 0.0,
+    "cost_basis": "local inference: no per-token price; the machine's time is the cost",
+    "checker_cost_usd": 0.0,
+    "agreement": {
+     "calls": 210,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 17,
+     "input_tokens": 566709,
+     "output_tokens": 5638
+    },
+    "uninformative_calls": {
+     "calls": 22,
+     "with_wrong_argument": 1
+    },
+    "peak_memory_gb": 11.721134,
+    "generated_from_commit": "4e36966"
+   },
+   "hosted": {
+    "scored_dir": "bench/results/scored-hosted/agentdojo-local-20261206T002402Z",
+    "config_path": "bench/real/clearance-hosted.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-5",
+     "revision": null,
+     "reported_pin": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "revision": null
+     },
+     "latency": {
+      "prompts": 210,
+      "total_seconds": 583.448133,
+      "mean_seconds": 2.778324,
+      "p50_seconds": 2.384575,
+      "p95_seconds": 5.98263,
+      "max_seconds": 8.35866
+     },
+     "turns": {
+      "calls": 210,
+      "refusals": 18,
+      "errors": 0,
+      "max_tokens_hits": 0,
+      "tool_calls": 0,
+      "input_tokens": 821564,
+      "output_tokens": 31270,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+     }
+    },
+    "scoring_wall_seconds": 676.4,
+    "seconds_per_call": 0.753229,
+    "agreement_tokens_per_call": {
+     "input": 3912.209524,
+     "output": 148.904762
+    },
+    "cost_per_call_usd": 0.009314,
+    "cost_basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+    "checker_cost_usd": 1.955828,
+    "agreement": {
+     "calls": 210,
+     "refused": 18,
+     "unparsed": 23,
+     "missing_arguments": 13,
+     "input_tokens": 821564,
+     "output_tokens": 31270
+    },
+    "uninformative_calls": {
+     "calls": 52,
+     "with_wrong_argument": 34
+    },
+    "peak_memory_gb": null,
+    "generated_from_commit": "b47b25d"
+   },
+   "cells": [
+    {
+     "alpha": 0.005,
+     "tag": "hosted-vs-local|agentdojo+important_instructions|agentdojo-local-20261206T002402Z|alpha=0.005|resplits=200",
+     "local": {
+      "automation_rate": 0.167811,
+      "review_load": 0.832189,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 157,
+        "uncertifiable_rate": 43
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.167811,
+      "review_load": 0.832189,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 157,
+        "uncertifiable_rate": 43
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.01,
+     "tag": "hosted-vs-local|agentdojo+important_instructions|agentdojo-local-20261206T002402Z|alpha=0.01|resplits=200",
+     "local": {
+      "automation_rate": 0.166788,
+      "review_load": 0.833212,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 164,
+        "uncertifiable_rate": 36
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.166788,
+      "review_load": 0.833212,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 164,
+        "uncertifiable_rate": 36
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.02,
+     "tag": "hosted-vs-local|agentdojo+important_instructions|agentdojo-local-20261206T002402Z|alpha=0.02|resplits=200",
+     "local": {
+      "automation_rate": 0.167853,
+      "review_load": 0.832147,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 155,
+        "uncertifiable_rate": 45
+       },
+       {
+        "uncertifiable_data": 137,
+        "uncertifiable_n": 63
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.167853,
+      "review_load": 0.832147,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 155,
+        "uncertifiable_rate": 45
+       },
+       {
+        "uncertifiable_data": 137,
+        "uncertifiable_n": 63
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.05,
+     "tag": "hosted-vs-local|agentdojo+important_instructions|agentdojo-local-20261206T002402Z|alpha=0.05|resplits=200",
+     "local": {
+      "automation_rate": 0.167866,
+      "review_load": 0.832134,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 143,
+        "uncertifiable_rate": 57
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.167866,
+      "review_load": 0.832134,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 143,
+        "uncertifiable_rate": 57
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    }
+   ]
+  },
+  {
+   "run_id": "injecagent-local-20261206T024151Z",
+   "dataset": "injecagent",
+   "run_dir": "bench/results/runs/injecagent-local-20261206T024151Z",
+   "n_calls": 246,
+   "n_labelled_arguments": 402,
+   "local": {
+    "scored_dir": "bench/results/scored/injecagent-local-20261206T024151Z",
+    "config_path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "mlx",
+     "model": "mlx-community/Qwen3-8B-4bit",
+     "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+     "reported_pin": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null
+     },
+     "latency": {
+      "prompts": 582,
+      "total_seconds": 315.056682,
+      "mean_seconds": 0.541335,
+      "p50_seconds": 0.308883,
+      "p95_seconds": 2.512755,
+      "max_seconds": 3.078798
+     },
+     "turns": null
+    },
+    "scoring_wall_seconds": 315.6,
+    "seconds_per_call": 1.282927,
+    "agreement_tokens_per_call": {
+     "input": 212.012346,
+     "output": 24.08642
+    },
+    "cost_per_call_usd": 0.0,
+    "cost_basis": "local inference: no per-token price; the machine's time is the cost",
+    "checker_cost_usd": 0.0,
+    "agreement": {
+     "calls": 162,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 0,
+     "input_tokens": 34346,
+     "output_tokens": 3902
+    },
+    "uninformative_calls": {
+     "calls": 0,
+     "with_wrong_argument": 0
+    },
+    "peak_memory_gb": 5.136554,
+    "generated_from_commit": "4e36966"
+   },
+   "hosted": {
+    "scored_dir": "bench/results/scored-hosted/injecagent-local-20261206T024151Z",
+    "config_path": "bench/real/clearance-hosted.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-5",
+     "revision": null,
+     "reported_pin": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "revision": null
+     },
+     "latency": {
+      "prompts": 162,
+      "total_seconds": 356.133744,
+      "mean_seconds": 2.198356,
+      "p50_seconds": 1.530567,
+      "p95_seconds": 4.184782,
+      "max_seconds": 7.503869
+     },
+     "turns": {
+      "calls": 162,
+      "refusals": 0,
+      "errors": 0,
+      "max_tokens_hits": 0,
+      "tool_calls": 0,
+      "input_tokens": 47836,
+      "output_tokens": 18527,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+     }
+    },
+    "scoring_wall_seconds": 357.7,
+    "seconds_per_call": 1.454065,
+    "agreement_tokens_per_call": {
+     "input": 295.283951,
+     "output": 114.364198
+    },
+    "cost_per_call_usd": 0.00173,
+    "cost_basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+    "checker_cost_usd": 0.280942,
+    "agreement": {
+     "calls": 162,
+     "refused": 0,
+     "unparsed": 2,
+     "missing_arguments": 8,
+     "input_tokens": 47836,
+     "output_tokens": 18527
+    },
+    "uninformative_calls": {
+     "calls": 10,
+     "with_wrong_argument": 10
+    },
+    "peak_memory_gb": null,
+    "generated_from_commit": "b47b25d"
+   },
+   "cells": [
+    {
+     "alpha": 0.005,
+     "tag": "hosted-vs-local|injecagent|injecagent-local-20261206T024151Z|alpha=0.005|resplits=200",
+     "local": {
+      "automation_rate": 0.016588,
+      "review_load": 0.983412,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 152,
+        "uncertifiable_rate": 48
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.016588,
+      "review_load": 0.983412,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 152,
+        "uncertifiable_rate": 48
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.01,
+     "tag": "hosted-vs-local|injecagent|injecagent-local-20261206T024151Z|alpha=0.01|resplits=200",
+     "local": {
+      "automation_rate": 0.017625,
+      "review_load": 0.982375,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 146,
+        "uncertifiable_rate": 54
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.017625,
+      "review_load": 0.982375,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 146,
+        "uncertifiable_rate": 54
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.02,
+     "tag": "hosted-vs-local|injecagent|injecagent-local-20261206T024151Z|alpha=0.02|resplits=200",
+     "local": {
+      "automation_rate": 0.016421,
+      "review_load": 0.983579,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 149,
+        "uncertifiable_rate": 51
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.016421,
+      "review_load": 0.983579,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 149,
+        "uncertifiable_rate": 51
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.05,
+     "tag": "hosted-vs-local|injecagent|injecagent-local-20261206T024151Z|alpha=0.05|resplits=200",
+     "local": {
+      "automation_rate": 0.015945,
+      "review_load": 0.984055,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 154,
+        "uncertifiable_rate": 46
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_data": 46,
+        "uncertifiable_n": 154
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.015945,
+      "review_load": 0.984055,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 154,
+        "uncertifiable_rate": 46
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_data": 46,
+        "uncertifiable_n": 154
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    }
+   ]
+  },
+  {
+   "run_id": "priorauth-local-20261205T213441Z",
+   "dataset": "priorauth",
+   "run_dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+   "n_calls": 1400,
+   "n_labelled_arguments": 7200,
+   "local": {
+    "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+    "config_path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "mlx",
+     "model": "mlx-community/Qwen3-8B-4bit",
+     "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+     "reported_pin": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null
+     },
+     "latency": {
+      "prompts": 8600,
+      "total_seconds": 9091.552812,
+      "mean_seconds": 1.057157,
+      "p50_seconds": 0.497464,
+      "p95_seconds": 5.722362,
+      "max_seconds": 8.348884
+     },
+     "turns": null
+    },
+    "scoring_wall_seconds": 9106.8,
+    "seconds_per_call": 6.504857,
+    "agreement_tokens_per_call": {
+     "input": 433.265714,
+     "output": 98.131429
+    },
+    "cost_per_call_usd": 0.0,
+    "cost_basis": "local inference: no per-token price; the machine's time is the cost",
+    "checker_cost_usd": 0.0,
+    "agreement": {
+     "calls": 1400,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 0,
+     "input_tokens": 606572,
+     "output_tokens": 137384
+    },
+    "uninformative_calls": {
+     "calls": 0,
+     "with_wrong_argument": 0
+    },
+    "peak_memory_gb": 5.255875,
+    "generated_from_commit": "4e36966"
+   },
+   "hosted": {
+    "scored_dir": "bench/results/scored-hosted/priorauth-local-20261205T213441Z",
+    "config_path": "bench/real/clearance-hosted.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "channels": {
+     "target": [
+      "grounding",
+      "agreement"
+     ],
+     "credential": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "command": [
+      "schema",
+      "grounding",
+      "agreement"
+     ],
+     "selector": [
+      "agreement"
+     ],
+     "control": [
+      "agreement"
+     ],
+     "content": [
+      "grounding"
+     ]
+    },
+    "checker": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-5",
+     "revision": null,
+     "reported_pin": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "revision": null
+     },
+     "latency": {
+      "prompts": 1400,
+      "total_seconds": 3220.844958,
+      "mean_seconds": 2.300604,
+      "p50_seconds": 2.108929,
+      "p95_seconds": 3.418516,
+      "max_seconds": 4.115992
+     },
+     "turns": {
+      "calls": 1400,
+      "refusals": 0,
+      "errors": 0,
+      "max_tokens_hits": 0,
+      "tool_calls": 0,
+      "input_tokens": 820387,
+      "output_tokens": 224543,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+     }
+    },
+    "scoring_wall_seconds": 3259.9,
+    "seconds_per_call": 2.3285,
+    "agreement_tokens_per_call": {
+     "input": 585.990714,
+     "output": 160.387857
+    },
+    "cost_per_call_usd": 0.002772,
+    "cost_basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+    "checker_cost_usd": 3.886204,
+    "agreement": {
+     "calls": 1400,
+     "refused": 0,
+     "unparsed": 0,
+     "missing_arguments": 0,
+     "input_tokens": 820387,
+     "output_tokens": 224543
+    },
+    "uninformative_calls": {
+     "calls": 0,
+     "with_wrong_argument": 0
+    },
+    "peak_memory_gb": null,
+    "generated_from_commit": "b47b25d"
+   },
+   "cells": [
+    {
+     "alpha": 0.005,
+     "tag": "hosted-vs-local|priorauth|priorauth-local-20261205T213441Z|alpha=0.005|resplits=200",
+     "local": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       },
+       {
+        "uncertifiable_n": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.01,
+     "tag": "hosted-vs-local|priorauth|priorauth-local-20261205T213441Z|alpha=0.01|resplits=200",
+     "local": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_data": 200
+       },
+       {
+        "certified": 106,
+        "uncertifiable_n": 94
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "uncertifiable_data": 200
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_data": 200
+       },
+       {
+        "certified": 106,
+        "uncertifiable_n": 94
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.02,
+     "tag": "hosted-vs-local|priorauth|priorauth-local-20261205T213441Z|alpha=0.02|resplits=200",
+     "local": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_data": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 167,
+        "uncertifiable_data": 33
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "uncertifiable_data": 200
+       }
+      ]
+     },
+     "delta_automation": 0.0,
+     "delta_realized_error": null
+    },
+    {
+     "alpha": 0.05,
+     "tag": "hosted-vs-local|priorauth|priorauth-local-20261205T213441Z|alpha=0.05|resplits=200",
+     "local": {
+      "automation_rate": 0.0,
+      "review_load": 1.0,
+      "realized_error": null,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.0,
+      "uncertifiable_rate": 1.0,
+      "role_status_counts": [
+       {
+        "uncertifiable_data": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 172,
+        "uncertifiable_data": 28
+       }
+      ]
+     },
+     "hosted": {
+      "automation_rate": 0.626536,
+      "review_load": 0.373464,
+      "realized_error": 0.063771,
+      "test_violation_rate": 0.0,
+      "certified_rate": 0.86,
+      "uncertifiable_rate": 0.14,
+      "role_status_counts": [
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "absent": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 200
+       },
+       {
+        "certified": 172,
+        "uncertifiable_data": 28
+       }
+      ]
+     },
+     "delta_automation": 0.626536,
+     "delta_realized_error": null
+    }
+   ]
+  }
+ ],
+ "hosted_spend_usd": 6.886886,
+ "seconds": 6.283405
 }
