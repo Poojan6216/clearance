@@ -1272,7 +1272,7 @@ def section_provenance(results: dict[str, dict[str, Any]]) -> str:
                 f"`{show(src['scored_dir'])}` with `{show(src['config_path'])}`): agent "
                 f"`{src['agent'].get('pin', '')}`, checker `{show(src['checker'])}`, "
                 f"{count(src['calls'])} calls, {count(src['labelled_arguments'])} labelled "
-                f"arguments. Machine: {machine.get('chip', '')}, "
+                f"arguments. Machine: {datum(str(machine.get('chip') or 'unknown'))}, "
                 f"{show(machine.get('memory_gb', ''))} GB. "
                 "Regenerate with `PYTHONPATH=. uv run python bench/adversarial/run_adversarial.py` "
                 "then `PYTHONPATH=. uv run python scripts/gen_threat_model.py`.",

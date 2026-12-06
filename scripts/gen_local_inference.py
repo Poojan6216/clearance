@@ -247,7 +247,10 @@ def section_cost(tp: dict[str, Any], measured: dict[str, Any] | None = None) -> 
     m = local.get("machine") or {}
     rows = [
         [
-            f"local: {m.get('chip', 'this machine')}, {num(m.get('memory_gb'), 0)} GB",
+            (
+                f"local: {datum(str(m.get('chip') or 'this machine'))}, "
+                f"{num(m.get('memory_gb'), 0)} GB"
+            ),
             usd(local["usd"]),
             usd(local["usd"]),
             (
@@ -313,11 +316,18 @@ def measured_hosted(cost: dict[str, Any], run: dict[str, Any]) -> str:
 def section_ram(tp: dict[str, Any]) -> str:
     ram = tp["ram_tier"]
     fits = "fits" if ram["fits"] else "does not fit"
+    level = ram["pass_1_pressure_while_resident"]
+    # the kernel's pressure level is read on macOS only (bench.channels.priorauth_bench)
+    pressure_while_resident = (
+        f"with pressure `{show(level)}` while resident"
+        if level is not None
+        else "with memory pressure not sampled on this platform"
+    )
     return prose(
         f"**{datum(ram['tier']) if ram['tier'] else 'unknown'} tier.** Machine memory",
         f"{num(ram['machine_memory_gb'], 0)} GB.",
-        f"Pass 1 peak model memory {num(ram['pass_1_peak_model_memory_gb'])} GB with pressure",
-        f"`{show(ram['pass_1_pressure_while_resident'])}` while resident; Pass 2 peak RSS",
+        f"Pass 1 peak model memory {num(ram['pass_1_peak_model_memory_gb'])} GB",
+        f"{pressure_while_resident}; Pass 2 peak RSS",
         f"{num(ram['pass_2_peak_rss_gb'])} GB with no model loaded. Verdict: the two-pass",
         f"certification {show(fits)} on this tier. A larger tier buys a larger or second resident "
         "model,",
@@ -328,7 +338,7 @@ def section_ram(tp: dict[str, Any]) -> str:
 def section_machine(smoke: dict[str, Any]) -> str:
     m = smoke["machine"]
     rows = [
-        ["Chip", show(m["chip"])],
+        ["Chip", datum(str(m.get("chip") or "unknown"))],
         ["Memory", f"{num(m['memory_gb'], 0)} GB"],
         ["GPU recommended working set", f"{num(m['gpu_max_recommended_working_set_gb'])} GB"],
         ["OS", datum(m["os"])],

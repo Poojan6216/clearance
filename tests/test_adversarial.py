@@ -757,6 +757,22 @@ def test_every_number_on_the_threat_model_is_traced(quick_results: Path) -> None
     assert found == [], [(f.line, f.literal, f.context) for f in found]
 
 
+def test_a_cpu_name_with_a_bare_number_is_traced_as_data(quick_results: Path) -> None:
+    """A Linux CI runner reports its processor as, for one, "AMD EPYC 9V74 80-Core Processor":
+    its "80" is read from the results file, not typed in."""
+    results = {
+        name: {**block, "machine": {**block["machine"], "chip": "AMD EPYC 9V74 80-Core Processor"}}
+        for name, block in common.read_all(quick_results).items()
+    }
+    with recording() as rec:
+        page = gen_threat_model.render(results)
+    assert "Machine: AMD EPYC 9V74 80-Core Processor" in page
+    found = check_numbers.untraced(
+        page, rec, page="docs/threat-model.md", tasks=check_numbers.task_ids()
+    )
+    assert found == [], [(f.line, f.literal, f.context) for f in found]
+
+
 def test_threat_model_names_the_weakest_link_first(quick_results: Path) -> None:
     results = common.read_all(quick_results)
     page = gen_threat_model.render(results)

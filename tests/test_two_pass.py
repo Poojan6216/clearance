@@ -7,6 +7,7 @@ so pass 1's numbers are whatever that pass recorded and pass 2 is measured here 
 
 from __future__ import annotations
 
+import copy
 import json
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from typing import Any
 
 import pytest
 from bench.local import two_pass
+from bench.provenance import recording
 from bench.real.score_runs import Scorer, score_run
 
 from clearance.config import load_config
@@ -22,6 +24,7 @@ from tests.test_real_study import fake_factory, fake_priorauth_run, model_free_c
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import check_numbers  # noqa: E402
 import gen_local_inference  # noqa: E402
 
 
@@ -167,6 +170,27 @@ def test_sections_render_from_the_measurement(measured: tuple[Path, dict[str, An
     assert "tier.**" in ram
     for text in (latency, passes, cost, ram):
         assert "None" not in text
+
+
+def test_sections_render_a_linux_runners_machine(measured: tuple[Path, dict[str, Any]]) -> None:
+    """Off macOS no pressure level is read, and a CPU name can carry a bare number ("80-Core"):
+    the page says the level was not sampled, and the name's digits are traced as data."""
+    _, data = measured
+    linux = copy.deepcopy(data)
+    linux["ram_tier"]["pass_1_pressure_while_resident"] = None
+    machine = linux["cost"]["local"].get("machine") or {}
+    linux["cost"]["local"]["machine"] = {**machine, "chip": "AMD EPYC 9V74 80-Core Processor"}
+    with recording() as rec:
+        sections = [gen_local_inference.section_cost(linux), gen_local_inference.section_ram(linux)]
+    text = "\n\n".join(sections)
+    assert "None" not in text
+    flat = " ".join(text.split())  # the page wraps its lines
+    assert "memory pressure not sampled on this platform" in flat
+    assert "AMD EPYC 9V74 80-Core Processor" in flat
+    found = check_numbers.untraced(
+        text, rec, page="docs/local-inference.md", tasks=check_numbers.task_ids()
+    )
+    assert found == [], [(f.line, f.literal, f.context) for f in found]
 
 
 def test_cli_writes_the_file(tmp_path: Path, measured: tuple[Path, dict[str, Any]]) -> None:
