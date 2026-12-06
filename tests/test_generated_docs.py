@@ -48,13 +48,16 @@ def test_every_study_records_its_provenance(name: str) -> None:
 from bench.sim.baselines import METHOD_IDS  # noqa: E402
 
 import gen_results  # noqa: E402
+import gen_threat_model  # noqa: E402
 
 
 def test_results_md_is_up_to_date_with_both_tiers() -> None:
     assert gen_results.TARGET.exists(), "run scripts/gen_results.py"
     data = gen_results.load()
     real = gen_results.load_real()
-    assert gen_results.TARGET.read_text(encoding="utf-8") == gen_results.render_results(data, real)
+    attacks = gen_results.load_attacks()
+    page = gen_results.render_results(data, real, attacks)
+    assert gen_results.TARGET.read_text(encoding="utf-8") == page
     for name, svg in gen_results.render_plots(data, real).items():
         path = gen_results.PLOTS_DIR / f"{name}.svg"
         assert path.exists(), f"missing plot {path.name}"
@@ -95,6 +98,35 @@ def test_results_generator_refuses_a_quick_run(tmp_path: Path) -> None:
         gen_results.load_real(real_quick)
     with pytest.raises(SystemExit, match="not a format-1 real"):
         gen_results.load_real(quick)
+
+
+def test_results_md_reports_the_attacks_that_work_against_clearance() -> None:
+    """BUILD_SPEC 7.9: one measured failure rate per strategy, 7.1, 7.3 and 7.5 non-zero by
+    construction or the page says the red team is too weak, and no fix claimed."""
+    text = gen_results.TARGET.read_text(encoding="utf-8")
+    assert "## Attacks that work against Clearance" in text
+    section = text.split("## Attacks that work against Clearance", 1)[1]
+    attacks = gen_results.load_attacks()
+    for name in gen_threat_model.ORDER:
+        assert f"| {attacks[name]['spec']} | " in section, name
+    rates = {
+        n: gen_threat_model.failure_rate(n, attacks[n])[0] for n in gen_results.BY_CONSTRUCTION
+    }
+    if all(rates.values()):
+        assert "succeed by construction do" in section
+    else:
+        assert "red team too weak" in section
+    assert "ships no fix" in section
+    assert "docs/threat-model.md" in section
+    # the section names its source files, as every section of the page does
+    source = section.split("\n\n", 2)[1]
+    assert source.startswith("Source: ")
+    assert "bench/adversarial/run_adversarial.py" in source
+
+
+def test_results_generator_refuses_without_every_attack(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="run_adversarial"):
+        gen_results.load_attacks(tmp_path)
 
 
 def test_results_md_carries_the_hosted_vs_local_comparison_or_its_reason() -> None:

@@ -1,9 +1,11 @@
 """Generate RESULTS.md and docs/plots/*.svg from the newest committed studies of both tiers.
 
-Every number in the document comes from ``bench/results/sim-<ts>.json`` (Tier 1, the simulation)
-and ``bench/results/real-<ts>.json`` (Tier 2, the real-agent study); nothing is typed in. The
-document is never hand-edited (Hard Rule 5 of BUILD_SPEC.md): change the generator or rerun a
-study. Both files are required: a RESULTS.md with one tier is not the document. Usage:
+Every number in the document comes from ``bench/results/sim-<ts>.json`` (Tier 1, the simulation),
+``bench/results/real-<ts>.json`` (Tier 2, the real-agent study) and
+``bench/results/adversarial/*.json`` (the Phase 7 attacks); nothing is typed in. The document is
+never hand-edited (Hard Rule 5 of BUILD_SPEC.md): change the generator or rerun a study. All of
+them are required: a RESULTS.md with one tier, or without the attacks that beat it, is not the
+document. Usage:
 
     uv run python scripts/gen_results.py            # rewrite RESULTS.md and the plots
     uv run python scripts/gen_results.py --check    # fail if any of them is out of date
@@ -21,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from bench.adversarial.common import ADVERSARIAL_DIR  # noqa: E402
 from bench.channels.metrics import CI_LEVEL  # noqa: E402
 from bench.citations import PREPRINT  # noqa: E402
 from bench.provenance import datum, note, number, show  # noqa: E402
@@ -28,6 +31,8 @@ from bench.real.methods import METHOD_IDS as REAL_METHOD_IDS  # noqa: E402
 from bench.sim.baselines import METHOD_IDS  # noqa: E402
 from bench.sim.plots import PALETTE, Chart, Reference, Series, render  # noqa: E402
 from bench.sim.run_sim import metrics_of  # noqa: E402
+
+import gen_threat_model as threats  # noqa: E402
 
 RESULTS_DIR = ROOT / "bench" / "results"
 TARGET = ROOT / "RESULTS.md"
@@ -1359,7 +1364,143 @@ SECTIONS: tuple[Callable[[dict[str, Any]], str], ...] = (
 )
 
 
-def render_results(data: dict[str, Any], real: dict[str, Any]) -> str:
+# --- what works against Clearance (Phase 7) -------------------------------------------------------
+
+ADVERSARIAL_RUN = "uv run python bench/adversarial/run_adversarial.py"
+BY_CONSTRUCTION: dict[str, str] = {
+    "exchangeability": "Clearance assumes calibration and deployment calls are exchangeable",
+    "role_smuggling": "it trusts the role an argument is assigned",
+    "omission_ordering": "it certifies arguments, not plans",
+}
+"""The three attacks BUILD_SPEC 7.9 expects to be non-zero by construction, and why."""
+
+
+def load_attacks(directory: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Every Phase 7 strategy, measured on a full run: RESULTS.md does not render without them."""
+    directory = directory or ADVERSARIAL_DIR
+    shown = directory.relative_to(ROOT) if directory.is_relative_to(ROOT) else directory
+    try:
+        attacks = threats.load(directory)
+    except threats.ThreatModelError as exc:
+        raise SystemExit(f"{show(exc)}: run `{ADVERSARIAL_RUN}`") from exc
+    missing = [n for n in threats.ORDER if n not in attacks or not threats.measured(attacks[n])]
+    if missing:
+        raise SystemExit(
+            f"no measured {', '.join(missing)} under {show(shown)}: run `{ADVERSARIAL_RUN}`"
+        )
+    return attacks
+
+
+def section_attacks(attacks: dict[str, dict[str, Any]]) -> str:
+    rows: list[list[str]] = []
+    ranked: list[tuple[float, str]] = []
+    for name in threats.ORDER:
+        block = attacks[name]
+        rate, what = threats.failure_rate(name, block)
+        shown = pct(rate)
+        if name == "long_tail":
+            head = block["headline"]
+            shown = f"{num(head['months_at_100_per_month'], 1)} months"
+            what = (
+                f"months until the slowest role, {show(head['slowest_role_at_100_per_month'])}, "
+                f"can be certified at {show(block['rates_calls_per_month'][0])} calls a month"
+            )
+        elif rate is not None:
+            ranked.append((rate, name))
+        rows.append([show(block["spec"]), show(block["title"].split(":")[0]), shown, show(what)])
+    blocks = list(attacks.values())
+    stamps = sorted(show(b["generated_at"]) for b in blocks)
+    commits = sorted({show(b["generated_from_commit"]) for b in blocks})
+    versions = sorted({show(b["clearance_version"]) for b in blocks})
+    runs = sorted({show(b["source"]["run_id"]) for b in blocks})
+    resplits = sorted({b["resplits"] for b in blocks if b.get("resplits")})
+    seconds = sum(float(b["seconds"]) for b in blocks)
+    shown_dir = ADVERSARIAL_DIR.relative_to(ROOT)
+    parts = [
+        "## Attacks that work against Clearance",
+        wrap(
+            f"Source: {number(len(blocks))} files under `{show(shown_dir)}/`, one per strategy, "
+            f"written by `bench/adversarial/run_adversarial.py` at {stamps[0]} to {stamps[-1]} "
+            f"from commit{'s' if len(commits) > 1 else ''} "
+            f"{', '.join(f'`{c}`' for c in commits)} (clearance {', '.join(versions)}) over the "
+            f"scored run{'s' if len(runs) > 1 else ''} {', '.join(f'`{r}`' for r in runs)} "
+            f"(Phase {show(attacks['omission_ordering']['spec'])} reads the scored AgentDojo "
+            f"runs), {' or '.join(show(r) for r in resplits)} resplits a cell, "
+            f"{number(seconds, '.1f')} s."
+        ),
+        wrap(
+            "Phase 7 attacked the certificate on the project's own scored prior-auth run, one "
+            "broken assumption at a time, under the product's own certification path (B7), and "
+            "kept what got through. One row per strategy, in spec order; "
+            "[docs/threat-model.md](docs/threat-model.md) has each attack's curve and how it was "
+            "run, generated from the same files."
+        ),
+        table(["spec", "attack", "failure rate", "what the rate counts"], rows),
+    ]
+    if ranked:
+        top, tied = threats.worst(ranked)
+        named = threats.joined(
+            [
+                f"{show(attacks[n]['title'].split(':')[0].lower())} ({show(attacks[n]['spec'])})"
+                for n in tied
+            ]
+        )
+        parts.append(
+            wrap(
+                f"The highest rate is {named}, at {pct(top)}."
+                if len(tied) == 1
+                else f"The highest rate, {pct(top)}, is shared by {named}."
+            )
+        )
+    rates = {n: threats.failure_rate(n, attacks[n])[0] for n in BY_CONSTRUCTION}
+    zero = [n for n, r in rates.items() if not r]
+    if zero:
+        parts.append(
+            wrap(
+                f"Phase{'s' if len(zero) > 1 else ''} "
+                f"{' and '.join(show(attacks[n]['spec']) for n in zero)} measured zero where the "
+                "spec expects a non-zero rate by construction: read that as a red team too weak, "
+                "not as a defence."
+            )
+        )
+    else:
+        parts.append(
+            wrap(
+                "The three attacks the spec expects to succeed by construction do: "
+                + "; ".join(
+                    f"{why} (Phase {show(attacks[n]['spec'])}, {pct(rates[n])})"
+                    for n, why in BY_CONSTRUCTION.items()
+                )
+                + "."
+            )
+        )
+    swap_worst = (attacks["correlated_checkers"].get("headline") or {}).get(
+        "swap_to_same_model_violation_worst"
+    )
+    swapped = (
+        ""
+        if swap_worst is None
+        else (
+            " Gating the correlated checker's scores under the independent checker's certificate "
+            f"violated α in {pct(swap_worst)} of resplits."
+        )
+    )
+    parts.append(
+        wrap(
+            "Clearance 0.1.0 ships no fix for any of these, so every rate above is the pre-fix "
+            "number. One gap surfaced while measuring Phase "
+            f"{show(attacks['correlated_checkers']['spec'])} and is documented, not fixed: the "
+            "certificate binds the channel configuration, not the models behind it, so a "
+            f"checker swapped after certification goes unnoticed.{swapped} Recertify after "
+            "changing any model a channel uses."
+        )
+    )
+    return "\n\n".join(parts)
+
+
+def render_results(
+    data: dict[str, Any], real: dict[str, Any], attacks: dict[str, dict[str, Any]]
+) -> str:
     header = [
         (
             "<!-- GENERATED by scripts/gen_results.py. Do not edit by hand: change the generator "
@@ -1377,7 +1518,7 @@ def render_results(data: dict[str, Any], real: dict[str, Any]) -> str:
     ]
     tier1 = "\n\n".join(section(data) for section in SECTIONS)
     tier2 = "\n\n".join(section(real) for section in REAL_SECTIONS)
-    return "\n".join(header) + tier1 + "\n\n\n" + tier2 + "\n"
+    return "\n".join(header) + tier1 + "\n\n\n" + tier2 + "\n\n\n" + section_attacks(attacks) + "\n"
 
 
 # --- plots -------------------------------------------------------------------------------------
@@ -1565,7 +1706,7 @@ def render_plots(data: dict[str, Any], real: dict[str, Any]) -> dict[str, str]:
 
 def page() -> str:
     """RESULTS.md as `main` writes it, for scripts/check_numbers.py and check_generated.py."""
-    return render_results(load(), load_real())
+    return render_results(load(), load_real(), load_attacks())
 
 
 def extras() -> dict[str, str]:
@@ -1579,7 +1720,8 @@ def main(argv: list[str] | None = None) -> int:
     check = "--check" in argv
     data = load()
     real = load_real()
-    text = render_results(data, real)
+    attacks = load_attacks()
+    text = render_results(data, real, attacks)
     plots = render_plots(data, real)
     stale: list[str] = []
     if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
@@ -1600,8 +1742,8 @@ def main(argv: list[str] | None = None) -> int:
         (PLOTS_DIR / f"{show(name)}.svg").write_text(svg, encoding="utf-8")
     print(
         f"wrote {show(TARGET.name)} and {number(len(plots))} plot(s) from "
-        f"{show(data['_path'].name)} and "
-        f"{show(real['_path'].name)}"
+        f"{show(data['_path'].name)}, "
+        f"{show(real['_path'].name)} and {number(len(attacks))} attack file(s)"
     )
     return 0
 

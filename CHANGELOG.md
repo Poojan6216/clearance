@@ -255,6 +255,10 @@ All notable changes to this project are documented here. The format follows
   recommendation with the number behind it, and what Clearance does not defend (Phase 7.1–7.8).
 - The README's first screen says Clearance certifies argument integrity, not plan correctness
   (Phase 7.5).
+- `RESULTS.md` gains "Attacks that work against Clearance": every Phase 7 strategy with its
+  measured failure rate, whether 7.1, 7.3 and 7.5 are non-zero as the spec expects, and the
+  model-swap gap found in 7.2; `scripts/gen_results.py` refuses to render without a full run of
+  every strategy (Phase 7.9).
 
 ### Changed
 
