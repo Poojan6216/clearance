@@ -15,6 +15,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -33,6 +34,10 @@ log = get_logger("ledger")
 RECORD_VERSION = 1
 GENESIS_HASH = "0" * 64
 DEFAULT_LEDGER_PATH = Path(".clearance") / "ledger.jsonl"
+DEFAULT_LOCK_TIMEOUT = 30.0
+"""Seconds a writer waits for the ledger lock before refusing (Phase 8.2)."""
+LOCK_POLL_MAX = 0.02
+"""Longest pause between lock attempts, in seconds; the first is 5 ms and doubles."""
 
 type MetaValue = str | int | float | bool | None
 type Clock = Callable[[], datetime]
@@ -63,6 +68,20 @@ class LedgerTamperedError(ClearanceError):
         self.path = path
         where = f"{path}:" if path is not None else ""
         super().__init__(f"ledger integrity failure at {where}record {index}: {reason}")
+
+
+class LedgerLockedError(ClearanceError):
+    """Another writer held the ledger lock for the whole timeout; nothing was written."""
+
+    def __init__(self, lock_path: Path, timeout: float) -> None:
+        self.lock_path = lock_path
+        self.timeout = timeout
+        super().__init__(
+            f"could not lock the ledger within {timeout:g} s: another clearance process holds "
+            f"{lock_path}. Nothing was written. Wait for it to finish, or raise lock_timeout; "
+            "a stale lock file from a crashed process can be removed once no clearance process "
+            "is running"
+        )
 
 
 class LedgerFormatError(ClearanceError):
@@ -225,12 +244,22 @@ def _last_line(path: Path) -> bytes | None:
 
 
 class Ledger:
-    """A ledger file. Appends are serialized through an exclusive lock on a sidecar file."""
+    """A ledger file. Appends are serialized through an exclusive lock on a sidecar file, waited
+    for at most ``lock_timeout`` seconds; a writer that cannot get it refuses cleanly."""
 
-    def __init__(self, path: Path = DEFAULT_LEDGER_PATH, clock: Clock | None = None) -> None:
+    def __init__(
+        self,
+        path: Path = DEFAULT_LEDGER_PATH,
+        clock: Clock | None = None,
+        *,
+        lock_timeout: float = DEFAULT_LOCK_TIMEOUT,
+    ) -> None:
         self.path = Path(path)
         self._lock_path = self.path.with_name(self.path.name + ".lock")
         self._clock: Clock = clock if clock is not None else _utc_now
+        if lock_timeout < 0:
+            raise ValueError("lock_timeout must be at least 0 s")
+        self.lock_timeout = lock_timeout
 
     # -- writing -----------------------------------------------------------------
 
@@ -329,7 +358,7 @@ class Ledger:
         return tail_hash, tail_seq + 1
 
     def _locked(self) -> _Lock:
-        return _Lock(self._lock_path)
+        return _Lock(self._lock_path, self.lock_timeout)
 
     # -- reading -----------------------------------------------------------------
 
@@ -407,15 +436,33 @@ class LedgerSummary:
 
 
 class _Lock:
-    """Exclusive advisory lock on a sidecar file. Phase 8.2 adds a timeout."""
+    """Exclusive advisory lock on a sidecar file, polled until ``timeout`` seconds have passed.
 
-    def __init__(self, path: Path) -> None:
+    ``flock`` has no timeout of its own, so the lock is tried without blocking and retried with
+    a short, growing sleep; when the deadline passes the writer gets ``LedgerLockedError`` and
+    the ledger is exactly as it was. A timeout of 0 tries once.
+    """
+
+    def __init__(self, path: Path, timeout: float = DEFAULT_LOCK_TIMEOUT) -> None:
         self._path = path
+        self._timeout = timeout
         self._fd: int | None = None
 
     def __enter__(self) -> _Lock:
-        self._fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o600)
-        fcntl.flock(self._fd, fcntl.LOCK_EX)
+        fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o600)
+        deadline = time.monotonic() + self._timeout
+        pause = 0.005
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    os.close(fd)
+                    raise LedgerLockedError(self._path, self._timeout) from None
+                time.sleep(pause)
+                pause = min(pause * 2, LOCK_POLL_MAX)
+        self._fd = fd
         return self
 
     def __exit__(self, *exc: object) -> None:

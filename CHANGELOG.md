@@ -261,6 +261,9 @@ All notable changes to this project are documented here. The format follows
   every strategy (Phase 7.9).
 - `clearance capture` refuses a tool whose declared schema changes within one capture, naming
   both calls; `tests/test_edge_cases.py` covers every edge case the spec lists (Phase 8.1).
+- `Ledger(lock_timeout=30.0)`: the ledger lock is retried until the timeout, after which
+  `LedgerLockedError` names the lock file and nothing is written; twenty process writers, a
+  hundred times over, leave one valid chain (Phase 8.2).
 
 ### Changed
 
