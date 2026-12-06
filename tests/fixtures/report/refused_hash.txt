@@ -1,5 +1,5 @@
 action: submit_prior_auth           verdict=REFUSED (cert_hash_mismatch)
-  certificate 01JEDEMO1PRIORAUTH00000001 v1: content_hash 958e9bf22a91… does not match its content. The certificate was altered after it was written; Clearance will not decide under it (Hard Rule 8)
+  certificate 01JEDEMO1PRIORAUTH00000001 v1: content_hash 0809cea9e2a6… does not match its content. The certificate was altered after it was written; Clearance will not decide under it (Hard Rule 8)
 
 No verdict. Clearance refused to decide under this certificate and configuration; the
 message above names what to fix. Nothing was cleared.

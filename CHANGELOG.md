@@ -21,6 +21,18 @@ All notable changes to this project are documented here. The format follows
   sample, before the full pass). A request now carries the caller's budget plus
   `THINKING_ALLOWANCE` (4,096 tokens). `ProviderCounters` counts the turns that still stop at the
   cap (`max_tokens_hits`), and a scored manifest gives a hosted checker's turns run by run.
+- `floor_alpha` is evaluated in decimal arithmetic and rounded once, so it is the same on every
+  machine. On the first Linux CI runner a certificate's floor differed from the macOS one in its
+  fourteenth significant digit, and its content hash with it: the platform's `exp` and `log` may
+  differ in the last bit, and the subtraction from 1 lifts that bit into view. Neither floor was
+  correctly rounded (each sat about 5.5e-17 from the true value); the decimal one is. The fixture
+  certificates are regenerated, and only their floors and hashes change.
+- The machine description names the processor on Linux (from `/proc/cpuinfo`), not only on macOS.
+
+### Changed
+
+- The CI workflows use the Node 24 majors of their actions (checkout v5, setup-python v6,
+  upload-artifact v6, setup-uv v7): GitHub is retiring Node 20 on its runners.
 
 ## [0.1.0] - 2026-12-06
 

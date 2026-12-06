@@ -171,6 +171,20 @@ def _sysctl(key: str) -> str | None:
     return out.stdout.strip() or None
 
 
+def _cpu_name() -> str | None:
+    """The processor's name: ``sysctl`` on macOS, ``/proc/cpuinfo`` on Linux (the CI runners), the
+    platform's own word for it elsewhere."""
+    chip = _sysctl("machdep.cpu.brand_string")
+    if chip:
+        return chip
+    with contextlib.suppress(OSError):
+        for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() in ("model name", "Model", "Hardware") and value.strip():
+                return value.strip()
+    return platform.processor() or platform.machine() or None
+
+
 def _package_version(name: str) -> str | None:
     try:
         return version(name)
@@ -184,7 +198,7 @@ def machine() -> dict[str, object]:
     with contextlib.suppress(ValueError, OSError, AttributeError):
         memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
     return {
-        "chip": _sysctl("machdep.cpu.brand_string"),
+        "chip": _cpu_name(),
         "memory_gb": round(memory / 2**30, 1) if memory else None,
         "os": f"{platform.system()} {platform.mac_ver()[0] or platform.release()}",
         "python": platform.python_version(),

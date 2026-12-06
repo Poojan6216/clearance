@@ -39,10 +39,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from decimal import Decimal, localcontext
 
 from clearance.errors import AssumptionViolationError
 from clearance.stats.binomial import exact_pvalue
 from clearance.stats.ltt import DEFAULT_STARTS
+
+FLOOR_DIGITS = 40
+"""Significant digits the floor is evaluated to before its one rounding to a float."""
 
 
 def _check_level(alpha: float | None, delta: float, starts: int) -> float:
@@ -59,13 +63,23 @@ def floor_alpha(n: int, delta: float, starts: int = DEFAULT_STARTS) -> float:
     """1 − (δ/starts)^(1/n): the smallest α certifiable from n calls with zero errors.
 
     ``n = 0`` has floor 1.0: nothing can be said from nothing.
+
+    Evaluated as −expm1(ln(L)/n) in decimal arithmetic, then rounded once to a float. The power
+    is close to 1, so the subtraction lifts its last bit into the visible digits, and the
+    platform's ``exp`` and ``log`` may differ in that bit: on a Linux runner a certificate's floor
+    came out 0.002493330037518615 where macOS gave 0.002493330037518726, and the certificate's
+    content hash with it. Decimal's ``ln`` and ``exp`` are correctly rounded in software, so the
+    floor, and every certificate that records it, is the same on every machine.
     """
     level = _check_level(None, delta, starts)
     if n < 0:
         raise AssumptionViolationError(f"n must be non-negative, got {n!r}")
     if n == 0:
         return 1.0
-    return 1.0 - math.exp(math.log(level) / n)
+    with localcontext() as ctx:
+        ctx.prec = FLOOR_DIGITS
+        exponent = Decimal(level).ln() / n
+        return float(1 - exponent.exp())
 
 
 def min_calibration_size(alpha: float, delta: float, starts: int = DEFAULT_STARTS) -> int:
