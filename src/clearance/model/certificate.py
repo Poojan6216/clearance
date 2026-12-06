@@ -653,7 +653,10 @@ class Certificate:
         try:
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError:
-            raise CertificateError(f"no certificate at {path}") from None
+            raise CertificateError(
+                f"no certificate at {path}; `clearance certify` writes one to "
+                "<certs-dir>/<id>.v1.json (default .clearance/certs) and prints the path"
+            ) from None
         return cls.loads(text, where=str(path))
 
 

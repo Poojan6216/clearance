@@ -341,7 +341,8 @@ def provision(
             reason = (
                 f"certification in ≥ {target_success:.0%} of resamples was not reached by "
                 f"n = {sizes[-1]} ({max_multiple}× the floor): success {top_rate:.1%} there. "
-                f"The scorer is too weak for this budget; more labels alone will not fix it."
+                "Past that many labels the scorer, not the label count, is what limits this "
+                "budget: a sharper scorer or a looser budget is the practical fix."
             )
         else:
             lo, hi = 0, len(sizes) - 1

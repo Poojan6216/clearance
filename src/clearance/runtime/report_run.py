@@ -178,7 +178,10 @@ def summarize_ledger(
     ledger.verify()
     records = list(ledger)
     if not records:
-        raise ReportError(f"{ledger.path} is empty: nothing to report")
+        raise ReportError(
+            f"{ledger.path} is empty: nothing to report. `clearance capture` records calls and "
+            "`clearance gate` records verdicts; pass --ledger PATH if the ledger is elsewhere"
+        )
     until = records[-1].ts
     since = (_ts(records[-1]) - span).isoformat(timespec="milliseconds") if span else None
     in_window = [r for r in records if since is None or _ts(r) >= datetime.fromisoformat(since)]
@@ -198,6 +201,11 @@ def summarize_ledger(
     latest_version: dict[str, int] = {}
     captures = n_labels = 0
     notes: list[str] = []
+    if not any(r.kind is RecordKind.VERDICT for r in in_window):
+        notes.append(
+            "no verdicts in this window: nothing has been gated yet. `clearance gate "
+            "--certificate CERT --trace TRACE` records one verdict per call"
+        )
 
     for record in records:
         if record.kind is RecordKind.CERTIFICATE and record.certificate_id is not None:

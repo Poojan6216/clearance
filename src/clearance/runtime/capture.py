@@ -81,7 +81,10 @@ def detect_format(path: Path) -> CaptureFormat:
 def read_calls(path: Path, fmt: CaptureFormat = CaptureFormat.AUTO) -> tuple[str, list[ToolCall]]:
     """(adapter name, calls) for a trace file."""
     if not path.is_file():
-        raise CaptureError(f"{path}: no such file")
+        raise CaptureError(
+            f"{path}: no such file; `clearance capture` takes a universal JSONL trace (one "
+            "{tool, arguments, context} object per line) or an OpenTelemetry GenAI span export"
+        )
     resolved = detect_format(path) if fmt is CaptureFormat.AUTO else fmt
     if resolved is CaptureFormat.JSONL:
         return "jsonl", list(read_jsonl_calls(path))

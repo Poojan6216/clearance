@@ -289,6 +289,11 @@ All notable changes to this project are documented here. The format follows
   record, whatever the size of the file, and a blank line is tampering (Phase 8.1).
 - A checker that fails or times out raises `ChannelError` naming the call instead of producing a
   score; capture, the gate and the CLI (exit 3) write nothing (Phase 8.1).
+- The errors a first-time user is most likely to hit name the file, the field and the command
+  that fixes it: no configuration, a misspelt field, `gate` with no or a missing certificate,
+  `certify` before `capture` or `label`, a label for an uncaptured call, `report` before `gate`
+  and a missing trace file; `tests/test_first_use.py` covers them. `clearance provision` past
+  its search limit names the scorer, not the label count, as the limit (Phase 8.4).
 
 ### Fixed
 

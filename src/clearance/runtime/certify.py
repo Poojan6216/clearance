@@ -85,11 +85,18 @@ def latest_labels(ledger: Ledger) -> dict[tuple[str, str], bool]:
 def labeled_data(ledger: Ledger, config: ClearanceConfig) -> LabeledData:
     """Join scores to labels. Refuses, naming the problem, when the join cannot be trusted."""
     calls = index_calls(ledger)
+    if not calls:
+        raise CertifyError(
+            f"the ledger {ledger.path} holds no captured calls, so there is nothing to calibrate "
+            "on; run `clearance capture TRACE.jsonl` (or `clearance capture --mcp-upstream ...`) "
+            "first, then `clearance label LABELS.jsonl`"
+        )
     labels = latest_labels(ledger)
     if not labels:
         raise CertifyError(
-            "the ledger has no labels; run `clearance label LABELS.jsonl` with the ground truth "
-            "for captured calls first"
+            f"the ledger {ledger.path} has {len(calls)} captured call(s) but no labels; run "
+            "`clearance label LABELS.jsonl` with the ground truth (call_id, argument, correct) "
+            "for those calls first"
         )
     by_call: dict[str, dict[str, bool]] = {}
     for (call_id, argument), correct in labels.items():

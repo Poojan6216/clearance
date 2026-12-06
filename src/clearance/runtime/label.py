@@ -195,8 +195,9 @@ def label_ledger(labels: Iterable[Label], ledger: Ledger, *, source: str) -> Lab
         indexed = calls.get(label.call_id)
         if indexed is None:
             raise LabelError(
-                f"{where}: call {label.call_id!r} is not in the ledger; capture the trace it "
-                "came from first"
+                f"{where}: call {label.call_id!r} is not in the ledger {ledger.path}; "
+                "`clearance capture` the trace it came from first (labels join to captured "
+                "calls by call_id)"
             )
         names = [a.name for a in indexed.call.arguments]
         if label.argument not in names:

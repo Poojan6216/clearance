@@ -459,8 +459,9 @@ def gate(
         raise typer.Exit(ExitCode.ERROR)
     if certificate is None or trace is None:
         typer.echo(
-            "gate needs --certificate and --trace (a scored trace), or --mcp-upstream COMMAND "
-            "to gate a live MCP server",
+            "gate needs --certificate (the file `clearance certify` writes under .clearance/certs) "
+            "and --trace (a trace to decide), or --mcp-upstream COMMAND to gate a live MCP server. "
+            "No certificate yet? capture, label, then `clearance certify`",
             err=True,
         )
         raise typer.Exit(ExitCode.ERROR)
