@@ -1,6 +1,6 @@
 """Generated documents match their generators: the Phase 1 gate's statistical-guarantees page,
-the Phase 3.5 local-inference page, the Phase 5 RESULTS.md, the Phase 9.1 README and the
-Phase 9.2 guarantee, roles and provisioning pages."""
+the Phase 3.5 local-inference page, the Phase 5 RESULTS.md, the Phase 9.1 README, the Phase 9.2
+guarantee, roles and provisioning pages and the Phase 9.5 write-up."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import gen_docs  # noqa: E402
 import gen_readme as readme  # noqa: E402
 import gen_statistical_guarantees as gen  # noqa: E402
+import gen_writeup as writeup  # noqa: E402
 
 
 def test_statistical_guarantees_is_up_to_date() -> None:
@@ -270,3 +271,36 @@ def test_the_roles_page_lists_every_role_and_the_lattice_every_rule() -> None:
     guarantee = (ROOT / "docs" / "guarantee.md").read_text(encoding="utf-8")
     for rule in RULES:
         assert f"| `{rule.rule_id}` |" in guarantee, rule.rule_id
+
+
+# --- the write-up (Phase 9.5) ---------------------------------------------------------------------
+
+WRITEUP_ORDER = (
+    "## The refusal",
+    "## It refuses more as n shrinks",
+    ("## Half your roles", "## The roles it refuses"),
+    "## The stratification number",
+    "## Certified on a",
+    "## The attacks that beat it",
+)
+"""BUILD_SPEC 9.5's order: Demo 3 and anti-result 5.4(b) first, then the thesis's "half", the
+stratification number, the local-inference number and the attacks."""
+
+
+def test_writeup_is_up_to_date() -> None:
+    assert writeup.main(["--check"]) == 0
+
+
+def test_writeup_leads_with_demo3_and_the_anti_result_in_the_spec_order() -> None:
+    text = writeup.TARGET.read_text(encoding="utf-8")
+    title = next(line for line in text.splitlines() if line.startswith("# "))
+    assert "confidence score and no idea what it means" in title
+    assert "refuses to certify half your roles" in text.split("\n## ", 1)[0]
+    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    found = []
+    for wanted in WRITEUP_ORDER:
+        options = wanted if isinstance(wanted, tuple) else (wanted,)
+        found.append(next(i for i, h in enumerate(headings) if h.startswith(options)))
+    assert found == sorted(found), headings
+    refusal = text.split(WRITEUP_ORDER[0], 1)[1].split("\n## ", 1)[0]
+    assert "verdict=UNCERTIFIABLE" in refusal.split("```text", 1)[1].split("```", 1)[0]
