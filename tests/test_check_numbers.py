@@ -239,3 +239,27 @@ def test_show_and_number_record_what_the_page_prints() -> None:
         assert show("text") == "text"
     assert rec.numbers == ["50%", "1", "2.5"]
     assert re.fullmatch(r"\d+", "598")
+
+
+# --- Phase 9.2: every doc carries a number from a committed run -----------------------------------
+
+DOCS = (
+    "docs/guarantee.md",
+    "docs/statistical-guarantees.md",
+    "docs/roles.md",
+    "docs/provisioning.md",
+    "docs/threat-model.md",
+    "docs/local-inference.md",
+    "docs/demo.md",
+)
+"""BUILD_SPEC 9.2's list."""
+
+
+@pytest.mark.parametrize("path", DOCS)
+def test_every_doc_carries_a_number_from_a_committed_run(path: str) -> None:
+    """Each page is generated, and its generator printed at least one number it read from a
+    committed file (a study under bench/results/, the example configuration or a captured run)."""
+    page = next((p for p in cn.PAGES if p.path == path), None)
+    assert page is not None, f"{path} is not on the list of generated pages"
+    _, rec = cn.regenerate(page)
+    assert sum(len(cn.literals(n)) for n in rec.numbers) >= 1, f"{path} prints no number"

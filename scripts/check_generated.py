@@ -62,6 +62,9 @@ GENERATED: tuple[Generated, ...] = (
     Generated("docs/local-inference.md", "scripts/gen_local_inference.py"),
     Generated("docs/threat-model.md", "scripts/gen_threat_model.py"),
     Generated("docs/demo.md", "bench/demo.py", volatile=(ULID, TIMESTAMP, CERT_HASH)),
+    Generated("docs/guarantee.md", "scripts/gen_docs.py", entry="guarantee_page"),
+    Generated("docs/roles.md", "scripts/gen_docs.py", entry="roles_page"),
+    Generated("docs/provisioning.md", "scripts/gen_docs.py", entry="provisioning_page"),
 )
 """Every generated document. ``scripts/check_numbers.py`` traces the numbers on the same list."""
 

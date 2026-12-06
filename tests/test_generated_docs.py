@@ -1,5 +1,6 @@
 """Generated documents match their generators: the Phase 1 gate's statistical-guarantees page,
-the Phase 3.5 local-inference page, the Phase 5 RESULTS.md and the Phase 9.1 README."""
+the Phase 3.5 local-inference page, the Phase 5 RESULTS.md, the Phase 9.1 README and the
+Phase 9.2 guarantee, roles and provisioning pages."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import gen_docs  # noqa: E402
 import gen_readme as readme  # noqa: E402
 import gen_statistical_guarantees as gen  # noqa: E402
 
@@ -249,3 +251,22 @@ def test_readme_claims_nothing_the_spec_forbids() -> None:
     assert "makes agents safe" not in flat
     assert "make agents safe" not in flat
     assert "it does not make an agent safe" in flat
+
+
+# --- the guarantee, roles and provisioning pages (Phase 9.2) --------------------------------------
+
+
+def test_guarantee_roles_and_provisioning_are_up_to_date() -> None:
+    assert gen_docs.main(["--check"]) == 0
+
+
+def test_the_roles_page_lists_every_role_and_the_lattice_every_rule() -> None:
+    from clearance.gate.lattice import RULES
+    from clearance.model.calls import ArgumentRole
+
+    roles = (ROOT / "docs" / "roles.md").read_text(encoding="utf-8")
+    for role in ArgumentRole:
+        assert f"| `{role.value}` |" in roles, role
+    guarantee = (ROOT / "docs" / "guarantee.md").read_text(encoding="utf-8")
+    for rule in RULES:
+        assert f"| `{rule.rule_id}` |" in guarantee, rule.rule_id
