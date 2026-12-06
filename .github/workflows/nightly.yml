@@ -1,0 +1,37 @@
+name: Nightly simulation
+
+# Phase 9.3: the full Tier 1 study, rerun from scratch every night, fails on a regression of the
+# headline numbers beyond the committed thresholds (bench/sim/headline-thresholds.json).
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: .
+
+jobs:
+  simulation:
+    name: simulation study (headline regression)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --group dev
+      - name: Run every cell of the grid
+        run: uv run python bench/sim/run_sim.py --all --workers 4 --out "$RUNNER_TEMP/sim.json"
+      - name: Compare the headlines with the committed thresholds
+        run: uv run python bench/sim/headline_check.py "$RUNNER_TEMP/sim.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-sim
+          path: ${{ runner.temp }}/sim.json
+          if-no-files-found: ignore

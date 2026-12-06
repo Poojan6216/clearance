@@ -1,0 +1,19 @@
+{
+  "b7_cells_above_delta_max": 0,
+  "b7_max_violation_max": 0.020999999999999998,
+  "b7_mean_automation_min": 0.08459998177083333,
+  "baseline": "sim-20261205T193206Z.json",
+  "baseline_values": {
+    "b7_cells_above_delta": 0.0,
+    "b7_max_violation": 0.011,
+    "b7_mean_automation": 0.10459998177083334,
+    "delta": 0.05,
+    "stratification_gap": 0.23554687500000002
+  },
+  "stratification_gap_min": 0.20554687500000002,
+  "tolerance": {
+    "b7_max_violation": 0.01,
+    "b7_mean_automation": 0.02,
+    "stratification_gap": 0.03
+  }
+}

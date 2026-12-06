@@ -187,6 +187,60 @@ def test_the_mandatory_check_passes_a_parametrized_test_that_passes(tmp_path: Pa
     assert _passes_check(run.stdout, tmp_path), run.stdout
 
 
+SPEC_JOBS = {
+    "secret-leak (0.4)": ("mandatory", "secret-leak"),
+    "key-in-tree (0.4)": ("mandatory", "key-in-tree"),
+    "MAPIE differential (1.2)": ("mandatory", "mapie-differential"),
+    "floor simulation (1.4)": ("job", "floor simulation (1.4)"),
+    "determinism (2.3)": ("mandatory", "determinism"),
+    "replay (4.6)": ("mandatory", "replay"),
+    "concurrency (8.2)": ("mandatory", "concurrency"),
+    "number traceability (9.1)": ("job", "number traceability (9.1)"),
+    "generated-doc check (9.1)": ("job", "generated-doc check (9.1)"),
+}
+"""BUILD_SPEC 9.3's named jobs: a mandatory-matrix entry or a job of its own."""
+
+
+def test_ci_runs_every_check_the_spec_names() -> None:
+    jobs = _yaml(WORKFLOW)["jobs"]
+    matrix = {e["name"] for e in jobs["mandatory"]["strategy"]["matrix"]["include"]}
+    named = {str(job.get("name", key)) for key, job in jobs.items()}
+    for spec_name, (kind, name) in SPEC_JOBS.items():
+        assert name in (matrix if kind == "mandatory" else named), f"no CI job for {spec_name}"
+    lint = " ".join(str(s.get("run", "")) for s in jobs["lint"]["steps"])
+    assert "ruff check" in lint
+    assert "ruff format --check" in lint
+    assert "mypy" in jobs["types"]["steps"][-1]["run"]
+    assert "--cov=clearance" in jobs["tests"]["steps"][-1]["run"]
+    for key, script in (
+        ("floor-simulation", "bench/sim/floor_frontier.py"),
+        ("number-traceability", "scripts/check_numbers.py"),
+        ("generated-docs", "scripts/check_generated.py"),
+    ):
+        assert script in jobs[key]["steps"][-1]["run"], key
+
+
+def _triggers(workflow: Path) -> dict[str, Any]:
+    """A workflow's ``on:`` block; YAML 1.1 reads the bare key ``on`` as ``True``."""
+    data: dict[Any, Any] = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    triggers = data.get("on", data.get(True))
+    assert isinstance(triggers, dict)
+    return triggers
+
+
+def test_the_nightly_reruns_the_full_study_and_fails_on_a_headline_regression() -> None:
+    nightly = ROOT / ".github" / "workflows" / "nightly.yml"
+    triggers = _triggers(nightly)
+    assert "schedule" in triggers
+    assert "workflow_dispatch" in triggers
+    steps = [str(s.get("run", "")) for s in _yaml(nightly)["jobs"]["simulation"]["steps"]]
+    study = next(i for i, run in enumerate(steps) if "bench/sim/run_sim.py --all" in run)
+    check = next(i for i, run in enumerate(steps) if "bench/sim/headline_check.py" in run)
+    assert study < check
+    assert "--out" in steps[study]
+    assert steps[study].split("--out", 1)[1].split()[0] in steps[check]
+
+
 def test_every_job_that_reads_the_corpus_generates_it_first() -> None:
     jobs = _yaml(WORKFLOW)["jobs"]
     for name in ("tests", "mandatory", "action"):

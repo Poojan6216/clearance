@@ -159,3 +159,45 @@ jobs:
           test "$OUTCOME" = failure
           test "$FAILED" = true
           grep -q "is expired" "$REPORT"
+
+  floor-simulation:
+    # Phase 1.4 at full size: at n exactly at the floor a perfect scorer certifies in at least
+    # 1 − δ of resplits, one label fewer it never does, and no certified automation on any score
+    # beats the feasibility frontier. The study exits 1 if any cell fails.
+    name: floor simulation (1.4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run python bench/sim/floor_frontier.py --out "$RUNNER_TEMP/floor-frontier.json"
+
+  number-traceability:
+    # Phase 9.1: every numeric literal on README, RESULTS and the generated docs is a printed
+    # value of committed data, a captured block of product output or a verified citation figure.
+    name: number traceability (9.1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run python -m bench.real.priorauth.generate  # the corpus is generated, not committed
+      - run: uv run python scripts/check_numbers.py
+
+  generated-docs:
+    # Phase 9.1: every generated document regenerates byte for byte from committed results (the
+    # demo page with its certificate ids and timestamps masked), and so do the plots.
+    name: generated-doc check (9.1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run python -m bench.real.priorauth.generate  # the corpus is generated, not committed
+      - run: uv run python scripts/check_generated.py
