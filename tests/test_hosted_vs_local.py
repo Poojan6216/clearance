@@ -18,10 +18,14 @@ from typing import Any
 
 import pytest
 from bench.real import hosted_vs_local as hvl
-from bench.real.score_runs import Scorer, score_run
+from bench.real.score_runs import Models, Scorer, score_run
 
-from clearance.config import load_config
+from clearance.config import ModelSpec, Provider, load_config
+from clearance.inference.anthropic import AnthropicProvider
+from clearance.inference.base import Completion
 from clearance.inference.pricing import ANTHROPIC_LIST_PRICES
+from clearance.inference.providers import ProviderCompleter
+from tests.test_providers import anthropic_client, thinking_message
 from tests.test_real_study import fake_factory, fake_priorauth_run, model_free_config
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -224,3 +228,62 @@ def test_hosted_config_in_the_tree_differs_only_in_the_checker() -> None:
     assert hosted.role_assignment_hash() == local.role_assignment_hash()
     assert hosted.roles == local.roles
     assert hosted.inference.embedder == local.inference.embedder
+
+
+class LocalChecker:
+    """A local completer: text in, text out, no provider counting its turns."""
+
+    def complete(self, system: str, user: str, *, max_tokens: int) -> Completion:
+        del system, user, max_tokens
+        return Completion("{}")
+
+
+def test_a_hosted_checker_reports_its_turns_run_by_run() -> None:
+    """The scored manifest gives a hosted checker's turns as its provider counted them, each run
+    its own, so a reply cut off at the token cap shows up by run; a local completer, which has no
+    provider counting turns, reports none."""
+    seen: list[dict[str, Any]] = []
+    replies = [
+        (200, thinking_message(stop, "{}", 5)) for stop in ("max_tokens", "end_turn", "end_turn")
+    ]
+    client = anthropic_client(replies, seen)
+    models = Models()
+    hosted = ModelSpec(provider=Provider.ANTHROPIC, model="claude-sonnet-5-5")
+    checker = models.completer_factory(
+        lambda spec: ProviderCompleter(AnthropicProvider(spec.model, client=client))
+    )(hosted)
+    local = ModelSpec(provider=Provider.MLX, model="local-checker")
+    models.completer_factory(lambda _spec: LocalChecker())(local)
+
+    def entries() -> Any:
+        return json.loads(json.dumps(models.to_json()))
+
+    models.begin_run()
+    checker.complete("system", "user", max_tokens=400)
+    first = entries()
+    models.begin_run()
+    checker.complete("system", "user", max_tokens=400)
+    checker.complete("system", "user", max_tokens=400)
+    second = entries()
+    turns = {
+        "refusals": 0,
+        "errors": 0,
+        "tool_calls": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+    }
+    assert first["anthropic:claude-sonnet-5-5"]["turns"] == {
+        **turns,
+        "calls": 1,
+        "max_tokens_hits": 1,
+        "input_tokens": 584,
+        "output_tokens": 5,
+    }
+    assert second["anthropic:claude-sonnet-5-5"]["turns"] == {
+        **turns,
+        "calls": 2,
+        "max_tokens_hits": 0,
+        "input_tokens": 1168,
+        "output_tokens": 10,
+    }
+    assert "turns" not in second["mlx:local-checker"]

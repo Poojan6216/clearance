@@ -11,9 +11,10 @@ of the eight methods need it.
 
 ``manifest.json`` records the config's channel and role-assignment hashes, the model pins, the
 wall-clock and per-prompt latency of every channel and model, the checker's refusal and parse
-counters, peak memory, memory pressure while resident, and how often the label's role disagreed
-with the assigned one. Nothing with a value is written, and the pass checks that before it
-returns (Hard Rule 9).
+counters, a hosted checker's turns as its provider counted them (refusals, errors, replies cut
+off at the token cap), peak memory, memory pressure while resident, and how often the label's
+role disagreed with the assigned one. Nothing with a value is written, and the pass checks that
+before it returns (Hard Rule 9).
 
     PYTHONPATH=. uv run python -m bench.real.score_runs bench/results/runs/<run_id> [...]
         [--config bench/real/clearance.yaml] [--out bench/results/scored] [--no-verbalized]
@@ -117,6 +118,17 @@ def _pin_json(owner: object, key: ModelKey) -> Mapping[str, object]:
     return {"provider": key[0], "model": key[1], "revision": key[2]}
 
 
+def _turn_counters(completer: object) -> dict[str, int] | None:
+    """The turns a provider-backed checker's provider counted (calls, refusals, errors, replies
+    cut off at the token cap, tokens); ``None`` for a completer with no provider behind it, such
+    as the local MLX checker, whose text completions are not a provider's turns."""
+    provider = getattr(completer, "provider", None)
+    counters = getattr(provider, "counters", None)
+    if counters is None:
+        return None
+    return {str(k): v for k, v in counters.to_json().items() if isinstance(v, int)}
+
+
 @dataclass
 class Models:
     """The completers and embedders built for one pass, each constructed once and timed, so the
@@ -125,6 +137,7 @@ class Models:
     completers: dict[ModelKey, Completer] = field(default_factory=dict)
     timed: dict[ModelKey, TimedCompleter] = field(default_factory=dict)
     embedders: dict[ModelKey, Embedder] = field(default_factory=dict)
+    turns_start: dict[ModelKey, dict[str, int]] = field(default_factory=dict)
 
     @staticmethod
     def key(spec: ModelSpec) -> ModelKey:
@@ -157,19 +170,28 @@ class Models:
     def to_json(self) -> dict[str, object]:
         out: dict[str, object] = {}
         for key, completer in self.completers.items():
-            out[f"{key[0]}:{key[1]}"] = {
+            entry: dict[str, object] = {
                 "kind": "checker",
                 "pin": _pin_json(completer, key),
                 "latency": latency(self.timed[key].seconds),
             }
+            turns = _turn_counters(completer)
+            if turns is not None:
+                entry["turns"] = _since(turns, self.turns_start.get(key, {}))
+            out[f"{key[0]}:{key[1]}"] = entry
         for key, embedder in self.embedders.items():
             out[f"{key[0]}:{key[1]}"] = {"kind": "embedder", "pin": _pin_json(embedder, key)}
         return out
 
     def begin_run(self) -> None:
-        """Start a run's latency and peak-memory readings; resident models stay loaded."""
+        """Start a run's latency, turn and peak-memory readings; resident models stay loaded."""
         for timed in self.timed.values():
             timed.seconds.clear()
+        self.turns_start = {}
+        for key, completer in self.completers.items():
+            turns = _turn_counters(completer)
+            if turns is not None:
+                self.turns_start[key] = turns
         try:
             import mlx.core as mx
         except ImportError:

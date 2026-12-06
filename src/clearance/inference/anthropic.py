@@ -7,8 +7,16 @@ The key comes from the environment (``ANTHROPIC_API_KEY``, ``ANTHROPIC_AUTH_TOKE
 Server-side refusal fallbacks are deliberately **off**. Clearance measures a pinned model; a
 request the model declines is recorded as a refusal with its token usage (BUILD_SPEC Phase 4.1,
 "refusals and errors counted, never dropped"), not silently re-run on another model. API errors
-that survive the SDK's own retries come back as an error turn, also counted. Thinking is left at
-the model's default (adaptive on the current models); ``max_tokens`` is the caller's.
+that survive the SDK's own retries come back as an error turn, also counted.
+
+Thinking is left at the model's default, and the current models think by default: every reply
+from Claude Sonnet 5.5 in the Phase 6.5 sample opened with a thinking block. Thinking counts
+toward ``max_tokens``, so a request carries the caller's budget for the reply plus
+``THINKING_ALLOWANCE``. Without it a model that thinks first is cut off before it answers: the
+agreement channel sizes 400 tokens for one JSON object, and on AgentDojo contexts Claude Sonnet
+5.5 thought for about 300 to 400 tokens before replying. A model that does not think stops at
+the end of its reply, well short of the cap. A turn that still stops there is counted in
+``ProviderCounters.max_tokens_hits``.
 """
 
 from __future__ import annotations
@@ -37,6 +45,9 @@ log = get_logger("inference.anthropic")
 PROVIDER = "anthropic"
 CREDENTIAL_ENV = "ANTHROPIC_API_KEY"
 DEFAULT_MODEL = "claude-opus-5-5"
+# Output tokens added to every request's ``max_tokens`` for the thinking the model does before it
+# replies (module docstring). A cap, not a target: a turn is billed for the tokens it uses.
+THINKING_ALLOWANCE = 4096
 _STOP: Mapping[str, StopReason] = {
     "end_turn": "end_turn",
     "stop_sequence": "end_turn",
@@ -125,7 +136,7 @@ class AnthropicProvider:
         client = self.client()
         request: dict[str, Any] = {
             "model": self._model,
-            "max_tokens": max_tokens,
+            "max_tokens": max_tokens + THINKING_ALLOWANCE,
             "messages": _wire_messages(messages),
         }
         if system:

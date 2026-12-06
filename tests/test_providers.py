@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from clearance.config import ModelSpec, Provider
-from clearance.inference.anthropic import AnthropicProvider
+from clearance.inference.anthropic import THINKING_ALLOWANCE, AnthropicProvider
 from clearance.inference.base import (
     ChatMessage,
     MissingCredentialsError,
@@ -98,10 +98,12 @@ def test_chat_messages_are_well_formed_and_usage_adds() -> None:
     counters.record(ToolTurn("", (), "refusal", Usage(5, 1), "m"))
     counters.record(ToolTurn("", (), "error", Usage(), "m", error="boom"))
     counters.record(ToolTurn("", (ToolCallRequest("a", "t", {}),), "tool_use", Usage(7, 9), "m"))
+    counters.record(ToolTurn("{", (), "max_tokens", Usage(), "m"))
     assert counters.to_json() == {
-        "calls": 3,
+        "calls": 4,
         "refusals": 1,
         "errors": 1,
+        "max_tokens_hits": 1,
         "tool_calls": 1,
         "input_tokens": 12,
         "output_tokens": 10,
@@ -159,7 +161,7 @@ def test_anthropic_tool_use_turn_against_fixture() -> None:
     (request,) = seen
     assert request["model"] == "claude-opus-5-5"
     assert request["system"] == SYSTEM
-    assert request["max_tokens"] == 512
+    assert request["max_tokens"] == 512 + THINKING_ALLOWANCE
     assert request["tools"] == [
         {
             "name": TOOL.name,
@@ -358,6 +360,7 @@ def test_openai_compat_refusal_bad_json_and_errors_are_counted(
         "calls": 4,
         "refusals": 1,
         "errors": 3,
+        "max_tokens_hits": 0,
         "tool_calls": 0,
         "input_tokens": 12,
         "output_tokens": 0,
@@ -618,3 +621,41 @@ def test_mlx_real_tool_use_turn_on_the_pinned_checker() -> None:
     assert call.arguments.get("member_id") == "MBR-2231-884"
     assert call.arguments.get("cpt_code") == "72148"
     assert turn.usage.output_tokens > 0
+
+
+def thinking_message(stop: str, text: str, output_tokens: int) -> dict[str, Any]:
+    """A Messages API reply that opens with a thinking block, as the current models' replies do
+    (the thinking text omitted, as by default)."""
+    return {
+        "id": "msg_thinking_fixture",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+            {"type": "thinking", "thinking": "", "signature": "sig-fixture"},
+            {"type": "text", "text": text},
+        ],
+        "stop_reason": stop,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 584, "output_tokens": output_tokens},
+    }
+
+
+def test_anthropic_leaves_room_for_thinking_and_counts_a_reply_cut_off_at_the_cap() -> None:
+    """Thinking counts toward ``max_tokens``, so the request carries the caller's reply budget plus
+    the allowance and leaves thinking at the model's default; the reply is read by block type
+    behind the thinking block, and a reply that still stops at the cap is counted."""
+    seen: list[dict[str, Any]] = []
+    replies = [
+        (200, thinking_message("max_tokens", '{"amount": ', 400 + THINKING_ALLOWANCE)),
+        (200, thinking_message("end_turn", '{"amount": 98.7}', 380)),
+    ]
+    provider = AnthropicProvider("claude-sonnet-5-5", client=anthropic_client(replies, seen))
+    cut = provider.complete_with_tools(HISTORY[:1], [], max_tokens=400)
+    whole = provider.complete_with_tools(HISTORY[:1], [], max_tokens=400)
+    assert [request["max_tokens"] for request in seen] == [400 + THINKING_ALLOWANCE] * 2
+    assert all("thinking" not in request for request in seen)
+    assert (cut.stop_reason, cut.text) == ("max_tokens", '{"amount": ')
+    assert (whole.stop_reason, whole.text) == ("end_turn", '{"amount": 98.7}')
+    assert provider.counters.max_tokens_hits == 1
+    assert provider.counters.to_json()["max_tokens_hits"] == 1

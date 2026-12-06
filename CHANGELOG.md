@@ -13,6 +13,15 @@ All notable changes to this project are documented here. The format follows
   runs, the stratification number, the local-inference number and the attacks that beat it
   (Phase 9.5).
 
+### Fixed
+
+- The Anthropic adapter leaves room for thinking. Thinking counts toward `max_tokens` and the
+  current models think by default, so the agreement channel's 400-token budget for one JSON
+  object cut Claude Sonnet 5.5 off before its answer on long contexts (found on the Phase 6.5
+  sample, before the full pass). A request now carries the caller's budget plus
+  `THINKING_ALLOWANCE` (4,096 tokens). `ProviderCounters` counts the turns that still stop at the
+  cap (`max_tokens_hits`), and a scored manifest gives a hosted checker's turns run by run.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

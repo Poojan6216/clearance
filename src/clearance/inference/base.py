@@ -242,11 +242,16 @@ class CostEstimate:
 
 @dataclass
 class ProviderCounters:
-    """Every turn asked of a provider, with refusals and errors counted, never dropped."""
+    """Every turn asked of a provider, with refusals and errors counted, never dropped.
+
+    ``max_tokens_hits`` counts the turns that stopped at ``max_tokens``: a reply cut short, which
+    the channel reading it then cannot parse. The agent run log counts the same thing by the
+    same name."""
 
     calls: int = 0
     refusals: int = 0
     errors: int = 0
+    max_tokens_hits: int = 0
     tool_calls: int = 0
     usage: Usage = field(default_factory=Usage)
 
@@ -258,12 +263,15 @@ class ProviderCounters:
             self.refusals += 1
         if turn.failed:
             self.errors += 1
+        if turn.stop_reason == "max_tokens":
+            self.max_tokens_hits += 1
 
     def to_json(self) -> dict[str, object]:
         return {
             "calls": self.calls,
             "refusals": self.refusals,
             "errors": self.errors,
+            "max_tokens_hits": self.max_tokens_hits,
             "tool_calls": self.tool_calls,
             **self.usage.to_json(),
         }
