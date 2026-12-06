@@ -56,9 +56,9 @@ adapters = [
 clearance = "clearance.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/poojanpatel/clearance"
-Documentation = "https://github.com/poojanpatel/clearance/tree/main/docs"
-Changelog = "https://github.com/poojanpatel/clearance/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Poojan6216/clearance"
+Documentation = "https://github.com/Poojan6216/clearance/tree/main/docs"
+Changelog = "https://github.com/Poojan6216/clearance/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 bench = [
