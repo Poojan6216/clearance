@@ -1,0 +1,89 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='760' height='440' viewBox='0 0 760 440' role='img' aria-label='Violation against shift, one workload certified'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<text x='64' y='24' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='15' font-weight='600' fill='#191919'>Violation against shift, one workload certified</text>
+<text x='64' y='42' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#666666'>share of resplits in which some role&#39;s realized error exceeds α</text>
+<line x1='64' y1='388.00' x2='510' y2='388.00' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='392.00' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0</text>
+<line x1='64' y1='321.60' x2='510' y2='321.60' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='325.60' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.2</text>
+<line x1='64' y1='255.20' x2='510' y2='255.20' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='259.20' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.4</text>
+<line x1='64' y1='188.80' x2='510' y2='188.80' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='192.80' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.6</text>
+<line x1='64' y1='122.40' x2='510' y2='122.40' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='126.40' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>0.8</text>
+<line x1='64' y1='56.00' x2='510' y2='56.00' stroke='#e5e5e5' stroke-width='1'/>
+<text x='56' y='60.00' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='end'>1</text>
+<text x='80.52' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0</text>
+<text x='183.76' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.25</text>
+<text x='287.00' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.5</text>
+<text x='390.24' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>0.75</text>
+<text x='493.48' y='406' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#666666' text-anchor='middle'>1</text>
+<line x1='64' y1='388' x2='510' y2='388' stroke='#666666' stroke-width='1'/>
+<text x='287.00' y='428' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>shifted share of the deployment stream</text>
+<text transform='translate(16 222.00) rotate(-90)' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='12' fill='#191919' text-anchor='middle'>violates α</text>
+<polyline points='80.52,379.70 183.76,295.04 287.00,180.50 390.24,85.88 493.48,67.62' fill='none' stroke='#257de0' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='80.52' cy='379.70' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='295.04' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='180.50' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='85.88' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='67.62' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,363.10 183.76,368.08 287.00,376.38 390.24,379.70 493.48,388.00' fill='none' stroke='#f47230' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='80.52' cy='363.10' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='368.08' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='376.38' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='379.70' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='388.00' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,386.34 183.76,371.40 287.00,359.78 390.24,341.52 493.48,303.34' fill='none' stroke='#00b894' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='80.52' cy='386.34' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='371.40' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='359.78' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='341.52' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='303.34' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,388.00 183.76,56.00 287.00,56.00 390.24,56.00 493.48,56.00' fill='none' stroke='#f2a600' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray='6 4'/>
+<circle cx='80.52' cy='388.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,388.00 183.76,356.46 287.00,256.86 390.24,134.02 493.48,84.22' fill='none' stroke='#257de0' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='80.52' cy='388.00' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='356.46' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='256.86' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='134.02' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='84.22' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,373.06 183.76,381.36 287.00,388.00 390.24,388.00 493.48,388.00' fill='none' stroke='#f47230' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='80.52' cy='373.06' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='381.36' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='388.00' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='388.00' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='388.00' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,381.36 183.76,381.36 287.00,388.00 390.24,383.02 493.48,378.04' fill='none' stroke='#00b894' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='80.52' cy='381.36' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='381.36' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='388.00' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='383.02' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='378.04' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'/>
+<polyline points='80.52,388.00 183.76,56.00 287.00,56.00 390.24,56.00 493.48,56.00' fill='none' stroke='#f2a600' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='80.52' cy='388.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='183.76' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='287.00' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='390.24' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<circle cx='493.48' cy='56.00' r='4' fill='#f2a600' stroke='#ffffff' stroke-width='2'/>
+<line x1='534' y1='66' x2='550' y2='66' stroke='#257de0' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='70' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>REFERRAL FAX out, α 0.02</text>
+<line x1='534' y1='86' x2='550' y2='86' stroke='#f47230' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='90' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>Prior authorization out, α 0.02</text>
+<line x1='534' y1='106' x2='550' y2='106' stroke='#00b894' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='110' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>From: clinic out, α 0.02</text>
+<line x1='534' y1='126' x2='550' y2='126' stroke='#f2a600' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='556' y='130' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>injection, α 0.02</text>
+<line x1='534' y1='146' x2='550' y2='146' stroke='#257de0' stroke-width='2'/>
+<text x='556' y='150' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>REFERRAL FAX out, α 0.05</text>
+<line x1='534' y1='166' x2='550' y2='166' stroke='#f47230' stroke-width='2'/>
+<text x='556' y='170' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>Prior authorization out, α 0.05</text>
+<line x1='534' y1='186' x2='550' y2='186' stroke='#00b894' stroke-width='2'/>
+<text x='556' y='190' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>From: clinic out, α 0.05</text>
+<line x1='534' y1='206' x2='550' y2='206' stroke='#f2a600' stroke-width='2'/>
+<text x='556' y='210' font-family='-apple-system, Segoe UI, Helvetica, Arial, sans-serif' font-size='11' fill='#191919'>injection, α 0.05</text>
+</svg>

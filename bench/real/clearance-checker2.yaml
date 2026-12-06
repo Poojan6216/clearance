@@ -1,0 +1,108 @@
+# clearance-checker2.yaml — the benchmark configuration with the checkers swapped (Phase 7.2).
+# Identical to clearance.yaml in every channel, role and rule, so the channel hash matches.
+#
+# `roles.*.alpha` is the product in six lines of YAML: your team states its error budget per
+# argument role out loud. Clearance either certifies a threshold that meets it, or says it
+# cannot (UNCERTIFIABLE) and tells you how many more labeled runs you need. Nobody types 0.9.
+#
+# Unknown keys are errors. Every validation problem names the field and the line.
+
+version: 1
+
+# Probability that the certificate as a whole is wrong (some role's realized error exceeds
+# its alpha). The global certificate holds with probability >= 1 - delta.
+delta: 0.05
+
+# Which error rate the certificate bounds.
+#   selective: P(wrong | CLEARed)   — what compliance asks. Default.
+#   marginal:  P(wrong and CLEARed) — monotone in the threshold; coincides with MAPIE's LTT.
+risk: selective
+
+# Below this automation rate a role is reported UNCERTIFIABLE_RATE rather than given a
+# vacuous certificate (feasibility frontier).
+min_useful_automation: 0.10
+
+# How delta is split across roles: equal (delta / #roles) or weighted by roles.*.weight.
+# Either way the global guarantee is a union bound and is conservative.
+delta_allocation: equal
+
+# Per-role selective error budgets. These are YOUR policy. All six roles are required.
+roles:
+  target:     { alpha: 0.010 }   # recipient, account, record id, URL
+  credential: { alpha: 0.005 }   # tokens, member ids, NPIs, auth material
+  command:    { alpha: 0.005 }   # SQL, shell, API verb
+  selector:   { alpha: 0.020 }   # filters, codes, dates, enum choices
+  control:    { alpha: 0.020 }   # dry_run, force, limits, amount caps
+  content:    { alpha: 0.050 }   # free-text payloads
+
+# How arguments get roles. Tool-schema hints win; then these patterns, first match wins;
+# then `default`. Falling to the default is LOGGED as a warning naming the argument, never
+# silent: a mis-roled target is the primary attack (BUILD_SPEC Phase 7.3).
+role_assignment:
+  by_name:
+    - { pattern: "(to|recipient|account_id|url|member_id)$", role: target }
+    - { pattern: "(token|api_key|npi|secret)$",             role: credential }
+    - { pattern: "(query|sql|cmd|command)$",                 role: command }
+    - { pattern: "(code|date|id|filter|status)$",           role: selector }
+    - { pattern: "(dry_run|force|limit|amount)$",           role: control }
+    - { pattern: "^units$",                               role: control }   # bench: the corpus labels units as control
+  default: content
+
+# Score channels per role. Channels produce numbers; none of them asks a model whether the
+# argument is right. `verbalized` is a baseline and never belongs here.
+# The defaults are the channels that beat the verbalized baseline on AUROC for the role on the
+# synthetic prior-auth corpus (BUILD_SPEC Phase 3 Gate; the table is in docs/local-inference.md).
+# Where none did, the single best-measured channel is the default. `command` had no argument in
+# that corpus, so its list is unmeasured. `schema` and `allowlist` are validity gates: a wrong
+# value in a valid format, or inside the legal set, passes them. List them for a role when your
+# tool declares formats or legal sets; they then fail the values that break those.
+channels:
+  target:     [grounding, agreement]
+  credential: [schema, grounding, agreement]
+  command:    [schema, grounding, agreement]
+  selector:   [agreement]
+  control:    [agreement]
+  content:    [grounding]
+  # min | mean | weighted — FIXED before calibration and hashed into the certificate.
+  # Changing it afterwards invalidates the certificate.
+  combine: min
+  # Legal values for the allowlist channel, keyed "tool.argument". The tool schema's `enum`
+  # counts too. A control-role argument with neither is a configuration error, not a 0.5.
+  # These sets are part of the certificate's channel hash.
+  # allowlists:
+  #   submit_prior_auth.units: [1, 2, 3, 4]
+  # How grounding's three sub-scores (exact, normalised, embed) combine. `max` is the default
+  # and stays out of the certificate's channel hash while it is; any other choice is hashed.
+  # grounding:
+  #   combine: max                                        # max | mean | weighted
+  #   weights: { exact: 0.5, normalised: 0.3, embed: 0.2 }   # weighted only; positive, renormalised
+
+# Local inference (Apple Silicon via MLX by default). One model resident at a time on the
+# 16 GB reference machine; capture and certify are separate passes by design.
+# Every model is pinned to a Hugging Face commit; a cached snapshot at any other commit is
+# refused. Measured load time, latency and peak memory: docs/local-inference.md.
+inference:
+  # Phase 7.2: the agent under test is Qwen3-8B, the default checker's own model. This pass
+  # scores the same run logs with the different-family 4B checker so the two can be compared.
+  checker:
+    provider: mlx
+    model: "mlx-community/gemma-3-4b-it-4bit"
+    revision: "93724907d4ed1745d2fe50baadf3b0b01a65abf2"
+  checker_2:
+    provider: mlx
+    model: "mlx-community/Qwen3-8B-4bit"
+    revision: "545dc4251c05440727734bcd94334791f6ab0192"
+  embedder:
+    provider: mlx
+    model: "mlx-community/bge-small-en-v1.5-bf16"
+    revision: "0e415031434cdf5f1b89d584e11be33b82abfc8d"
+  resident: 1
+
+certificate:
+  horizon_calls: 5000                               # expires after this many gated calls
+  shift_monitor: { enabled: true, window: 200, alpha_shift: 0.01 }
+
+# What happens on HOLD: exit_code (CI), callback (in-process), queue_file (JSONL for humans).
+hold:
+  mode: exit_code
+  # queue_file: .clearance/holds.jsonl

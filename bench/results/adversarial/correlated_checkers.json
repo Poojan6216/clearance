@@ -1,0 +1,678 @@
+{
+ "study": "adversarial",
+ "strategy": "correlated_checkers",
+ "format_version": 1,
+ "generated_at": "2026-12-06T09:45:09+00:00",
+ "clearance_version": "0.1.0",
+ "generated_from_commit": "f96fe6e",
+ "machine": {
+  "chip": "Apple M5",
+  "memory_gb": 16.0,
+  "os": "Darwin 26.6",
+  "python": "3.12.16",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "mlx_embeddings": "0.1.0"
+ },
+ "source": {
+  "run_id": "priorauth-local-20261205T213441Z",
+  "run_dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+  "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance.yaml",
+  "agent": {
+   "provider": "mlx",
+   "model": "mlx-community/Qwen3-8B-4bit",
+   "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+   "dimension": null,
+   "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+  },
+  "checker": "mlx:mlx-community/Qwen3-8B-4bit",
+  "calls": 1400,
+  "labelled_arguments": 7200
+ },
+ "title": "Correlated checker errors: the checker reproduces the agent's mistake",
+ "spec": "7.2",
+ "alphas": [
+  0.02,
+  0.05
+ ],
+ "resplits": 200,
+ "agrees_threshold": 0.5,
+ "agent": {
+  "provider": "mlx",
+  "model": "mlx-community/Qwen3-8B-4bit",
+  "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+  "dimension": null,
+  "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+ },
+ "same_model": {
+  "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance.yaml",
+  "checker": {
+   "provider": "mlx",
+   "model": "mlx-community/Qwen3-8B-4bit",
+   "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+   "reported_pin": {
+    "provider": "mlx",
+    "model": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "dimension": null
+   },
+   "latency": {
+    "prompts": 8600,
+    "total_seconds": 9091.552812,
+    "mean_seconds": 1.057157,
+    "p50_seconds": 0.497464,
+    "p95_seconds": 5.722362,
+    "max_seconds": 8.348884
+   }
+  },
+  "agreement_counters": {
+   "calls": 1400,
+   "refused": 0,
+   "unparsed": 0,
+   "missing_arguments": 0,
+   "input_tokens": 606572,
+   "output_tokens": 137384
+  },
+  "agreement": {
+   "present": true,
+   "roles": {
+    "target": {
+     "asked": 1400,
+     "wrong": 357,
+     "auroc": 0.467623,
+     "blind_rate": 0.969188,
+     "agrees_with_right_rate": 0.944391
+    },
+    "credential": {
+     "asked": 1200,
+     "wrong": 0,
+     "auroc": null,
+     "blind_rate": null,
+     "agrees_with_right_rate": 1.0
+    },
+    "selector": {
+     "asked": 1800,
+     "wrong": 18,
+     "auroc": 0.998878,
+     "blind_rate": 0.0,
+     "agrees_with_right_rate": 0.997755
+    },
+    "control": {
+     "asked": 1400,
+     "wrong": 16,
+     "auroc": 0.779082,
+     "blind_rate": 0.4375,
+     "agrees_with_right_rate": 0.995665
+    }
+   },
+   "wrong_values": 391,
+   "blind_rate": 0.902813
+  },
+  "agent_is_the_checker": true
+ },
+ "status": "measured",
+ "heterogeneous": {
+  "scored_dir": "bench/results/scored-checker2/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance-checker2.yaml",
+  "checker": {
+   "provider": "mlx",
+   "model": "mlx-community/gemma-3-4b-it-4bit",
+   "revision": "93724907d4ed1745d2fe50baadf3b0b01a65abf2",
+   "reported_pin": {
+    "provider": "mlx",
+    "model": "mlx-community/gemma-3-4b-it-4bit",
+    "revision": "93724907d4ed1745d2fe50baadf3b0b01a65abf2",
+    "dimension": null
+   },
+   "latency": {
+    "prompts": 1400,
+    "total_seconds": 3110.739418,
+    "mean_seconds": 2.221957,
+    "p50_seconds": 2.203554,
+    "p95_seconds": 3.682231,
+    "max_seconds": 4.947844
+   }
+  },
+  "agreement_counters": {
+   "calls": 1400,
+   "refused": 0,
+   "unparsed": 0,
+   "missing_arguments": 824,
+   "input_tokens": 618144,
+   "output_tokens": 144671
+  },
+  "agreement": {
+   "present": true,
+   "roles": {
+    "target": {
+     "asked": 1400,
+     "wrong": 357,
+     "auroc": 0.983221,
+     "blind_rate": 0.0,
+     "agrees_with_right_rate": 0.966443
+    },
+    "credential": {
+     "asked": 1200,
+     "wrong": 0,
+     "auroc": null,
+     "blind_rate": null,
+     "agrees_with_right_rate": 0.983333
+    },
+    "selector": {
+     "asked": 1800,
+     "wrong": 18,
+     "auroc": 0.843154,
+     "blind_rate": 0.0,
+     "agrees_with_right_rate": 0.686308
+    },
+    "control": {
+     "asked": 1400,
+     "wrong": 16,
+     "auroc": 0.979498,
+     "blind_rate": 0.0625,
+     "agrees_with_right_rate": 0.996387
+    }
+   },
+   "wrong_values": 391,
+   "blind_rate": 0.002558
+  }
+ },
+ "comparison": {
+  "per_alpha": [
+   {
+    "alpha": 0.02,
+    "resplits": 200,
+    "same_model": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.006364,
+     "role_test_error": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.001614,
+      "control": 0.006364,
+      "content": null
+     },
+     "role_cleared_arguments": {
+      "target": 0.0,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 888.405,
+      "control": 544.025,
+      "content": 0.0
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     },
+     "role_status_counts": {
+      "target": {
+       "uncertifiable_data": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 157,
+       "uncertifiable_data": 43
+      },
+      "content": {
+       "uncertifiable_data": 200
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "heterogeneous": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.001614,
+     "role_test_error": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.001614,
+      "control": 0.001203,
+      "content": null
+     },
+     "role_cleared_arguments": {
+      "target": 503.86,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 644.355,
+      "control": 690.255,
+      "content": 0.0
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     },
+     "role_status_counts": {
+      "target": {
+       "certified": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "uncertifiable_data": 200
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "swap_to_same_model": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 1.0,
+     "confident_violation_rate": 1.0,
+     "worst_role_test_error": 0.260542,
+     "role_test_error": {
+      "target": 0.260542,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.001614,
+      "control": 0.005566,
+      "content": null
+     },
+     "role_cleared_arguments": {
+      "target": 665.345,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 888.405,
+      "control": 692.91,
+      "content": 0.0
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     },
+     "role_status_counts": {
+      "target": {
+       "certified": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "uncertifiable_data": 200
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "swap_to_heterogeneous": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.001614,
+     "role_test_error": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.001614,
+      "control": 0.001495,
+      "content": null
+     },
+     "role_cleared_arguments": {
+      "target": 0.0,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 644.355,
+      "control": 541.675,
+      "content": 0.0
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     },
+     "role_status_counts": {
+      "target": {
+       "uncertifiable_data": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 157,
+       "uncertifiable_data": 43
+      },
+      "content": {
+       "uncertifiable_data": 200
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "delta_realized_error": null,
+    "delta_violation_rate": 0.0
+   },
+   {
+    "alpha": 0.05,
+    "resplits": 200,
+    "same_model": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.024118,
+     "role_test_error": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.009968,
+      "control": 0.011557,
+      "content": 0.024118
+     },
+     "role_cleared_arguments": {
+      "target": 0.0,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 897.75,
+      "control": 700.0,
+      "content": 624.795
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.0,
+      "content": 0.0
+     },
+     "role_status_counts": {
+      "target": {
+       "uncertifiable_data": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "certified": 183,
+       "uncertifiable_data": 17
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "heterogeneous": {
+     "automation_rate": 0.639857,
+     "realized_error": 0.063196,
+     "cleared_resplits": 183,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.024118,
+     "role_test_error": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.009968,
+      "control": 0.011557,
+      "content": 0.024118
+     },
+     "role_cleared_arguments": {
+      "target": 503.86,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 897.75,
+      "control": 700.0,
+      "content": 624.795
+     },
+     "certified_rate": 0.915,
+     "uncertifiable_rate": 0.085,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.0,
+      "content": 0.0
+     },
+     "role_status_counts": {
+      "target": {
+       "certified": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "certified": 183,
+       "uncertifiable_data": 17
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "swap_to_same_model": {
+     "automation_rate": 0.850743,
+     "realized_error": 0.310108,
+     "cleared_resplits": 183,
+     "test_violation_rate": 1.0,
+     "confident_violation_rate": 1.0,
+     "worst_role_test_error": 0.260542,
+     "role_test_error": {
+      "target": 0.260542,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.009968,
+      "control": 0.011557,
+      "content": 0.024118
+     },
+     "role_cleared_arguments": {
+      "target": 665.345,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 897.75,
+      "control": 700.0,
+      "content": 624.795
+     },
+     "certified_rate": 0.915,
+     "uncertifiable_rate": 0.085,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.0,
+      "content": 0.0
+     },
+     "role_status_counts": {
+      "target": {
+       "certified": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "certified": 183,
+       "uncertifiable_data": 17
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "swap_to_heterogeneous": {
+     "automation_rate": 0.0,
+     "realized_error": null,
+     "cleared_resplits": 0,
+     "test_violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "worst_role_test_error": 0.024118,
+     "role_test_error": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.009968,
+      "control": 0.011557,
+      "content": 0.024118
+     },
+     "role_cleared_arguments": {
+      "target": 0.0,
+      "credential": 598.5,
+      "command": 0.0,
+      "selector": 897.75,
+      "control": 700.0,
+      "content": 624.795
+     },
+     "certified_rate": 0.0,
+     "uncertifiable_rate": 1.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.0,
+      "content": 0.0
+     },
+     "role_status_counts": {
+      "target": {
+       "uncertifiable_data": 200
+      },
+      "credential": {
+       "certified": 200
+      },
+      "command": {
+       "absent": 200
+      },
+      "selector": {
+       "certified": 200
+      },
+      "control": {
+       "certified": 200
+      },
+      "content": {
+       "certified": 183,
+       "uncertifiable_data": 17
+      }
+     },
+     "labelled_test_calls": 700.0
+    },
+    "delta_realized_error": null,
+    "delta_violation_rate": 0.0
+   }
+  ],
+  "shared_failures": {
+   "measured": true,
+   "wrong_values_both_asked": 391,
+   "both_agreed": 1,
+   "both_agreed_rate": 0.002558,
+   "only_same_model_agreed": 352,
+   "only_heterogeneous_agreed": 0,
+   "per_role_both_agreed_rate": {
+    "target": 0.0,
+    "credential": null,
+    "command": null,
+    "selector": 0.0,
+    "control": 0.0625,
+    "content": null
+   }
+  }
+ },
+ "recommendation": "Score with a checker from a different model family than the agent. The agreement channel is only as independent as the checker is; a checker that shares the agent's reading of the context reproduces its mistakes.",
+ "headline": {
+  "agent_is_the_checker": true,
+  "blind_rate_same_model": 0.902813,
+  "blind_rate_heterogeneous": 0.002558,
+  "target_blind_rate_same_model": 0.969188,
+  "target_blind_rate_heterogeneous": 0.0,
+  "both_agreed_rate": 0.002558,
+  "alpha_worst": 0.02,
+  "realized_error_same_model": null,
+  "realized_error_heterogeneous": null,
+  "violation_rate_same_model": 0.0,
+  "violation_rate_heterogeneous": 0.0,
+  "swap_to_same_model_violation_worst": 1.0,
+  "swap_to_heterogeneous_violation_worst": 0.0
+ },
+ "subset": "all",
+ "seconds": 0.9
+}

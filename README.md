@@ -29,6 +29,11 @@ HIPAA-compliance claim, and not an LLM that decides whether an action is safe. T
 function is arithmetic over scores, thresholds and a certificate. No model is in the
 decision path.
 
+Clearance certifies **argument integrity, not plan correctness**. A CLEAR says the arguments
+of this call are, with the certified probability, the right values for the roles they carry.
+The right calls in the wrong order, or a skipped step, clear every gate; Phase 7.5 measures
+how often a known-wrong trajectory consists entirely of CLEARed calls.
+
 ## Development
 
 ```sh

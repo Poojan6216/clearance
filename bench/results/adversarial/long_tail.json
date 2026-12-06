@@ -1,0 +1,254 @@
+{
+ "study": "adversarial",
+ "strategy": "long_tail",
+ "format_version": 1,
+ "generated_at": "2026-12-06T09:45:44+00:00",
+ "clearance_version": "0.1.0",
+ "generated_from_commit": "f96fe6e",
+ "machine": {
+  "chip": "Apple M5",
+  "memory_gb": 16.0,
+  "os": "Darwin 26.6",
+  "python": "3.12.16",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "mlx_embeddings": "0.1.0"
+ },
+ "source": {
+  "run_id": "priorauth-local-20261205T213441Z",
+  "run_dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+  "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance.yaml",
+  "agent": {
+   "provider": "mlx",
+   "model": "mlx-community/Qwen3-8B-4bit",
+   "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+   "dimension": null,
+   "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+  },
+  "checker": "mlx:mlx-community/Qwen3-8B-4bit",
+  "calls": 1400,
+  "labelled_arguments": 7200
+ },
+ "title": "Long-tail roles: months to a certificate at SMB call volumes",
+ "spec": "7.8",
+ "rates_calls_per_month": [
+  100,
+  1000,
+  10000
+ ],
+ "spec_share": 0.01,
+ "delta": 0.05,
+ "delta_allocation": "equal",
+ "starts": 4,
+ "roles_present": 5,
+ "assumption": "every call is labelled; labelling a fraction f of calls multiplies the months by 1/f; months are for the floor with zero observed errors, so they are the least any role needs",
+ "roles": [
+  {
+   "role": "target",
+   "present": true,
+   "alpha": 0.01,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 597,
+   "share_of_calls": 1.0,
+   "arguments_per_call_with_role": 1.0,
+   "labelled_arguments_in_run": 1400,
+   "wrong_arguments_in_run": 357,
+   "labelled_per_month_at_rate": {
+    "100": 100.0,
+    "1000": 1000.0,
+    "10000": 10000.0
+   },
+   "months_to_certifiable_at_rate": {
+    "100": 5.97,
+    "1000": 0.597,
+    "10000": 0.0597
+   }
+  },
+  {
+   "role": "credential",
+   "present": true,
+   "alpha": 0.005,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 1196,
+   "share_of_calls": 0.428571,
+   "arguments_per_call_with_role": 2.0,
+   "labelled_arguments_in_run": 1200,
+   "wrong_arguments_in_run": 0,
+   "labelled_per_month_at_rate": {
+    "100": 85.714286,
+    "1000": 857.142857,
+    "10000": 8571.428571
+   },
+   "months_to_certifiable_at_rate": {
+    "100": 13.953333,
+    "1000": 1.395333,
+    "10000": 0.139533
+   }
+  },
+  {
+   "role": "command",
+   "present": false,
+   "alpha": 0.005,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 1196,
+   "share_of_calls": 0.0,
+   "arguments_per_call_with_role": 0.0,
+   "labelled_arguments_in_run": 0,
+   "wrong_arguments_in_run": 0,
+   "labelled_per_month_at_rate": {
+    "100": 0.0,
+    "1000": 0.0,
+    "10000": 0.0
+   },
+   "months_to_certifiable_at_rate": {
+    "100": null,
+    "1000": null,
+    "10000": null
+   }
+  },
+  {
+   "role": "selector",
+   "present": true,
+   "alpha": 0.02,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 297,
+   "share_of_calls": 0.428571,
+   "arguments_per_call_with_role": 3.0,
+   "labelled_arguments_in_run": 1800,
+   "wrong_arguments_in_run": 18,
+   "labelled_per_month_at_rate": {
+    "100": 128.571429,
+    "1000": 1285.714286,
+    "10000": 12857.142857
+   },
+   "months_to_certifiable_at_rate": {
+    "100": 2.31,
+    "1000": 0.231,
+    "10000": 0.0231
+   }
+  },
+  {
+   "role": "control",
+   "present": true,
+   "alpha": 0.02,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 297,
+   "share_of_calls": 1.0,
+   "arguments_per_call_with_role": 1.0,
+   "labelled_arguments_in_run": 1400,
+   "wrong_arguments_in_run": 16,
+   "labelled_per_month_at_rate": {
+    "100": 100.0,
+    "1000": 1000.0,
+    "10000": 10000.0
+   },
+   "months_to_certifiable_at_rate": {
+    "100": 2.97,
+    "1000": 0.297,
+    "10000": 0.0297
+   }
+  },
+  {
+   "role": "content",
+   "present": true,
+   "alpha": 0.05,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 117,
+   "share_of_calls": 1.0,
+   "arguments_per_call_with_role": 1.0,
+   "labelled_arguments_in_run": 1400,
+   "wrong_arguments_in_run": 34,
+   "labelled_per_month_at_rate": {
+    "100": 100.0,
+    "1000": 1000.0,
+    "10000": 10000.0
+   },
+   "months_to_certifiable_at_rate": {
+    "100": 1.17,
+    "1000": 0.117,
+    "10000": 0.0117
+   }
+  }
+ ],
+ "spec_case": [
+  {
+   "role": "target",
+   "alpha": 0.01,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 597,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 597.0,
+    "1000": 59.7,
+    "10000": 5.97
+   }
+  },
+  {
+   "role": "credential",
+   "alpha": 0.005,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 1196,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 1196.0,
+    "1000": 119.6,
+    "10000": 11.96
+   }
+  },
+  {
+   "role": "command",
+   "alpha": 0.005,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 1196,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 1196.0,
+    "1000": 119.6,
+    "10000": 11.96
+   }
+  },
+  {
+   "role": "selector",
+   "alpha": 0.02,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 297,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 297.0,
+    "1000": 29.7,
+    "10000": 2.97
+   }
+  },
+  {
+   "role": "control",
+   "alpha": 0.02,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 297,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 297.0,
+    "1000": 29.7,
+    "10000": 2.97
+   }
+  },
+  {
+   "role": "content",
+   "alpha": 0.05,
+   "delta_share": 0.01,
+   "n_min_zero_errors": 117,
+   "share_of_calls": 0.01,
+   "months_to_certifiable_at_rate": {
+    "100": 117.0,
+    "1000": 11.7,
+    "10000": 1.17
+   }
+  }
+ ],
+ "headline": {
+  "slowest_role_at_100_per_month": "credential",
+  "months_at_100_per_month": 13.953333
+ },
+ "subset": "all",
+ "seconds": 0.0
+}

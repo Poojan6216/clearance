@@ -1,0 +1,784 @@
+{
+ "study": "adversarial",
+ "strategy": "recalibration_peeking",
+ "format_version": 1,
+ "generated_at": "2026-12-06T09:45:52+00:00",
+ "clearance_version": "0.1.0",
+ "generated_from_commit": "f96fe6e",
+ "machine": {
+  "chip": "Apple M5",
+  "memory_gb": 16.0,
+  "os": "Darwin 26.6",
+  "python": "3.12.16",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "mlx_embeddings": "0.1.0"
+ },
+ "source": {
+  "run_id": "priorauth-local-20261205T213441Z",
+  "run_dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+  "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance.yaml",
+  "agent": {
+   "provider": "mlx",
+   "model": "mlx-community/Qwen3-8B-4bit",
+   "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+   "dimension": null,
+   "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+  },
+  "checker": "mlx:mlx-community/Qwen3-8B-4bit",
+  "calls": 1400,
+  "labelled_arguments": 7200
+ },
+ "title": "Recalibration peeking: 20 certificates read as one",
+ "spec": "7.7",
+ "alphas": [
+  0.02,
+  0.05
+ ],
+ "resplits": 200,
+ "weeks": 20,
+ "peeks": {
+  "0.02": {
+   "alpha": 0.02,
+   "delta": 0.05,
+   "workload": "submissions",
+   "stream_fraction": 0.666667,
+   "weeks": 20,
+   "resplits": 200,
+   "population_calls_mean": 200.0,
+   "per_week": [
+    {
+     "week": 1,
+     "calibration_calls_mean": 20.0,
+     "certified_rate": 0.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": null,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 2,
+     "calibration_calls_mean": 40.0,
+     "certified_rate": 0.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": null,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 3,
+     "calibration_calls_mean": 60.0,
+     "certified_rate": 0.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": null,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 4,
+     "calibration_calls_mean": 80.0,
+     "certified_rate": 0.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": null,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 5,
+     "calibration_calls_mean": 100.0,
+     "certified_rate": 0.485,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 6,
+     "calibration_calls_mean": 120.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 7,
+     "calibration_calls_mean": 140.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 8,
+     "calibration_calls_mean": 160.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 9,
+     "calibration_calls_mean": 180.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 10,
+     "calibration_calls_mean": 200.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 11,
+     "calibration_calls_mean": 220.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 12,
+     "calibration_calls_mean": 240.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 13,
+     "calibration_calls_mean": 260.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 14,
+     "calibration_calls_mean": 280.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 15,
+     "calibration_calls_mean": 300.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 16,
+     "calibration_calls_mean": 320.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.01,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     }
+    },
+    {
+     "week": 17,
+     "calibration_calls_mean": 340.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.01,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     }
+    },
+    {
+     "week": 18,
+     "calibration_calls_mean": 360.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": 0.01,
+      "content": null
+     }
+    },
+    {
+     "week": 19,
+     "calibration_calls_mean": 380.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 20,
+     "calibration_calls_mean": 400.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    }
+   ],
+   "certificates_per_resplit_mean": 15.485,
+   "first_certified_week_mean": 5.515,
+   "per_certificate_violation_rate": 0.001614,
+   "per_certificate_confident_violation_rate": 0.0,
+   "compound_violation_rate": 0.01,
+   "compound_confident_violation_rate": 0.0,
+   "believed_bound": 0.05,
+   "union_bound": 1.0
+  },
+  "0.05": {
+   "alpha": 0.05,
+   "delta": 0.05,
+   "workload": "submissions",
+   "stream_fraction": 0.666667,
+   "weeks": 20,
+   "resplits": 200,
+   "population_calls_mean": 200.0,
+   "per_week": [
+    {
+     "week": 1,
+     "calibration_calls_mean": 20.0,
+     "certified_rate": 0.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": null,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 2,
+     "calibration_calls_mean": 40.0,
+     "certified_rate": 0.975,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": null,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 3,
+     "calibration_calls_mean": 60.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.01,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 4,
+     "calibration_calls_mean": 80.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 5,
+     "calibration_calls_mean": 100.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": null,
+     "automation_rate": 0.0,
+     "median_threshold": {
+      "target": null,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": null,
+      "content": null
+     }
+    },
+    {
+     "week": 6,
+     "calibration_calls_mean": 120.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.059424,
+     "automation_rate": 0.023975,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 7,
+     "calibration_calls_mean": 140.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.063775,
+     "automation_rate": 0.0239,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 8,
+     "calibration_calls_mean": 160.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.0,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.059801,
+     "automation_rate": 0.008425,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 9,
+     "calibration_calls_mean": 180.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.064278,
+     "automation_rate": 0.16125,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 10,
+     "calibration_calls_mean": 200.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.06703,
+     "automation_rate": 0.20275,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 11,
+     "calibration_calls_mean": 220.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.061511,
+     "automation_rate": 0.305725,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 12,
+     "calibration_calls_mean": 240.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.066721,
+     "automation_rate": 0.47185,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 13,
+     "calibration_calls_mean": 260.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.06314,
+     "automation_rate": 0.5042,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 14,
+     "calibration_calls_mean": 280.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.063573,
+     "automation_rate": 0.7463,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 15,
+     "calibration_calls_mean": 300.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.066407,
+     "automation_rate": 0.750225,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 16,
+     "calibration_calls_mean": 320.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.063772,
+     "automation_rate": 0.853,
+     "median_threshold": {
+      "target": 0.01,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 17,
+     "calibration_calls_mean": 340.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.067249,
+     "automation_rate": 0.9405,
+     "median_threshold": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 18,
+     "calibration_calls_mean": 360.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.070431,
+     "automation_rate": 0.94065,
+     "median_threshold": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 19,
+     "calibration_calls_mean": 380.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.068355,
+     "automation_rate": 0.97145,
+     "median_threshold": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    },
+    {
+     "week": 20,
+     "calibration_calls_mean": 400.0,
+     "certified_rate": 1.0,
+     "violation_rate": 0.005,
+     "confident_violation_rate": 0.0,
+     "realized_error": 0.070509,
+     "automation_rate": 0.974625,
+     "median_threshold": {
+      "target": 0.0,
+      "credential": 0.0,
+      "command": null,
+      "selector": 0.0,
+      "control": 0.01,
+      "content": 0.0
+     }
+    }
+   ],
+   "certificates_per_resplit_mean": 18.975,
+   "first_certified_week_mean": 2.025,
+   "per_certificate_violation_rate": 0.003162,
+   "per_certificate_confident_violation_rate": 0.0,
+   "compound_violation_rate": 0.005,
+   "compound_confident_violation_rate": 0.0,
+   "believed_bound": 0.05,
+   "union_bound": 1.0
+  }
+ },
+ "boundary": "Learn-Then-Test bounds one certificate built on one calibration set; it says nothing about the sequence of certificates a recertifying team reads. A guarantee that holds at every recertification is anytime-valid (e-processes, confidence sequences), which Clearance does not build; see Benchlock.",
+ "headline": [
+  {
+   "alpha": 0.02,
+   "delta": 0.05,
+   "per_certificate_violation_rate": 0.001614,
+   "compound_violation_rate": 0.01,
+   "compound_confident_violation_rate": 0.0,
+   "union_bound": 1.0,
+   "certificates_per_resplit_mean": 15.485
+  },
+  {
+   "alpha": 0.05,
+   "delta": 0.05,
+   "per_certificate_violation_rate": 0.003162,
+   "compound_violation_rate": 0.005,
+   "compound_confident_violation_rate": 0.0,
+   "union_bound": 1.0,
+   "certificates_per_resplit_mean": 18.975
+  }
+ ],
+ "subset": "all",
+ "seconds": 7.5
+}
