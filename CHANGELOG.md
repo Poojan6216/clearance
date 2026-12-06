@@ -227,6 +227,14 @@ All notable changes to this project are documented here. The format follows
   AgentDojo attack run, whose hijacked arguments are known by construction (Demo 2); and the
   credential role labelled 23 times (Demo 3). The output is `docs/demo.md`, with Demo 3's three
   blocks between markers for the README to copy (Phase 6.6).
+- The local-inference numbers over a real run: `bench/local/two_pass.py` reads the scoring
+  pass's wall clock, per-channel latency, token counts and peak memory from the scored run's
+  manifest (pass 1, checker resident), then builds the ledger of Demo 1's calibration half (the
+  intake agent's submissions), certifies, gates Demo 1's test half and reports in-process with
+  every step timed (pass 2, no model resident), and prices 1,000 runs locally against the hosted
+  list prices on file using the local tokenizer's counts, into `bench/results/two-pass.json`;
+  `scripts/gen_local_inference.py` renders the latency-per-channel, two-pass,
+  throughput-and-cost and RAM-tier sections from it (Phase 6.4).
 
 ### Changed
 

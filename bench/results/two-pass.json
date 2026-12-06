@@ -1,0 +1,278 @@
+{
+ "study": "two-pass",
+ "format_version": 1,
+ "generated_at": "2026-12-06T08:26:28+00:00",
+ "clearance_version": "0.1.0",
+ "generated_from_commit": "4e36966",
+ "machine": {
+  "chip": "Apple M5",
+  "memory_gb": 16.0,
+  "os": "Darwin 26.6",
+  "python": "3.12.16",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "mlx_embeddings": "0.1.0"
+ },
+ "source": {
+  "run_id": "priorauth-local-20261205T213441Z",
+  "run_dir": "bench/results/runs/priorauth-local-20261205T213441Z",
+  "scored_dir": "bench/results/scored/priorauth-local-20261205T213441Z",
+  "config_path": "bench/real/clearance.yaml",
+  "agent": {
+   "provider": "mlx",
+   "model": "mlx-community/Qwen3-8B-4bit",
+   "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+   "dimension": null,
+   "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+  },
+  "checker": "mlx:mlx-community/Qwen3-8B-4bit",
+  "calls": 1400,
+  "tasks": 1400,
+  "labels": 7200,
+  "labels_wrong": 425,
+  "agent_run_seconds": 6901.0,
+  "demo_budgets": {
+   "target": 0.02,
+   "credential": 0.01,
+   "selector": 0.01,
+   "control": 0.05,
+   "content": 0.05
+  }
+ },
+ "pass_1_capture": {
+  "what": "the scoring pass of bench.real.score_runs over the run: the checker resident, every call scored by every configured channel, as `clearance capture` does",
+  "wall_seconds": 9106.8,
+  "calls": 1400,
+  "arguments": 7200,
+  "arguments_per_call": 5.142857,
+  "seconds_per_call": 6.504857,
+  "calls_per_minute": 9.223877,
+  "channels": {
+   "schema": {
+    "calls": 600,
+    "arguments": 1200,
+    "seconds": 0.037788,
+    "seconds_per_call": 6.3e-05,
+    "latency": {
+     "prompts": 600,
+     "total_seconds": 0.037788,
+     "mean_seconds": 6.3e-05,
+     "p50_seconds": 5.4e-05,
+     "p95_seconds": 6.3e-05,
+     "max_seconds": 0.004415
+    }
+   },
+   "grounding": {
+    "calls": 1400,
+    "arguments": 4000,
+    "seconds": 13.036897,
+    "seconds_per_call": 0.009312,
+    "latency": {
+     "prompts": 1400,
+     "total_seconds": 13.036897,
+     "mean_seconds": 0.009312,
+     "p50_seconds": 0.008505,
+     "p95_seconds": 0.010606,
+     "max_seconds": 0.943298
+    }
+   },
+   "agreement": {
+    "calls": 1400,
+    "arguments": 5800,
+    "seconds": 5709.953798,
+    "seconds_per_call": 4.078538,
+    "latency": {
+     "prompts": 1400,
+     "total_seconds": 5709.953798,
+     "mean_seconds": 4.078538,
+     "p50_seconds": 2.918155,
+     "p95_seconds": 6.614077,
+     "max_seconds": 8.348977
+    }
+   }
+  },
+  "models": {
+   "mlx:mlx-community/Qwen3-8B-4bit": {
+    "kind": "checker",
+    "pin": {
+     "provider": "mlx",
+     "model": "mlx-community/Qwen3-8B-4bit",
+     "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+     "dimension": null
+    },
+    "latency": {
+     "prompts": 8600,
+     "total_seconds": 9091.552812,
+     "mean_seconds": 1.057157,
+     "p50_seconds": 0.497464,
+     "p95_seconds": 5.722362,
+     "max_seconds": 8.348884
+    }
+   },
+   "mlx:mlx-community/bge-small-en-v1.5-bf16": {
+    "kind": "embedder",
+    "pin": {
+     "provider": "mlx",
+     "model": "mlx-community/bge-small-en-v1.5-bf16",
+     "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+     "dimension": 384
+    }
+   }
+  },
+  "tokens": {
+   "agreement": {
+    "calls": 1400,
+    "input": 606572,
+    "output": 137384
+   },
+   "verbalized": {
+    "arguments": 7200,
+    "input": 2233095,
+    "output": 14442
+   }
+  },
+  "peak_memory_gb": 5.255875,
+  "memory_pressure_while_resident": {
+   "level": 1,
+   "level_name": "normal",
+   "free_percent": 76.0
+  },
+  "machine": {
+   "chip": "Apple M5",
+   "memory_gb": 16.0,
+   "os": "Darwin 26.6",
+   "python": "3.12.16",
+   "mlx": "0.32.5",
+   "mlx_lm": "0.32.2",
+   "mlx_embeddings": "0.1.0"
+  },
+  "generated_from_commit": "4e36966"
+ },
+ "pass_2_certify": {
+  "what": "no model resident: Demo 1's calibration half (the intake agent's submissions) written as a ledger and labelled, certify_ledger (Learn-Then-Test per role), Demo 1's test half gated under the sealed certificate, the ledger reported; measured in this process on the CPU",
+  "calibration_calls": 301,
+  "calibration_labels": 2408,
+  "ledger_build_seconds": 0.10592,
+  "certify_seconds": 0.091527,
+  "certificate": {
+   "id": "01M957CB9ABJNQ1B4YWHBP4XEQ",
+   "status": "certified",
+   "certified_roles": [
+    "content",
+    "control",
+    "credential",
+    "selector",
+    "target"
+   ],
+   "uncertified_roles": [],
+   "roles": {
+    "content": {
+     "status": "certified",
+     "alpha": 0.05,
+     "n_cal": 301,
+     "threshold": 0.0
+    },
+    "control": {
+     "status": "certified",
+     "alpha": 0.05,
+     "n_cal": 301,
+     "threshold": 0.01
+    },
+    "credential": {
+     "status": "certified",
+     "alpha": 0.01,
+     "n_cal": 602,
+     "threshold": 0.0
+    },
+    "selector": {
+     "status": "certified",
+     "alpha": 0.01,
+     "n_cal": 903,
+     "threshold": 0.01
+    },
+    "target": {
+     "status": "certified",
+     "alpha": 0.02,
+     "n_cal": 301,
+     "threshold": 0.01
+    }
+   }
+  },
+  "gate": {
+   "test_calls": 299,
+   "seconds": 0.158807,
+   "calls_per_second": 1882.788044,
+   "verdicts": {
+    "clear": 271,
+    "hold": 28
+   },
+   "exit_code": 1
+  },
+  "report_seconds": 0.171655,
+  "report_records": 3009,
+  "seconds": 0.527909,
+  "peak_rss_gb": 0.141705,
+  "memory_pressure_before": {
+   "level": 1,
+   "level_name": "normal",
+   "free_percent": 83.0
+  },
+  "memory_pressure_after": {
+   "level": 1,
+   "level_name": "normal",
+   "free_percent": 83.0
+  }
+ },
+ "two_pass_wall_seconds": 9106.997447,
+ "cost": {
+  "runs": 1000,
+  "run_definition": "one run is one tool call scored by every configured channel: the agreement channel prompts the checker once per call, the verbalized baseline once per argument, at this run's mean arguments per call",
+  "tokens_per_call": {
+   "agreement_input": 433.265714,
+   "agreement_output": 98.131429,
+   "verbalized_input": 1595.067857,
+   "verbalized_output": 10.315714
+  },
+  "local": {
+   "usd": 0.0,
+   "basis": "local inference: no per-token price; the machine's time is the cost",
+   "machine_minutes": 108.414286,
+   "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0"
+   }
+  },
+  "hosted": {
+   "claude-haiku-5-5": {
+    "usd_agreement": 0.092392,
+    "usd_agreement_and_verbalized": 0.257057,
+    "basis": "anthropic list price dated 2026-11-03: $0.10 / $0.50 per million input / output tokens; cache tokens not priced"
+   },
+   "claude-sonnet-5-5": {
+    "usd_agreement": 1.847842,
+    "usd_agreement_and_verbalized": 5.141138,
+    "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced"
+   },
+   "claude-opus-5-5": {
+    "usd_agreement": 3.695684,
+    "usd_agreement_and_verbalized": 10.282276,
+    "basis": "anthropic list price dated 2026-11-03: $4.00 / $20.00 per million input / output tokens; cache tokens not priced"
+   }
+  },
+  "hosted_note": "token counts are the local checker's tokenizer counts of the prompts this scoring pass sent it; no hosted request was made (Phase 6.5), so a hosted checker's own tokenizer, latency and answers are not measured here"
+ },
+ "ram_tier": {
+  "machine_memory_gb": 16.0,
+  "tier": "16 GB",
+  "pass_1_peak_model_memory_gb": 5.255875,
+  "pass_1_pressure_while_resident": "normal",
+  "pass_2_peak_rss_gb": 0.141705,
+  "fits": true
+ },
+ "seconds": 0.65425
+}

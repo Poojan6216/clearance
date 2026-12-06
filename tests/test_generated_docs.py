@@ -131,6 +131,10 @@ LOCAL_SECTIONS = (
     "## Memory verdict",
     "## Full passes over the corpus",
     "## Phase 3 Gate: channel AUROC per role against the baseline",
+    "## A real agent run: latency per channel per call",
+    "## Two passes for Demo 1: capture, then certify",
+    "## Calibration throughput and the cost of 1,000 runs",
+    "## RAM tier",
     "## What these numbers do not say",
 )
 
@@ -146,6 +150,10 @@ def test_local_inference_page_is_up_to_date_with_both_measurement_files() -> Non
     # the page names both sources with their commits, and carries the verdict words
     assert "bench/results/local-inference.json" in text
     assert "bench/results/channels-priorauth.json" in text
+    assert "bench/results/two-pass.json" in text
+    assert "Two-pass total" in text
+    assert "calls scored per minute" in text
+    assert "tier." in text
     assert "(beats)" in text
     assert "does not beat" in text
 

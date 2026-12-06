@@ -19,6 +19,9 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
+from bench.channels.metrics import CI_LEVEL
+from bench.provenance import datum, note, number, show
+
 from clearance.config import load_config
 from clearance.model.calls import ArgumentRole
 
@@ -30,7 +33,10 @@ EXAMPLE_CONFIG = ROOT / "clearance.yaml.example"
 SOURCES = {
     "smoke": "local-inference.json",
     "bench": "channels-priorauth.json",
+    "two_pass": "two-pass.json",
 }
+BLIND_SPOT_AUROC = 0.6
+"""A model-backed channel scoring an argument below this AUROC is listed as a blind spot."""
 GREEN = "normal"
 """The macOS memory-pressure level name that counts as green."""
 
@@ -40,13 +46,21 @@ def load(name: str) -> dict[str, Any]:
     return data
 
 
+def sentence(text: str) -> str:
+    """``text`` with its first letter capitalised and nothing else touched (``str.capitalize``
+    lowercases the rest: "Phase 6.5" would print as "phase 6.5")."""
+    return text[:1].upper() + text[1:]
+
+
 def prose(*fragments: str) -> str:
-    """One paragraph from fragments, re-wrapped at 100 columns."""
-    return textwrap.fill(" ".join(" ".join(fragments).split()), width=100)
+    """One paragraph from fragments, re-wrapped at 100 columns, at spaces only: a model id such as
+    ``mlx:mlx-community/...`` inside backticks is never split at its hyphen."""
+    text = " ".join(" ".join(fragments).split())
+    return textwrap.fill(text, width=100, break_on_hyphens=False, break_long_words=False)
 
 
 def num(x: float | None, digits: int = 2) -> str:
-    return "—" if x is None else f"{x:.{digits}f}"
+    return note("—" if x is None else f"{x:.{digits}f}")
 
 
 def short(revision: str) -> str:
@@ -61,21 +75,233 @@ def table(headers: list[str], rows: list[list[str]]) -> str:
 
 def pressure(block: dict[str, Any] | None) -> str:
     if not block or block.get("level_name") is None:
-        return "not sampled"
+        return note("not sampled")
     free = block.get("free_percent")
     tail = f", {free:.0f} % free" if isinstance(free, (int, float)) else ""
-    return f"{block['level_name']} (level {block['level']}{tail})"
+    return note(f"{block['level_name']} (level {block['level']}{tail})")
+
+
+def usd(x: float | None) -> str:
+    return note("—" if x is None else f"${x:,.2f}")
+
+
+def section_real_latency(tp: dict[str, Any]) -> str:
+    """Phase 6.4: per-channel and per-model latency over a real agent's run, from the scoring
+    pass's own manifest."""
+    p1 = tp["pass_1_capture"]
+    rows = []
+    for channel_id, block in sorted(p1["channels"].items()):
+        lat = block.get("latency") or {}
+        rows.append(
+            [
+                f"`{show(channel_id)}`",
+                show(block["calls"]),
+                show(block["arguments"]),
+                num(block["seconds"], 1),
+                num(block.get("seconds_per_call"), 3),
+                f"{num(lat.get('p50_seconds'), 3)} / {num(lat.get('p95_seconds'), 3)}",
+            ]
+        )
+    channels = table(
+        ["Channel", "Calls", "Arguments", "Total (s)", "Per call (s)", "p50 / p95 per prompt (s)"],
+        rows,
+    )
+    model_rows = []
+    for key, block in sorted(p1["models"].items()):
+        lat = block.get("latency") or {}
+        model_rows.append(
+            [
+                f"`{show(key)}`",
+                show(block.get("kind", "")),
+                show(lat.get("prompts", 0)),
+                f"{num(lat.get('p50_seconds'), 2)} / {num(lat.get('p95_seconds'), 2)}",
+                num(lat.get("total_seconds"), 1),
+            ]
+        )
+    models = table(
+        ["Model (resident, one at a time)", "Kind", "Prompts", "p50 / p95 (s)", "Total (s)"],
+        model_rows,
+    )
+    tokens = p1["tokens"]
+    agreement = tokens.get("agreement")
+    verbalized = tokens.get("verbalized")
+    token_line = prose(
+        "Tokens the local tokenizer counted:",
+        (
+            f"agreement channel {number(agreement['input'], ',')} in / "
+            f"{number(agreement['output'], ',')} out over"
+            f" {number(agreement['calls'], ',')} prompts;"
+            if agreement
+            else "the agreement channel did not run in this pass;"
+        ),
+        (
+            f"verbalized baseline {number(verbalized['input'], ',')} in / "
+            f"{number(verbalized['output'], ',')} out over"
+            f" {number(verbalized['arguments'], ',')} prompts."
+            if verbalized
+            else "the verbalized baseline did not run in this pass."
+        ),
+    )
+    memory = prose(
+        f"Peak model memory while resident: {num(p1.get('peak_memory_gb'))} GB; pressure",
+        f"{pressure(p1.get('memory_pressure_while_resident'))}.",
+    )
+    return "\n\n".join([channels, models, token_line, memory])
+
+
+def section_two_pass(tp: dict[str, Any]) -> str:
+    p1, p2 = tp["pass_1_capture"], tp["pass_2_certify"]
+    cert = p2["certificate"]
+    gate = p2["gate"]
+    verdicts = ", ".join(f"{show(k)} {show(v)}" for k, v in sorted(gate["verdicts"].items()))
+    rows = [
+        [
+            "Pass 1 — capture, checker resident",
+            (
+                f"{num(p1['wall_seconds'], 1)} s for {number(p1['calls'], ',')} calls "
+                f"({num(p1.get('calls_per_minute'), 1)} calls/min)"
+            ),
+            (
+                f"peak model memory {num(p1.get('peak_memory_gb'))} GB, pressure "
+                f"{pressure(p1.get('memory_pressure_while_resident'))}"
+            ),
+        ],
+        [
+            "Pass 2 — certify, no model resident",
+            (
+                f"ledger {num(p2['ledger_build_seconds'], 2)} s + certify "
+                f"{num(p2['certify_seconds'], 2)} s over {number(p2['calibration_calls'], ',')} "
+                f"calibration calls ({number(p2['calibration_labels'], ',')} labels)"
+            ),
+            f"peak RSS {num(p2['peak_rss_gb'])} GB",
+        ],
+        [
+            "Pass 2 — gate the test half",
+            (
+                f"{num(gate['seconds'], 2)} s for {number(gate['test_calls'], ',')} calls "
+                f"({num(gate.get('calls_per_second'), 0)} calls/s; {show(verdicts)})"
+            ),
+            "",
+        ],
+        [
+            "Pass 2 — report",
+            f"{num(p2['report_seconds'], 2)} s over {number(p2['report_records'], ',')} records",
+            "",
+        ],
+        [
+            "**Two-pass total (capture + ledger + certify)**",
+            f"**{num(tp['two_pass_wall_seconds'], 1)} s**",
+            "",
+        ],
+    ]
+    certified = ", ".join(cert["certified_roles"]) or "none"
+    uncertified = ", ".join(cert["uncertified_roles"]) or "none"
+    budgets = ", ".join(
+        f"{show(role)} {number(alpha, 'g')}"
+        for role, alpha in tp["source"]["demo_budgets"].items()
+        if alpha
+    )
+    return "\n\n".join(
+        [
+            table(["Pass", "Wall clock", "Memory"], rows),
+            prose(
+                f"The certificate: status `{show(cert['status'])}`; certified {show(certified)};",
+                f"uncertifiable {show(uncertified)}. Budgets are the demo's (the smallest grid "
+                "budget",
+                f"the calibration half certifies per role: {budgets or 'none certified'}).",
+            ),
+        ]
+    )
+
+
+def section_cost(tp: dict[str, Any]) -> str:
+    cost = tp["cost"]
+    p1 = tp["pass_1_capture"]
+    per = cost["tokens_per_call"]
+    token_rows = [
+        [
+            "agreement channel (one prompt per call)",
+            num(per["agreement_input"], 0),
+            num(per["agreement_output"], 0),
+        ],
+        [
+            "verbalized baseline (one prompt per argument)",
+            num(per["verbalized_input"], 0),
+            num(per["verbalized_output"], 0),
+        ],
+    ]
+    local = cost["local"]
+    m = local.get("machine") or {}
+    rows = [
+        [
+            f"local: {m.get('chip', 'this machine')}, {num(m.get('memory_gb'), 0)} GB",
+            usd(local["usd"]),
+            usd(local["usd"]),
+            (
+                f"{num(local.get('machine_minutes'), 1)} machine-minutes at "
+                f"{num(p1.get('calls_per_minute'), 1)} calls/min; {show(local['basis'])}"
+            ),
+        ]
+    ]
+    for model, block in cost["hosted"].items():
+        rows.append(
+            [
+                f"hosted: `{show(model)}`",
+                usd(block["usd_agreement"]),
+                usd(block["usd_agreement_and_verbalized"]),
+                block["basis"],
+            ]
+        )
+    return "\n\n".join(
+        [
+            prose(
+                f"Throughput: {num(p1.get('calls_per_minute'), 1)} calls scored per minute",
+                f"({num(p1.get('seconds_per_call'), 2)} s per call,",
+                f"{num(p1.get('arguments_per_call'), 1)} arguments per call) with the checker",
+                f"resident. {sentence(cost['run_definition'])}.",
+            ),
+            table(["Tokens per call", "Input", "Output"], token_rows),
+            table(
+                [
+                    f"Scoring {number(cost['runs'], ',')} runs",
+                    "Agreement channel only",
+                    "With the verbalized baseline",
+                    "Basis",
+                ],
+                rows,
+            ),
+            prose(sentence(cost["hosted_note"]) + "."),
+        ]
+    )
+
+
+def section_ram(tp: dict[str, Any]) -> str:
+    ram = tp["ram_tier"]
+    fits = "fits" if ram["fits"] else "does not fit"
+    return prose(
+        f"**{datum(ram['tier']) if ram['tier'] else 'unknown'} tier.** Machine memory",
+        f"{num(ram['machine_memory_gb'], 0)} GB.",
+        f"Pass 1 peak model memory {num(ram['pass_1_peak_model_memory_gb'])} GB with pressure",
+        f"`{show(ram['pass_1_pressure_while_resident'])}` while resident; Pass 2 peak RSS",
+        f"{num(ram['pass_2_peak_rss_gb'])} GB with no model loaded. Verdict: the two-pass",
+        f"certification {show(fits)} on this tier. A larger tier buys a larger or second resident "
+        "model,",
+        "not a different guarantee.",
+    )
 
 
 def section_machine(smoke: dict[str, Any]) -> str:
     m = smoke["machine"]
     rows = [
-        ["Chip", str(m["chip"])],
+        ["Chip", show(m["chip"])],
         ["Memory", f"{num(m['memory_gb'], 0)} GB"],
         ["GPU recommended working set", f"{num(m['gpu_max_recommended_working_set_gb'])} GB"],
-        ["OS", str(m["os"])],
-        ["Python", str(m["python"])],
-        ["mlx / mlx-lm / mlx-embeddings", f"{m['mlx']} / {m['mlx_lm']} / {m['mlx_embeddings']}"],
+        ["OS", datum(m["os"])],
+        ["Python", show(m["python"])],
+        [
+            "mlx / mlx-lm / mlx-embeddings",
+            f"{show(m['mlx'])} / {show(m['mlx_lm'])} / {show(m['mlx_embeddings'])}",
+        ],
         ["Memory pressure before any model loaded", pressure(smoke["memory_pressure_idle"])],
     ]
     return table(["Reference machine", ""], rows)
@@ -88,8 +314,8 @@ def section_checkers(smoke: dict[str, Any]) -> str:
             rows.append(
                 [
                     c["role"],
-                    f"`{c['model']}`",
-                    short(c["revision"]),
+                    f"`{show(c['model'])}`",
+                    datum(short(c["revision"])),
                     "not measured",
                     c["why_not"],
                     "",
@@ -105,14 +331,14 @@ def section_checkers(smoke: dict[str, Any]) -> str:
         rows.append(
             [
                 c["role"],
-                f"`{c['model']}`",
-                short(c["revision"]),
+                f"`{show(c['model'])}`",
+                datum(short(c["revision"])),
                 num(c["load_seconds"], 1),
                 num(c["memory_after_load_gb"], 2),
                 num(c["peak_memory_gb"], 2),
                 f"{num(lat['p50_seconds'], 1)} / {num(lat['p95_seconds'], 1)}",
                 num(c["output_tokens_per_second"], 0),
-                f"{counters['unparsed']} / {counters['missing_arguments']}",
+                f"{show(counters['unparsed'])} / {show(counters['missing_arguments'])}",
                 pressure(c["memory_pressure_while_resident"]),
             ]
         )
@@ -143,26 +369,31 @@ def verdict(smoke: dict[str, Any]) -> str:
     working_set = num(smoke["machine"]["gpu_max_recommended_working_set_gb"], 2)
     if level == GREEN:
         text = prose(
-            f"With `{default['model']}` resident and generating, macOS memory pressure stayed",
-            f"**{level}** (green) on the {memory} GB machine, peaking at",
-            f"{num(default['peak_memory_gb'], 2)} GB of the GPU's {working_set} GB recommended",
+            f"With `{show(default['model'])}` resident and generating, macOS memory pressure "
+            "stayed",
+            f"**{show(level)}** (green) on the {show(memory)} GB machine, peaking at",
+            f"{num(default['peak_memory_gb'], 2)} GB of the GPU's {show(working_set)} GB "
+            "recommended",
             "working set. **The 8B stays the default checker; the 4B is the option.**",
             "(BUILD_SPEC Phase 3.5: the 4B would become the default only if pressure left green.)",
         )
     else:
         text = prose(
-            f"With `{default['model']}` resident and generating, macOS memory pressure reached",
-            f"**{level}** on the {memory} GB machine. **The 4B becomes the default checker and",
+            f"With `{show(default['model'])}` resident and generating, macOS memory pressure "
+            "reached",
+            f"**{show(level)}** on the {show(memory)} GB machine. **The 4B becomes the default "
+            "checker and",
             "the 8B the option** (BUILD_SPEC Phase 3.5).",
         )
     if alt is not None and alt["measured"]:
         text += "\n\n" + prose(
-            f"Over the same {calls} calls the 4B `{alt['model']}` answered in",
+            f"Over the same {show(calls)} calls the 4B `{show(alt['model'])}` answered in",
             f"{num(alt['latency']['p50_seconds'], 1)} s at the median against the 8B's",
             f"{num(default['latency']['p50_seconds'], 1)} s, peaked at",
-            f"{num(alt['peak_memory_gb'], 2)} GB, and left {alt['counters']['missing_arguments']}",
-            f"of {alt['arguments']} arguments out of its JSON against the 8B's",
-            f"{default['counters']['missing_arguments']}; speed is not the only cost of the",
+            f"{num(alt['peak_memory_gb'], 2)} GB, and left "
+            f"{show(alt['counters']['missing_arguments'])}",
+            f"of {show(alt['arguments'])} arguments out of its JSON against the 8B's",
+            f"{show(default['counters']['missing_arguments'])}; speed is not the only cost of the",
             "smaller checker.",
         )
     return text
@@ -184,13 +415,13 @@ def section_full_runs(bench: dict[str, Any]) -> str:
         rows.append(
             [
                 name,
-                f"`{data['model']['model']}`" if data.get("model") else "—",
-                str(lat["prompts"]),
+                f"`{show(data['model']['model'])}`" if data.get("model") else "—",
+                show(lat["prompts"]),
                 num(lat["total_seconds"] / 60.0, 1),
                 per_prompt,
                 num(data["peak_memory_gb"], 2),
-                str(failed),
-                str(counters.get("missing_arguments", "—")),
+                show(failed),
+                show(counters.get("missing_arguments", "—")),
             ]
         )
     headers = [
@@ -225,9 +456,10 @@ def section_full_runs(bench: dict[str, Any]) -> str:
         lines.append(
             "\n"
             + prose(
-                f"The embedder `{embedder['model']}` ({dimension}-d) loaded in",
+                f"The embedder `{show(embedder['model'])}` ({show(dimension)}-d) loaded in",
                 f"{num(embedder['load_seconds'], 2)} s; the grounding pass over",
-                f"{grounding['scored_arguments']} arguments took {num(grounding['seconds'], 1)} s",
+                f"{show(grounding['scored_arguments'])} arguments took "
+                f"{num(grounding['seconds'], 1)} s",
                 f"({num(1000 * grounding['seconds_per_argument'], 2)} ms each).",
             )
         )
@@ -237,7 +469,10 @@ def section_full_runs(bench: dict[str, Any]) -> str:
 def auroc_cell(est: dict[str, Any] | None) -> str:
     if not est or est.get("auroc") is None:
         return "—"
-    return f"{est['auroc']:.3f} [{est['ci95_low']:.3f}, {est['ci95_high']:.3f}]"
+    auroc = number(est["auroc"], ".3f")
+    low = number(est["ci95_low"], ".3f")
+    high = number(est["ci95_high"], ".3f")
+    return f"{auroc} [{low}, {high}]"
 
 
 def section_gate(bench: dict[str, Any]) -> str:
@@ -251,12 +486,16 @@ def section_gate(bench: dict[str, Any]) -> str:
     rows = []
     for role in roles:
         base = channels["verbalized"]["auroc_by_role"].get(role)
-        row = [role, f"{base['n']} ({base['n_wrong']})" if base else "—", auroc_cell(base)]
+        row = [
+            role,
+            f"{show(base['n'])} ({show(base['n_wrong'])})" if base else "—",
+            auroc_cell(base),
+        ]
         for name in names:
             est = channels[name]["auroc_by_role"].get(role)
             text = auroc_cell(est)
             if verdicts[role]["channels"].get(name) == "beats":
-                text = f"**{text}**"
+                text = f"**{show(text)}**"
             row.append(text)
         rows.append(row)
     lines = [
@@ -264,7 +503,8 @@ def section_gate(bench: dict[str, Any]) -> str:
         "",
         prose(
             "Bold: the channel's AUROC is above the baseline's point estimate for that role, the",
-            "gate's test. Brackets are 95 % bootstrap intervals over the labelled arguments. The",
+            f"gate's test. Brackets are {note(f'{100 * CI_LEVEL:.0f} %')} bootstrap intervals over "
+            "the labelled arguments. The",
             "baseline here is the checker model rating the agent's value, the only model present;",
             "a real agent's own stated confidence is Phase 6.",
         ),
@@ -280,15 +520,16 @@ def section_gate(bench: dict[str, Any]) -> str:
             est = channels[name]["auroc_by_role"].get(role) if name in channels else None
             base = channels["verbalized"]["auroc_by_role"].get(role)
             if verdict == "beats":
-                parts.append(f"`{name}` (beats)")
+                parts.append(f"`{show(name)}` (beats)")
             elif est and base and est.get("auroc") is not None and base.get("auroc") is not None:
                 parts.append(
-                    f"`{name}` (does not beat: {est['auroc']:.3f} against {base['auroc']:.3f};"
+                    f"`{show(name)}` (does not beat: {number(est['auroc'], '.3f')} against "
+                    f"{number(base['auroc'], '.3f')};"
                     " kept as the best-measured channel because the role must have one)"
                 )
             else:
-                parts.append(f"`{name}` ({verdict})")
-        default_lines.append(f"- **{role}**: " + ", ".join(parts))
+                parts.append(f"`{show(name)}` ({show(verdict)})")
+        default_lines.append(f"- **{show(role)}**: " + ", ".join(parts))
     unmeasured = [
         r.value for r in ArgumentRole if r.value not in roles and config.channels.for_role(r)
     ]
@@ -303,7 +544,8 @@ def section_gate(bench: dict[str, Any]) -> str:
     lines.extend(default_lines)
     if unmeasured:
         lines.append(
-            f"- unmeasured: {', '.join(f'`{r}`' for r in unmeasured)} (no argument of that role"
+            f"- unmeasured: {', '.join(f'`{show(r)}`' for r in unmeasured)} (no argument of that "
+            "role"
             " in the corpus; the list is unchanged)"
         )
     lines.append("")
@@ -312,12 +554,20 @@ def section_gate(bench: dict[str, Any]) -> str:
         if channels[name].get("model") is None:
             continue
         for argument, est in sorted(channels[name]["auroc_by_argument"].items()):
-            if est.get("auroc") is not None and est["auroc"] < 0.6 and est["n_wrong"] > 0:
-                weak.append(f"`{name}` on `{argument}` {est['auroc']:.3f} ({est['n_wrong']} wrong)")
+            if (
+                est.get("auroc") is not None
+                and est["auroc"] < BLIND_SPOT_AUROC
+                and est["n_wrong"] > 0
+            ):
+                weak.append(
+                    f"`{show(name)}` on `{show(argument)}` {number(est['auroc'], '.3f')} "
+                    f"({show(est['n_wrong'])} wrong)"
+                )
     if weak:
         lines.append(
             prose(
-                "Per-argument blind spots of the model-backed channels (AUROC below 0.6):",
+                "Per-argument blind spots of the model-backed channels (AUROC below "
+                f"{number(BLIND_SPOT_AUROC, 'g')}):",
                 "; ".join(weak) + ".",
             )
         )
@@ -328,7 +578,9 @@ def section_gate(bench: dict[str, Any]) -> str:
         absent = block.get("wrong_absent_vs_correct", {}).get("auroc")
         distractor = block.get("wrong_distractor_vs_correct", {}).get("auroc")
         if absent is not None and distractor is not None:
-            visibility.append(f"`{name}` {absent:.3f} / {distractor:.3f}")
+            visibility.append(
+                f"`{show(name)}` {number(absent, '.3f')} / {number(distractor, '.3f')}"
+            )
     if visibility:
         lines.append(
             prose(
@@ -342,30 +594,42 @@ def section_gate(bench: dict[str, Any]) -> str:
 def render() -> str:
     smoke = load("smoke")
     bench = load("bench")
+    two_pass = load("two_pass")
     if bench.get("format_version") != 2:
         raise SystemExit(
-            f"{SOURCES['bench']} is format_version {bench.get('format_version')}; this page needs 2"
+            f"{show(SOURCES['bench'])} is format_version {bench.get('format_version')}; this page "
+            "needs 2"
             " (run bench/channels/priorauth_bench.py with --embedder --verbalized --agreement)"
         )
     parts = [
         "# Local inference on the reference machine",
         "",
-        "<!-- GENERATED by scripts/gen_local_inference.py from bench/results/local-inference.json",
-        "and bench/results/channels-priorauth.json. Do not edit by hand; rerun the script. -->",
+        "<!-- GENERATED by scripts/gen_local_inference.py from bench/results/local-inference.json,",
+        "bench/results/channels-priorauth.json and bench/results/two-pass.json. Do not edit by",
+        "hand; rerun the script. -->",
         "",
         prose(
             "Clearance runs its checker and embedder locally with MLX. One language model is",
-            "resident at a time (`inference.resident: 1`): capture the agent's calls, unload, load",
+            "resident at a time (`inference.resident: "
+            f"{show(load_config(EXAMPLE_CONFIG).inference.resident)}`): capture the agent's calls, "
+            "unload, load",
             "the checker, score the ledger. The numbers below were measured on the machine named",
             "here, on the synthetic prior-authorization corpus (`bench/real/priorauth`), one run",
             "each. They are not a claim about any other machine, model build or workload.",
         ),
         "",
         prose(
-            f"Sources: `bench/results/{SOURCES['smoke']}` (generated {smoke['generated_at']},",
-            f"commit `{smoke['generated_from_commit']}`, Clearance {smoke['clearance_version']})",
-            f"and `bench/results/{SOURCES['bench']}` (generated {bench['generated_at']}, commit",
-            f"`{bench['generated_from_commit']}`).",
+            f"Sources: `bench/results/{show(SOURCES['smoke'])}` (generated "
+            f"{show(smoke['generated_at'])},",
+            f"commit `{show(smoke['generated_from_commit'])}`, Clearance "
+            f"{show(smoke['clearance_version'])})",
+            f"`bench/results/{show(SOURCES['bench'])}` (generated {show(bench['generated_at'])}, "
+            "commit",
+            f"`{show(bench['generated_from_commit'])}`) and "
+            f"`bench/results/{show(SOURCES['two_pass'])}`",
+            f"(generated {show(two_pass['generated_at'])}, commit "
+            f"`{show(two_pass['generated_from_commit'])}`,",
+            f"over the real run `{show(two_pass['source']['run_id'])}`).",
         ),
         "",
         "## Machine",
@@ -377,7 +641,8 @@ def render() -> str:
         prose(
             "Each pinned checker was loaded from the Hugging Face cache at its pinned commit,",
             "timed, and asked the agreement prompt (context, tool name, schema; produce the",
-            f"arguments as JSON) for the first {smoke['calls_per_checker']} calls of the corpus;",
+            f"arguments as JSON) for the first {show(smoke['calls_per_checker'])} calls of the "
+            "corpus;",
             "then unloaded. Peak memory is MLX's peak active memory; pressure is the kernel's",
             "`kern.memorystatus_vm_pressure_level` sampled while the model was resident after",
             "generating.",
@@ -392,8 +657,10 @@ def render() -> str:
         "## Full passes over the corpus",
         "",
         prose(
-            f"The channel benchmark scored {bench['labeled_arguments']} labelled arguments over",
-            f"{bench['calls']} calls. The verbalized baseline asks one prompt per argument; the",
+            f"The channel benchmark scored {show(bench['labeled_arguments'])} labelled arguments "
+            "over",
+            f"{show(bench['calls'])} calls. The verbalized baseline asks one prompt per argument; "
+            "the",
             "agreement channel asks one prompt per call. Both ran with the same resident checker.",
         ),
         "",
@@ -403,20 +670,64 @@ def render() -> str:
         "",
         section_gate(bench),
         "",
+        "## A real agent run: latency per channel per call",
+        "",
+        prose(
+            f"Phase 6 ran a local agent (`{show(two_pass['source']['agent']['pin'])}`) over the",
+            f"prior-authorization corpus and scored its {number(two_pass['source']['calls'], ',')} "
+            "tool calls",
+            f"with the configured channels and the checker `{show(two_pass['source']['checker'])}`",
+            f"resident (`{show(two_pass['source']['scored_dir'])}`). Below, what each channel and "
+            "each",
+            "resident model cost in wall clock, from that pass's own manifest.",
+        ),
+        "",
+        section_real_latency(two_pass),
+        "",
+        "## Two passes for Demo 1: capture, then certify",
+        "",
+        prose(
+            "One model is resident at a time, so certification is two passes: capture (score every",
+            "call with the checker resident), then certify (no model: the ledger, Learn-Then-Test",
+            "per role, the gate, the report). The second pass is CPU arithmetic over the ledger;",
+            "it was timed in `bench/local/two_pass.py` over Demo 1's calibration half (the intake",
+            "agent's submissions of the run above; [demo.md](demo.md) has the split), with its",
+            "test half gated under the sealed certificate.",
+        ),
+        "",
+        section_two_pass(two_pass),
+        "",
+        f"## Calibration throughput and the cost of {number(two_pass['cost']['runs'], ',')} runs",
+        "",
+        section_cost(two_pass),
+        "",
+        "## RAM tier",
+        "",
+        section_ram(two_pass),
+        "",
         "## What these numbers do not say",
         "",
-        "- One machine, one run each, synthetic prompts of one shape. Real agent contexts are",
-        "  longer and slower to prefill.",
+        "- The checker tables above (Pinned checkers, Full passes) are one machine, one run each,",
+        "  synthetic prompts of one shape; the real-run section is one agent's run, once.",
         "- Peak memory is MLX's own counter, not the process's resident set; the OS pressure",
-        "  level is the measurement that matters for the 16 GB verdict.",
+        "  level is the measurement that matters for the memory verdict.",
         "- The 4B alternative is a different model family on purpose (Phase 7.2 measures",
         "  correlated errors); its missing-argument count is a quality cost, not a speed one.",
         "- The AUROC table is one corpus with a simulated agent whose error rates were chosen;",
         "  the gate's verdicts are point estimates on that corpus, and several intervals overlap.",
         "  Real agents' errors (Phase 6) decide whether the default lists hold.",
+        "- The hosted costs are list prices applied to the local tokenizer's counts of the same",
+        "  prompts; no hosted request was made. A hosted checker's own tokenizer, latency and",
+        "  answers are Phase 6.5. Local is free per token; the machine's time is the cost, and",
+        "  electricity is not metered here.",
         "",
     ]
     return "\n".join(parts)
+
+
+def page() -> str:
+    """The page as `main` writes it, for scripts/check_numbers.py."""
+    return render()
 
 
 def main(argv: list[str]) -> int:
@@ -425,7 +736,7 @@ def main(argv: list[str]) -> int:
         current = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
         if current != text:
             print(
-                f"{TARGET.relative_to(ROOT)} is out of date; run {Path(__file__).name}",
+                f"{TARGET.relative_to(ROOT)} is out of date; run {show(Path(__file__).name)}",
                 file=sys.stderr,
             )
             return 1
