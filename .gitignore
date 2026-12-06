@@ -27,3 +27,7 @@ htmlcov/
 
 # regenerated deterministically by `python -m bench.real.priorauth.generate`
 bench/real/priorauth/data/
+
+# a run's call log holds the argument values and the benchmark text; its manifest pins the
+# SHA-256 and everything after scoring reads only the committed files (Phase 6.2)
+bench/results/runs/*/calls.jsonl

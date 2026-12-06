@@ -13,7 +13,6 @@ budget in ``bench/results/cost.json`` before every task.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import tempfile
 import time
@@ -22,6 +21,7 @@ from pathlib import Path
 from bench.channels.priorauth_bench import CHECKER, machine
 from bench.real.agents import cost as cost_ledger
 from bench.real.agents.runlog import RUNS_DIR, RunLog, read_manifest, run_id_for, utc_now
+from bench.real.leaks import checked_values, count_leaks, jsonl_rows
 from clearance.config import ModelSpec, Provider, load_config
 from clearance.inference.base import MissingCredentialsError, ToolProvider
 from clearance.inference.providers import make_provider
@@ -192,7 +192,7 @@ def regenerate(
     """Rebuild a record-only ledger from a run's log and check it against the manifest.
 
     Returns (ok, report lines). Checks: the CAPTURE and LABEL counts equal the manifest's, and no
-    string argument value of the run appears in the ledger (Hard Rule 9).
+    string argument value of the run appears in the ledger (Hard Rule 9, ``bench.real.leaks``).
     """
     manifest = read_manifest(run_dir)
     config = load_config(config_path)
@@ -204,22 +204,20 @@ def regenerate(
     kinds = dict.fromkeys(RecordKind, 0)
     for record in ledger:
         kinds[record.kind] += 1
-    text = ledger.path.read_text(encoding="utf-8")
-    leaked = 0
-    checked = 0
-    for line in (run_dir / "calls.jsonl").read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        for value in json.loads(line)["arguments"].values():
-            if isinstance(value, str) and len(value) >= 6:
-                checked += 1
-                leaked += int(value in text)
+    values = [
+        value
+        for row in jsonl_rows(run_dir / "calls.jsonl")
+        if isinstance(row, dict)
+        for value in checked_values(row["arguments"])
+    ]
+    leaked = count_leaks(values, jsonl_rows(ledger.path))
+    checked = len(values)
     expected = manifest["counters"]
     lines = [
         f"captured {summary.calls} call(s) ({expected['calls']} in the manifest)",
         f"labelled {labels.labels} argument(s) ({expected['labels']} in the manifest)",
         f"ledger: {kinds[RecordKind.CAPTURE]} CAPTURE, {kinds[RecordKind.LABEL]} LABEL records",
-        f"{leaked} of {checked} string argument values found in the ledger text",
+        f"{leaked} of {checked} string argument values found in the ledger",
     ]
     ok = (
         summary.calls == expected["calls"]

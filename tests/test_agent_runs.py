@@ -8,6 +8,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -224,6 +225,47 @@ def test_run_log_regenerates_a_ledger_that_holds_no_value(tmp_path: Path) -> Non
     assert kinds == {RecordKind.CAPTURE: 2, RecordKind.LABEL: 4}
     with pytest.raises(RunLogError):
         make_runlog(tmp_path)  # the same run id is never overwritten
+
+
+def test_regenerate_does_not_mistake_the_ledger_clock_for_a_value(tmp_path: Path) -> None:
+    """The prior-auth run submitted service dates; one equal to the day the ledger is written
+    sits in every record's timestamp, and that is the ledger's clock, not the value leaking."""
+    from bench.real.agents.__main__ import regenerate
+
+    runlog = make_runlog(tmp_path)
+    today = datetime.now(UTC).date().isoformat()
+    schema = {"type": "object", "properties": {"service_date": {"type": "string"}}}
+    runlog.record_call(
+        "submit_prior_auth",
+        {"service_date": today},
+        "Date of service: today.",
+        schema,
+        [LabelRow("service_date", True, "selector", "date")],
+    )
+    runlog.record_task({"item_id": "PA0001", "calls": 1})
+    runlog.finish({"tasks": 1})
+    ok, lines = regenerate(runlog.dir, ledger_path=tmp_path / "ledger.jsonl")
+    assert ok, lines
+    assert "0 of 1 string argument values found in the ledger" in lines
+
+
+def test_regenerate_reports_a_value_equal_to_a_string_the_ledger_holds(tmp_path: Path) -> None:
+    from bench.real.agents.__main__ import regenerate
+
+    runlog = make_runlog(tmp_path)
+    schema = {"type": "object", "properties": {"next_tool": {"type": "string"}}}
+    runlog.record_call(
+        "send_message",
+        {"next_tool": "send_message"},
+        "Ticket 4413.",
+        schema,
+        [LabelRow("next_tool", True, "control", "exact")],
+    )
+    runlog.record_task({"item_id": "SM0001", "calls": 1})
+    runlog.finish({"tasks": 1})
+    ok, lines = regenerate(runlog.dir, ledger_path=tmp_path / "ledger.jsonl")
+    assert not ok
+    assert "1 of 1 string argument values found in the ledger" in lines
 
 
 def test_cost_ledger_books_every_run_and_refuses_guesses_and_the_budget(tmp_path: Path) -> None:

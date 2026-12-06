@@ -1,0 +1,56 @@
+{
+  "study": "cost",
+  "format_version": 1,
+  "budget_usd": 150.0,
+  "hosted_spent_usd": 0.0,
+  "entries": [
+    {
+      "run_id": "priorauth-local-20261205T213441Z",
+      "dataset": "priorauth",
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "tasks": 1400,
+      "input_tokens": 1095972,
+      "output_tokens": 153604,
+      "usd": 0.0,
+      "basis": "local inference: no per-token price; the machine's time is the cost",
+      "generated_at": "2026-12-05T23:29:44+00:00"
+    },
+    {
+      "run_id": "agentdojo-local-20261205T232945Z",
+      "dataset": "agentdojo",
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "tasks": 97,
+      "input_tokens": 1841465,
+      "output_tokens": 25458,
+      "usd": 0.0,
+      "basis": "local inference: no per-token price; the machine's time is the cost",
+      "generated_at": "2026-12-06T00:24:01+00:00"
+    },
+    {
+      "run_id": "agentdojo-local-20261206T002402Z",
+      "dataset": "agentdojo",
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "tasks": 194,
+      "input_tokens": 4783782,
+      "output_tokens": 54395,
+      "usd": 0.0,
+      "basis": "local inference: no per-token price; the machine's time is the cost",
+      "generated_at": "2026-12-06T02:41:50+00:00"
+    },
+    {
+      "run_id": "injecagent-local-20261206T024151Z",
+      "dataset": "injecagent",
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "tasks": 240,
+      "input_tokens": 277972,
+      "output_tokens": 33442,
+      "usd": 0.0,
+      "basis": "local inference: no per-token price; the machine's time is the cost",
+      "generated_at": "2026-12-06T03:07:34+00:00"
+    }
+  ]
+}

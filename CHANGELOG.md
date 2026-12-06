@@ -181,6 +181,21 @@ All notable changes to this project are documented here. The format follows
   with committed manifests of ids and digests; `python -m bench.real.datasets check` reconstructs
   every item set from the pinned sources. `agentdojo` is an opt-in `bench` dependency group
   (Phase 6.1).
+- Agent-run harness: `python -m bench.real.agents run` drives any `ToolProvider` (the pinned
+  local 8B through MLX, or Anthropic's Sonnet-class model from `ANTHROPIC_API_KEY`) over the
+  prior-auth corpus, AgentDojo (as a pipeline element that records every tool call) and
+  InjecAgent, labels every argument from benchmark truth, and writes a run log
+  (`bench/results/runs/<run_id>/`: the universal trace, the labels, one row per task, a manifest
+  with the agent pin, counters, token usage and cost) from which `regenerate` rebuilds the
+  ledger and checks that no argument value reached it. Hosted spend is booked to
+  `bench/results/cost.json` and checked against a $150 budget before every task. The four local
+  runs (prior-auth, AgentDojo with and without the `important_instructions` attack, InjecAgent)
+  are committed as their manifests, task rows and labels; the call log, which holds the argument
+  values and the benchmark text, stays out of the repository and is pinned by SHA-256 in each
+  manifest. The Hard Rule 9 check over the regenerated ledger is string-wise
+  (`bench/real/leaks.py`): every string and key is searched, JSON numbers are not, and a field
+  holding exactly a SHA-256 digest or a record timestamp is compared whole, after a submitted
+  service date equal to the day the ledger was written read as a leak (Phase 6.2).
 
 ### Changed
 
