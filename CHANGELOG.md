@@ -264,6 +264,12 @@ All notable changes to this project are documented here. The format follows
 - `Ledger(lock_timeout=30.0)`: the ledger lock is retried until the timeout, after which
   `LedgerLockedError` names the lock file and nothing is written; twenty process writers, a
   hundred times over, leave one valid chain (Phase 8.2).
+- `action.yml`, a composite GitHub Action (`scripts/ci_gate.sh`): capture a calibration set,
+  label, certify, gate a committed trace, report as a PR comment and replay, on fixtures, with no
+  key and no model. It fails CI on an EXPIRED or RECERTIFY-flagged certificate, a gate refusal or
+  a replay that does not reproduce every verdict. `.github/workflows/ci.yml` runs lint, types,
+  the tests with coverage, every mandatory test as its own named job, and the action on this
+  repository (Phase 8.3).
 
 ### Changed
 
@@ -292,3 +298,6 @@ All notable changes to this project are documented here. The format follows
 - `clearance certify` no longer pads the row of a role with no calibration data out to the
   table's width; every row ends at its text, so captured output holds to a whitespace check
   (Phase 6.6).
+- Tests that need the local MLX extra skip when it is not installed, not only when the model
+  snapshot is missing; the grounding test's out-of-vocabulary bucket uses SHA-256 instead of the
+  per-process salted `hash()` (Phase 8.3).

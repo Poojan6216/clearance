@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import Sequence
 from datetime import date
@@ -56,7 +57,10 @@ class WordEmbedder:
                     rows[i, j] = 1.0
             if rows[i].sum() == 0:
                 # out-of-vocabulary texts get their own axis: unlike every other text
-                rows[i, len(self.VOCAB) + 1 + (hash(text) % 32)] = 1.0
+                # (a SHA-256 bucket, not hash(): string hashing is salted per process, which
+                # made a collision with some context span, and this test, a matter of luck)
+                bucket = int(hashlib.sha256(text.encode()).hexdigest(), 16) % 32
+                rows[i, len(self.VOCAB) + 1 + bucket] = 1.0
         norms = np.linalg.norm(rows, axis=1, keepdims=True)
         return (rows / norms).astype(np.float32)
 

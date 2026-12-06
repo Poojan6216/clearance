@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONPATH: .
+  UV_SYNC: uv sync --locked --extra mcp --extra providers --extra adapters --group dev --group bench
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+
+  types:
+    name: types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run mypy src tests bench scripts
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run python -m bench.real.priorauth.generate  # the corpus is generated, not committed
+      # Everything but the long simulations, the mandatory tests included; the local-model tests
+      # skip themselves on a runner without the MLX extra.
+      - run: uv run pytest -q -m "not slow" --cov=clearance --cov-report=term
+
+  mandatory:
+    # Every Hard Rule test as its own named job (Phase 8 Gate). Never skipped, never deselected:
+    # each job runs one test id and fails if it is skipped or collects nothing.
+    name: mandatory (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: determinism
+            test: tests/test_engine.py::test_five_thousand_random_triples_decide_identically_with_no_side_effects
+          - name: first-use-path
+            test: tests/test_first_use_path.py::test_first_use_path_completes_within_ten_minutes
+          - name: secret-leak-hold-queue
+            test: tests/test_hold.py::test_seeded_secrets_never_reach_the_queue_file
+          - name: secret-leak-capture-label
+            test: tests/test_label_certify.py::test_seeded_secrets_never_reach_the_ledger_through_capture_or_label
+          - name: ledger-tamper
+            test: tests/test_ledger.py::test_flipping_any_single_byte_is_detected_with_the_index
+          - name: concurrency
+            test: tests/test_ledger_concurrency.py::test_twenty_concurrent_process_writers_a_hundred_times_leave_one_valid_chain
+          - name: mapie-differential
+            test: tests/test_ltt.py::test_mapie_differential_500_sets
+          - name: secret-leak
+            test: tests/test_no_secrets_in_ledger.py::test_seeded_secrets_never_appear_in_ledger_or_logs
+          - name: key-in-tree
+            test: tests/test_no_secrets_in_tree.py::test_no_key_shaped_strings_in_the_tree
+          - name: purity-side-effects
+            test: tests/test_purity.py::test_gate_imports_nothing_with_side_effects
+          - name: purity-no-prompt
+            test: tests/test_purity.py::test_no_prompt_in_stats_or_gate
+          - name: replay-divergence
+            test: tests/test_replay.py::test_a_changed_lattice_constant_fails_naming_the_first_divergent_call
+          - name: replay
+            test: tests/test_replay.py::test_replay_reproduces_every_verdict_on_a_2000_call_ledger
+          - name: renderer-no-arithmetic
+            test: tests/test_report.py::test_renderer_has_no_arithmetic_operator
+          - name: renderer-no-comparison
+            test: tests/test_report.py::test_renderer_has_no_numeric_comparison_or_computing_call
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: $UV_SYNC
+      - run: uv run python -m bench.real.priorauth.generate  # the corpus is generated, not committed
+      - name: ${{ matrix.name }}
+        run: |
+          uv run pytest -q -rs -m mandatory "${{ matrix.test }}" | tee pytest.out
+          grep -Eq "^1 passed" pytest.out || { echo "::error::${{ matrix.test }} did not pass exactly once"; exit 1; }
+
+  action:
+    # The composite action in this repository, end to end on committed fixtures: capture the
+    # prior-auth corpus, label, certify, gate the CI trace, report as a PR comment, replay.
+    name: action (certify and gate)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      # The action's default calibration set is the prior-auth corpus, which is generated
+      # deterministically (hashes pinned in bench/real/priorauth/manifest.json), not committed.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv run python -m bench.real.priorauth.generate  # the corpus is generated, not committed
+      - id: clearance
+        uses: ./
+      - name: The run passed and gated every call
+        env:
+          FAILED: ${{ steps.clearance.outputs.failed }}
+          GATE_EXIT: ${{ steps.clearance.outputs.gate-exit }}
+          REPORT: ${{ steps.clearance.outputs.report }}
+        run: |
+          test "$FAILED" = false
+          test "$GATE_EXIT" -le 2
+          grep -q "Clearance CI: passed" "$REPORT"
+
+  action-refuses-expired:
+    # The same action under a committed EXPIRED certificate must fail CI, naming it.
+    name: action (fails on an expired certificate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: clearance
+        uses: ./
+        continue-on-error: true
+        with:
+          config: tests/fixtures/gate/clearance.yaml
+          certificate: tests/fixtures/certs/expired.json
+          trace: tests/fixtures/traces/demo1-scored.jsonl
+          comment: "false"
+      - name: The run failed, and said why
+        env:
+          OUTCOME: ${{ steps.clearance.outcome }}
+          FAILED: ${{ steps.clearance.outputs.failed }}
+          REPORT: ${{ steps.clearance.outputs.report }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$FAILED" = true
+          grep -q "is expired" "$REPORT"

@@ -590,6 +590,7 @@ def test_make_provider_maps_every_provider_and_plumbs_the_endpoint() -> None:
 @pytest.mark.local_model
 def test_mlx_real_tool_use_turn_on_the_pinned_checker() -> None:
     """A real tool-use turn on the pinned Qwen3 checker; skipped when the snapshot is not cached."""
+    pytest.importorskip("mlx_lm", reason="needs the local extra (mlx-lm)")
     from clearance.inference.hub import resolve_snapshot
 
     spec = ModelSpec(

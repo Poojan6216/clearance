@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
 import numpy as np
@@ -21,8 +22,11 @@ def cached(repo_id: str, revision: str) -> bool:
 
 
 needs_model = pytest.mark.skipif(
-    not cached(BGE_SMALL, BGE_SMALL_REVISION),
-    reason=f"{BGE_SMALL}@{BGE_SMALL_REVISION[:7]} is not in the local Hugging Face cache",
+    importlib.util.find_spec("mlx_embeddings") is None or not cached(BGE_SMALL, BGE_SMALL_REVISION),
+    reason=(
+        f"needs the local extra (mlx-embeddings) and {BGE_SMALL}@{BGE_SMALL_REVISION[:7]} in the "
+        "local Hugging Face cache"
+    ),
 )
 
 
