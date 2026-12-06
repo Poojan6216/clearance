@@ -306,3 +306,7 @@ All notable changes to this project are documented here. The format follows
 - Tests that need the local MLX extra skip when it is not installed, not only when the model
   snapshot is missing; the grounding test's out-of-vocabulary bucket uses SHA-256 instead of the
   per-process salted `hash()` (Phase 8.3).
+- Each mandatory CI job now passes when every case of its test passes. It used to require
+  exactly `1 passed`, which failed the two parametrized purity tests (5 and 13 cases). A skip,
+  a deselection, an xfail, a failure, an error or an empty collection still fails the job. The
+  bug was found by running every job of the workflow locally (Phase 8 Gate).

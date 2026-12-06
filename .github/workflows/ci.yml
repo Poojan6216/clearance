@@ -103,7 +103,10 @@ jobs:
       - name: ${{ matrix.name }}
         run: |
           uv run pytest -q -rs -m mandatory "${{ matrix.test }}" | tee pytest.out
-          grep -Eq "^1 passed" pytest.out || { echo "::error::${{ matrix.test }} did not pass exactly once"; exit 1; }
+          # Every case must pass: a parametrized test counts each of its cases, so the check is
+          # "N passed" with nothing after it but warnings. A skip, a deselection, an xfail, a
+          # failure, an error or an empty collection all fail the job.
+          grep -Eq "^[0-9]+ passed( in |, [0-9]+ warnings? in )" pytest.out || { echo "::error::${{ matrix.test }} did not pass in full"; exit 1; }
 
   action:
     # The composite action in this repository, end to end on committed fixtures: capture the

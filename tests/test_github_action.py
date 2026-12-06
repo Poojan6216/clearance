@@ -124,8 +124,67 @@ def test_every_mandatory_test_is_its_own_named_ci_job() -> None:
     assert jobs["mandatory"]["strategy"]["fail-fast"] is False
     run = jobs["mandatory"]["steps"][-1]["run"]
     assert "-m mandatory" in run
-    assert "1 passed" in run, "a skipped mandatory test must fail its job"
+    assert "pytest.out" in run, "the mandatory job must check pytest's summary, not its exit code"
     assert "pytest" in jobs["tests"]["steps"][-1]["run"]
+
+
+def _mandatory_check() -> str:
+    """The pattern the mandatory job greps pytest's summary line for, as ci.yml has it."""
+    run = _yaml(WORKFLOW)["jobs"]["mandatory"]["steps"][-1]["run"]
+    found = re.search(r'grep -Eq "([^"]+)" pytest\.out', run)
+    assert found is not None, "the mandatory job no longer greps pytest's summary line"
+    return found.group(1)
+
+
+def _passes_check(output: str, tmp_path: Path) -> bool:
+    """Whether the mandatory job's own ``grep -Eq`` accepts this pytest output."""
+    out = tmp_path / "pytest.out"
+    out.write_text(output, encoding="utf-8")
+    grep = subprocess.run(["grep", "-Eq", _mandatory_check(), str(out)], check=False)
+    return grep.returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("summary", "passes"),
+    [
+        ("1 passed in 0.10s", True),
+        ("13 passed in 0.05s", True),  # a parametrized test counts each of its cases
+        ("5 passed, 2 warnings in 0.04s", True),
+        ("1 passed, 1 warning in 3.20s", True),
+        ("4 passed, 1 skipped in 0.04s", False),
+        ("1 passed, 4 deselected in 0.04s", False),
+        ("1 passed, 1 xfailed in 0.10s", False),
+        ("1 passed, 1 xpassed in 0.10s", False),
+        ("1 failed, 4 passed in 0.10s", False),
+        ("1 passed, 1 error in 0.10s", False),
+        ("4 deselected in 0.01s", False),
+        ("no tests ran in 0.01s", False),
+    ],
+)
+def test_the_mandatory_check_accepts_a_full_pass_and_nothing_else(
+    summary: str, passes: bool, tmp_path: Path
+) -> None:
+    assert _passes_check(f"{'.' * 5}{' ' * 20}[100%]\n{summary}\n", tmp_path) is passes
+
+
+def test_the_mandatory_check_passes_a_parametrized_test_that_passes(tmp_path: Path) -> None:
+    """The Phase 8 Gate's run of every job found ``^1 passed`` failing the purity jobs, whose
+    tests are parametrized. One of them runs here as the job runs it, and must pass its check."""
+    test = "tests/test_purity.py::test_no_prompt_in_stats_or_gate"
+    assert test in _mandatory_tests()
+    command = [sys.executable, "-m", "pytest", "-q", "-rs", "-m", "mandatory", test]
+    run = subprocess.run(
+        [*command, "-p", "no:cacheprovider"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    counted = re.search(r"^(\d+) passed", run.stdout, re.MULTILINE)
+    assert counted is not None, run.stdout
+    assert int(counted.group(1)) > 1, "the test is no longer parametrized; pick one that is"
+    assert _passes_check(run.stdout, tmp_path), run.stdout
 
 
 def test_every_job_that_reads_the_corpus_generates_it_first() -> None:
