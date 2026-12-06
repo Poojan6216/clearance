@@ -1,5 +1,5 @@
 """Generated documents match their generators: the Phase 1 gate's statistical-guarantees page,
-the Phase 3.5 local-inference page and the Phase 5 RESULTS.md."""
+the Phase 3.5 local-inference page, the Phase 5 RESULTS.md and the Phase 9.1 README."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import gen_readme as readme  # noqa: E402
 import gen_statistical_guarantees as gen  # noqa: E402
 
 
@@ -197,3 +198,54 @@ def test_local_measurement_files_record_their_provenance(name: str) -> None:
     assert data["clearance_version"]
     assert re.fullmatch(r"[0-9a-f]{7,40}", data["generated_from_commit"])
     assert data["machine"]["chip"]
+
+
+# --- the README (Phase 9.1) -----------------------------------------------------------------------
+
+README_ORDER = (
+    "## Demo 3",
+    "## The two headline numbers",
+    "## The mechanism, in four lines",
+    "## Install",
+    "## Results",
+    "## Attacks that work against Clearance",
+    "## Prior art",
+    "## Known limitations",
+)
+"""BUILD_SPEC 9.1's order, after the thesis."""
+
+
+def test_readme_is_up_to_date() -> None:
+    assert readme.main(["--check"]) == 0
+
+
+def test_readme_follows_the_spec_order_and_leads_with_the_refusal() -> None:
+    text = readme.TARGET.read_text(encoding="utf-8")
+    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    found = [next(i for i, h in enumerate(headings) if h.startswith(o)) for o in README_ORDER]
+    assert found == sorted(found), headings
+    assert text.index("# Clearance") < text.index(README_ORDER[0])
+    # the limitations are on the first screen, before Demo 3
+    first_screen = "\n".join(text.splitlines()[:30])
+    assert "**Known limitations, first.**" in first_screen
+    demo = text.split(README_ORDER[0], 1)[1].split("\n## ", 1)[0]
+    first_block = demo.split("```text", 1)[1].split("```", 1)[0]
+    assert "verdict=UNCERTIFIABLE" in first_block, "Demo 3 must lead with the refusal"
+
+
+def test_readme_credits_prior_art_where_the_spec_says() -> None:
+    text = readme.TARGET.read_text(encoding="utf-8")
+    prior = text.split("## Prior art", 1)[1].split("\n## ", 1)[0]
+    paragraphs = [" ".join(p.split()) for p in prior.split("\n\n") if p.strip()]
+    first_sentence = paragraphs[0].split(" got here first")[0]
+    assert "[cited: arXiv 2607.24343]" in first_sentence, "the preprint, in the first sentence"
+    assert paragraphs[1].startswith("VerifyDoc"), "VerifyDoc, in the second paragraph"
+
+
+def test_readme_claims_nothing_the_spec_forbids() -> None:
+    flat = " ".join(readme.TARGET.read_text(encoding="utf-8").split()).lower()
+    for claim in ("enterprise-grade", "enterprise grade", "hipaa-compliant", "hipaa compliant"):
+        assert claim not in flat, claim
+    assert "makes agents safe" not in flat
+    assert "make agents safe" not in flat
+    assert "it does not make an agent safe" in flat

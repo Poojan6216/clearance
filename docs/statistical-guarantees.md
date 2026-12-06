@@ -54,9 +54,10 @@ uses the population risk.
 
 With selective risk the most conservative threshold clears the fewest calls, and a continuous score
 never equals 1.00 exactly, so the single walk from λ = 1.00 that BUILD_SPEC §7 describes meets an
-empty cleared set, a p-value of 1, and stops before it starts. The sweep below runs every binormal
-cell at every number of starts (500 resplits per cell). One start certifies
-nothing; the default was chosen as the number of starts with the largest mean certified automation.
+empty cleared set, whose p-value is the largest possible, and stops before it starts. The sweep
+below runs every binormal cell at every number of starts (500 resplits per cell). One
+start certifies nothing; the default was chosen as the number of starts with the largest mean
+certified automation.
 Every start is a level-δ/starts fixed sequence, so validity does not depend on the choice.
 
 | starts | certified resplits | mean automation | worst violation rate |  |
@@ -153,9 +154,9 @@ certified above its α; the union bound says its rate is at most δ. 2,000 respl
 | three_roles | 0.1 | equal | 1.25 % | 1.25 % | 12.15 % | 41.85 % |
 | three_roles | 0.1 | weighted | 1.20 % | 1.20 % | 12.15 % | 17.65 % |
 
-The all-roles-certified fraction is the honest price of stratification: six roles at δ/6 and four
-starts put each walk at δ/24, and the credential role (α = 0.005) almost never certifies at
-n ≤ 1,000. Sections 4 and 5 put the required n on that.
+The all-roles-certified fraction is the honest price of stratification: 6 roles at δ/6 and
+4 starts put each walk at δ/24, and the α = 0.005 roles (command, credential) never certify at
+n ≤ 1,000 (0.0 % of resplits in every cell). Sections 4 and 5 put the required n on that.
 
 ## 4. The certifiability floor and the feasibility frontier
 
@@ -223,7 +224,7 @@ all cells: 0.
 **Demo 3, derived.** With 23 labeled runs at δ = 0.05, the floor is
 0.1221 with one start (the §7 form) and 0.1735 with the
 default 4 starts. Certifying α = 0.005 needs 598 runs with one
-start and 875 with four. (The spec's prose says 599; the arithmetic says
+start and 875 with 4 starts. (The spec's prose says 599; the arithmetic says
 598.)
 
 **Frontier.** If a role's base error rate is μ, any method whose cleared calls have selective risk
@@ -293,7 +294,7 @@ the score distribution alone, because it never sees labels. 2,000 streams per ce
 **False fires on stable streams** (shift 0; horizon = 25 windows = the default
 5,000-call certificate):
 
-| calibration n | scorer | false-fire rate per window | P(≥ 1 false RECERTIFY over the horizon) |
+| calibration n | scorer | false-fire rate per window | P(any false RECERTIFY over the horizon) |
 |---|---|---|---|
 | 200 | μ=0.05, AUROC 0.85 | 1.00 % | 22.2 % |
 | 200 | μ=0.1, AUROC 0.95 | 0.55 % | 12.9 % |

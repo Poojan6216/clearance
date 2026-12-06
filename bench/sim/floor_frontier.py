@@ -60,14 +60,28 @@ TOLERANCE = 1e-9
 """Population quantities are exact; the tolerance only absorbs floating-point noise."""
 
 
+DISCRETE_CORRECT = 1.0
+"""The perfect discrete scorer's score for a correct call (a wrong one scores 0)."""
+CONTINUOUS_CORRECT_LOW = 0.9
+CONTINUOUS_CORRECT_HIGH = 1.0
+"""The perfect continuous scorer draws correct calls from U(0.9, 1) ..."""
+CONTINUOUS_WRONG_HIGH = 0.1
+"""... and wrong calls from U(0, 0.1)."""
+DEMO3_N = 23
+"""Demo 3's labeled runs: the floor at this n is what the demo refuses on."""
+DEMO3_DELTA = 0.05
+DEMO3_ALPHA = 0.005
+"""The α Demo 3 asks for; the study reports the n that would certify it."""
+
+
 def perfect_scores(
     rng: np.random.Generator, labels: NDArray[np.int64], scorer: str
 ) -> NDArray[np.float64]:
     if scorer == "perfect_discrete":
-        return np.where(labels == 1, 0.0, 1.0).astype(np.float64)
+        return np.where(labels == 1, 0.0, DISCRETE_CORRECT).astype(np.float64)
     if scorer == "perfect_continuous":
-        high = rng.uniform(0.9, 1.0, labels.shape)
-        low = rng.uniform(0.0, 0.1, labels.shape)
+        high = rng.uniform(CONTINUOUS_CORRECT_LOW, CONTINUOUS_CORRECT_HIGH, labels.shape)
+        low = rng.uniform(0.0, CONTINUOUS_WRONG_HIGH, labels.shape)
         return np.asarray(np.where(labels == 1, low, high), dtype=np.float64)
     raise ValueError(scorer)
 
@@ -267,12 +281,16 @@ def run_study(resplits: int = RESPLITS) -> dict[str, Any]:
             file=sys.stderr,
         )
     demo3 = {
-        "n": 23,
-        "delta": 0.05,
-        "floor_one_start": floor_alpha(23, 0.05, 1),
-        "floor_default_starts": floor_alpha(23, 0.05, DEFAULT_STARTS),
-        "n_needed_alpha_0.005_one_start": min_calibration_size(0.005, 0.05, 1),
-        "n_needed_alpha_0.005_default_starts": min_calibration_size(0.005, 0.05, DEFAULT_STARTS),
+        "n": DEMO3_N,
+        "delta": DEMO3_DELTA,
+        "floor_one_start": floor_alpha(DEMO3_N, DEMO3_DELTA, 1),
+        "floor_default_starts": floor_alpha(DEMO3_N, DEMO3_DELTA, DEFAULT_STARTS),
+        f"n_needed_alpha_{DEMO3_ALPHA}_one_start": min_calibration_size(
+            DEMO3_ALPHA, DEMO3_DELTA, 1
+        ),
+        f"n_needed_alpha_{DEMO3_ALPHA}_default_starts": min_calibration_size(
+            DEMO3_ALPHA, DEMO3_DELTA, DEFAULT_STARTS
+        ),
     }
     return {
         "study": "floor-frontier",

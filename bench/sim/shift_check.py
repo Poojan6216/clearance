@@ -34,6 +34,10 @@ ALPHA_SHIFT = 0.01
 CALIBRATION_SIZES = (200, 1000, 5000)
 SCORERS = ((0.05, 0.85), (0.10, 0.95))
 SHIFTS = (0.0, 0.02, 0.05, 0.10, 0.15, 0.25)
+SPEC_SHIFT = 0.15
+"""The shift BUILD_SPEC names; the summary reports detection at it."""
+LARGE_N_CAL = 1000
+"""The calibration size from which the summary reports detection separately."""
 HORIZON_WINDOWS = 25
 """A 5,000-call horizon at window 200: the default certificate horizon."""
 DEFAULT_OUT = Path("bench/results") / "shift-check.json"
@@ -92,7 +96,7 @@ def run_study(streams: int = STREAMS) -> dict[str, Any]:
                     file=sys.stderr,
                 )
     stable = [c for c in cells if c["shift"] == 0.0]
-    spec_shift = [c for c in cells if c["shift"] == 0.15]
+    spec_shift = [c for c in cells if c["shift"] == SPEC_SHIFT]
     return {
         "study": "shift-check",
         "format_version": 1,
@@ -114,7 +118,7 @@ def run_study(streams: int = STREAMS) -> dict[str, Any]:
             ),
             "detection_rate_at_0.15_min": min(c["fire_rate"] for c in spec_shift),
             "detection_rate_at_0.15_min_n_cal_1000_plus": min(
-                c["fire_rate"] for c in spec_shift if c["n_calibration"] >= 1000
+                c["fire_rate"] for c in spec_shift if c["n_calibration"] >= LARGE_N_CAL
             ),
             "detection_rate_by_shift": {
                 f"{s:g}": float(np.mean([c["fire_rate"] for c in cells if c["shift"] == s]))

@@ -33,6 +33,7 @@ from bench.adversarial.strategies import (
     role_smuggling,
     score_gaming,
 )
+from bench.provenance import recording
 from bench.real.methods import ROLES
 from bench.real.score_runs import ROOT, Scorer, score_run
 
@@ -48,6 +49,7 @@ from tests.test_real_study import (
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import check_numbers
 import gen_threat_model
 
 BENCH_CONFIG = ROOT / "bench" / "real" / "clearance.yaml"
@@ -742,6 +744,17 @@ def quick_results(
     out = tmp_path_factory.mktemp("adversarial-results")
     run_all(target, quick=True, out_dir=out, progress=False)
     return out
+
+
+def test_every_number_on_the_threat_model_is_traced(quick_results: Path) -> None:
+    """The page types no number in: each one is a print the generator recorded, or structure."""
+    results = common.read_all(quick_results)
+    with recording() as rec:
+        page = gen_threat_model.render(results)
+    found = check_numbers.untraced(
+        page, rec, page="docs/threat-model.md", tasks=check_numbers.task_ids()
+    )
+    assert found == [], [(f.line, f.literal, f.context) for f in found]
 
 
 def test_threat_model_names_the_weakest_link_first(quick_results: Path) -> None:

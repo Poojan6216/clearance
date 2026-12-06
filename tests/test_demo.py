@@ -294,7 +294,7 @@ def test_refuses_without_a_scored_agentdojo_attack_run(
     assert demo.find_attack_source(tmp_path / "scored").run_id == demos.attack.run_id
 
 
-# --- the committed page ---------------------------------------------------------------------------
+# --- the committed page and the README copies -----------------------------------------------------
 
 
 def demo_blocks(text: str) -> list[str]:
@@ -307,3 +307,19 @@ def test_committed_demo_page_is_generated() -> None:
     assert text.startswith(demo.GENERATED_MARK)
     assert len(demo_blocks(text)) >= 8
     assert "/Users/" not in text
+
+
+@pytest.mark.skipif(not DEMO_DOC.is_file(), reason="docs/demo.md not generated yet")
+def test_readme_demo_blocks_are_copied_from_the_generated_page() -> None:
+    """Every `clearance` block in the README between the demo markers is a verbatim block of
+    docs/demo.md: the README shows captured output, never typed-in output."""
+    readme = README.read_text(encoding="utf-8")
+    start, end = "<!-- demo:begin -->", "<!-- demo:end -->"
+    assert start in readme
+    assert end in readme
+    section = readme.split(start, 1)[1].split(end, 1)[0]
+    page_blocks = set(demo_blocks(DEMO_DOC.read_text(encoding="utf-8")))
+    readme_blocks = demo_blocks(section)
+    assert readme_blocks
+    for block in readme_blocks:
+        assert block in page_blocks, block.splitlines()[1]
