@@ -337,19 +337,26 @@ class Ledger:
         return self.records()
 
     def records(self) -> Iterator[LedgerRecord]:
-        """Yield every record, verifying the chain as it goes. Raises on the first break."""
+        """Yield every record, verifying the chain as it goes. Raises on the first break.
+
+        The file is read one line at a time, so a ledger of any size is walked in the memory of
+        its longest record (Phase 8.1); nothing is loaded whole.
+        """
         if not self.path.exists():
             return
-        data = self.path.read_bytes()
-        if not data:
-            return
-        lines = data.split(b"\n")
-        if lines and lines[-1] == b"":
-            lines.pop()
         expected_prev = GENESIS_HASH
-        for index, raw in enumerate(lines):
-            yield self._verify_line(raw, index, expected_prev)
-            expected_prev = _hash_of(raw)
+        index = 0
+        with self.path.open("rb") as handle:
+            for raw_line in handle:
+                raw = raw_line.rstrip(b"\n")
+                if not raw:
+                    raise LedgerTamperedError(
+                        index, "blank line where a record should be", self.path
+                    )
+                record = self._verify_line(raw, index, expected_prev)
+                yield record
+                expected_prev = record.hash
+                index += 1
 
     def _verify_line(self, raw: bytes, index: int, expected_prev: str) -> LedgerRecord:
         try:
@@ -390,15 +397,6 @@ class Ledger:
             count += 1
             last_hash = record.hash
         return LedgerSummary(path=self.path, records=count, last_hash=last_hash)
-
-
-def _hash_of(raw: bytes) -> str:
-    obj: object = json.loads(raw.decode("utf-8"))
-    if isinstance(obj, Mapping):
-        value = obj.get("hash")
-        if isinstance(value, str):
-            return value
-    raise LedgerTamperedError(-1, "record lost its hash between verification and chaining")
 
 
 @dataclass(frozen=True, slots=True)

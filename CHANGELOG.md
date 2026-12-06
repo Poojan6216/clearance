@@ -259,6 +259,8 @@ All notable changes to this project are documented here. The format follows
   measured failure rate, whether 7.1, 7.3 and 7.5 are non-zero as the spec expects, and the
   model-swap gap found in 7.2; `scripts/gen_results.py` refuses to render without a full run of
   every strategy (Phase 7.9).
+- `clearance capture` refuses a tool whose declared schema changes within one capture, naming
+  both calls; `tests/test_edge_cases.py` covers every edge case the spec lists (Phase 8.1).
 
 ### Changed
 
@@ -274,6 +276,10 @@ All notable changes to this project are documented here. The format follows
   `docs/local-inference.md` (Phase 3 Gate).
 - Model pins: the example configuration pins `checker`, `checker_2` and `embedder` to the
   Hugging Face commits measured in `docs/local-inference.md` (Phase 3.5).
+- The ledger is read one line at a time: verifying or walking it takes the memory of its longest
+  record, whatever the size of the file, and a blank line is tampering (Phase 8.1).
+- A checker that fails or times out raises `ChannelError` naming the call instead of producing a
+  score; capture, the gate and the CLI (exit 3) write nothing (Phase 8.1).
 
 ### Fixed
 

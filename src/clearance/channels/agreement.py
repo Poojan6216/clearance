@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import ClassVar
 
-from clearance.channels.base import Channel, ChannelScore, ScoringInput
+from clearance.channels.base import Channel, ChannelError, ChannelScore, ScoringInput
 from clearance.channels.grounding import (
     ValueKind,
     canonical_identifier,
@@ -35,6 +35,7 @@ from clearance.channels.grounding import (
     parse_date,
 )
 from clearance.config import ChannelId
+from clearance.errors import ClearanceError
 from clearance.hashing import canonical_json
 from clearance.inference.base import Completer
 from clearance.logs import get_logger
@@ -182,9 +183,21 @@ class AgreementChannel(Channel):
         """The checker's arguments for ``call``, cached per call id within this channel."""
         if call.call_id in self._cache:
             return self._cache[call.call_id]
-        completion = self._completer.complete(
-            SYSTEM_PROMPT, user_prompt(call), max_tokens=MAX_TOKENS
-        )
+        try:
+            completion = self._completer.complete(
+                SYSTEM_PROMPT, user_prompt(call), max_tokens=MAX_TOKENS
+            )
+        except ClearanceError:
+            raise
+        except Exception as exc:
+            # A checker that times out, loses its connection or crashes is not a low score: the
+            # call cannot be scored, and whoever asked (capture, gate) stops before writing
+            # anything (Phase 8.1; Hard Rule 11).
+            raise ChannelError(
+                f"the agreement checker failed on call {call.call_id} ({call.tool_name}): "
+                f"{type(exc).__name__}: {exc}. Nothing was scored or written; fix the checker "
+                "(is it running, is its timeout long enough?) and rerun"
+            ) from exc
         self.counters.calls += 1
         self.counters.input_tokens += completion.input_tokens
         self.counters.output_tokens += completion.output_tokens

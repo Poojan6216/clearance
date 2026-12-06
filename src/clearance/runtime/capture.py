@@ -109,6 +109,7 @@ def capture_calls(
     # Verify the chain before touching it: appending to a tampered ledger is never acceptable.
     ledger.verify()
     seen: set[str] = set()
+    schema_of_tool: dict[str, tuple[str, str]] = {}
     n_arguments = 0
     before = assigner.defaulted
     entries: list[LedgerEntry] = []
@@ -119,6 +120,19 @@ def capture_calls(
                 "call ids must be unique within a capture so labels can refer to them"
             )
         seen.add(call.call_id)
+        if call.tool_schema is not None:
+            # A trace may carry the schema on some calls and omit it on others; only two
+            # *declared* schemas can disagree.
+            schema_hash = call.tool_schema_hash
+            known = schema_of_tool.setdefault(call.tool_name, (schema_hash, call.call_id))
+            if known[0] != schema_hash:
+                raise CaptureError(
+                    f"tool {call.tool_name!r} changed its schema within {source}: call "
+                    f"{known[1]} declares schema {known[0][:12]}… and call {call.call_id} "
+                    f"declares {schema_hash[:12]}…. Roles and format checks follow the "
+                    "schema, so one capture binds one schema per tool; capture the sessions "
+                    "separately and recertify after a tool changes (Hard Rule 11)"
+                )
         arguments = assigner.assign_call(call)
         meta: dict[str, MetaValue] = {"source": source, "adapter": adapter}
         if channels is not None and config is not None:
