@@ -316,6 +316,64 @@ def test_cost_ledger_books_every_run_and_refuses_guesses_and_the_budget(tmp_path
     cost_ledger.assert_within_budget("mlx", 1e9, path)  # local runs are free
 
 
+def _scored_manifest(
+    *, provider: str, model: str, turns: dict[str, int] | None, generated_at: str = "t1"
+) -> dict[str, object]:
+    checker: dict[str, object] = {
+        "kind": "checker",
+        "pin": {"provider": provider, "model": model, "revision": None},
+    }
+    if turns is not None:
+        checker["turns"] = turns
+    return {
+        "run_id": "priorauth-local-x",
+        "dataset": "priorauth",
+        "generated_at": generated_at,
+        "counters": {"calls": 7},
+        "agreement_counters": {"calls": 5, "input_tokens": 4000, "output_tokens": 600},
+        "verbalized": None,
+        "models": {
+            f"{provider}:{model}": checker,
+            "mlx:embedder": {"kind": "embedder", "pin": {"provider": "mlx", "model": "e"}},
+        },
+    }
+
+
+def test_a_hosted_checkers_scoring_pass_is_booked_once_at_list_price(tmp_path: Path) -> None:
+    path = tmp_path / "cost.json"
+    turns = {"calls": 5, "input_tokens": 1_000_000, "output_tokens": 100_000}
+    manifest = _scored_manifest(provider="anthropic", model="claude-sonnet-5-5", turns=turns)
+    [entry] = cost_ledger.book_scoring(manifest, path)
+    assert entry["stage"] == "checker"
+    assert (entry["input_tokens"], entry["output_tokens"]) == (1_000_000, 100_000)
+    assert entry["tasks"] == 5  # the prompts the checker answered
+    assert entry["usd"] == pytest.approx(2.0 + 1.0)  # $2 / $10 per million in / out
+    assert cost_ledger.book_scoring(manifest, path) == []  # the same pass, not booked twice
+    again = _scored_manifest(
+        provider="anthropic", model="claude-sonnet-5-5", turns=turns, generated_at="t2"
+    )
+    assert len(cost_ledger.book_scoring(again, path)) == 1  # a second pass is its own spend
+    assert cost_ledger.load(path)["hosted_spent_usd"] == pytest.approx(6.0)
+
+
+def test_a_scoring_pass_without_turns_is_booked_from_its_channel_counters(tmp_path: Path) -> None:
+    path = tmp_path / "cost.json"
+    manifest = _scored_manifest(provider="anthropic", model="claude-sonnet-5-5", turns=None)
+    [entry] = cost_ledger.book_scoring(manifest, path)
+    assert (entry["input_tokens"], entry["output_tokens"], entry["tasks"]) == (4000, 600, 5)
+
+
+def test_a_local_checker_books_nothing_and_an_unpriced_one_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "cost.json"
+    turns = {"calls": 5, "input_tokens": 10, "output_tokens": 1}
+    local = _scored_manifest(provider="mlx", model="m", turns=turns)
+    assert cost_ledger.book_scoring(local, path) == []
+    assert not path.exists()
+    unpriced = _scored_manifest(provider="openai_compat", model="m", turns=turns)
+    with pytest.raises(cost_ledger.CostError, match="unpriced hosted run"):
+        cost_ledger.book_scoring(unpriced, path)
+
+
 @pytest.mark.parametrize(
     ("agent_value", "truth", "correct"),
     [

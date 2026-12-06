@@ -14,10 +14,12 @@ wall-clock and per-prompt latency of every channel and model, the checker's refu
 counters, a hosted checker's turns as its provider counted them (refusals, errors, replies cut
 off at the token cap), peak memory, memory pressure while resident, and how often the label's
 role disagreed with the assigned one. Nothing with a value is written, and the pass checks that
-before it returns (Hard Rule 9).
+before it returns (Hard Rule 9). A hosted checker's spend on each run is booked in
+``bench/results/cost.json`` once the run is scored (Phase 6: every dollar is logged).
 
     PYTHONPATH=. uv run python -m bench.real.score_runs bench/results/runs/<run_id> [...]
         [--config bench/real/clearance.yaml] [--out bench/results/scored] [--no-verbalized]
+        [--cost bench/results/cost.json]
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.channels.priorauth_bench import TimedCompleter, latency, machine, memory_pressure
+from bench.real.agents import cost as cost_ledger
 from bench.real.agents.runlog import read_manifest, utc_now
 from bench.real.datasets.common import sha256_file
 from bench.real.leaks import checked_values, count_leaks, jsonl_rows
@@ -486,6 +489,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=BENCH_CONFIG)
     parser.add_argument("--out", type=Path, default=SCORED_DIR)
     parser.add_argument("--no-verbalized", action="store_true", help="skip the baseline")
+    parser.add_argument("--cost", type=Path, default=cost_ledger.COST_PATH)
     args = parser.parse_args(argv)
     config = load_config(args.config)
     scorer = Scorer.build(config, with_verbalized=not args.no_verbalized)
@@ -494,6 +498,8 @@ def main(argv: list[str] | None = None) -> int:
         for run_dir in args.run_dirs:
             target = score_run(run_dir, scorer, out_dir=args.out, config_path=args.config)
             data = read_scored_manifest(target)
+            for entry in cost_ledger.book_scoring(data, args.cost):
+                print(f"booked ${entry['usd']} of hosted checker spend", file=sys.stderr)
             counters = data["counters"]
             print(
                 f"{data['run_id']}: {counters['calls']} calls, {counters['arguments']} arguments "

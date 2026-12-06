@@ -2,7 +2,8 @@
 
     run          --dataset priorauth|agentdojo|injecagent --agent local|hosted [--limit N] ...
     regenerate   RUN_DIR [--ledger PATH] [--config PATH]   capture + label from the run log alone
-    cost                                                   print bench/results/cost.json
+    cost         [--book-scored SCORED_DIR ...]            print bench/results/cost.json, after
+                                                           booking a hosted checker's scoring passes
 
 The local agent is the pinned checker model (``mlx-community/Qwen3-8B-4bit``) acting as the
 agent; the hosted agent is Anthropic's current Sonnet-class model through the official SDK, with
@@ -13,6 +14,7 @@ budget in ``bench/results/cost.json`` before every task.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import tempfile
 import time
@@ -245,6 +247,10 @@ def cmd_regenerate(args: argparse.Namespace) -> int:
 
 
 def cmd_cost(args: argparse.Namespace) -> int:
+    for scored_dir in args.book_scored:
+        manifest = json.loads((Path(scored_dir) / "manifest.json").read_text(encoding="utf-8"))
+        for entry in cost_ledger.book_scoring(manifest, Path(args.cost)):
+            print(f"booked {entry['run_id']} ({entry['stage']}): usd {entry['usd']}")
     data = cost_ledger.load(Path(args.cost))
     print(
         f"budget ${data['budget_usd']:.2f}, hosted spent ${data['hosted_spent_usd']:.4f}, "
@@ -252,7 +258,9 @@ def cmd_cost(args: argparse.Namespace) -> int:
     )
     for entry in data["entries"]:
         print(
-            f"  {entry['run_id']}: {entry['provider']}:{entry['model']} {entry['tasks']} tasks, "
+            f"  {entry['run_id']} ({entry.get('stage', 'agent')}): {entry['provider']}:"
+            f"{entry['model']} {entry['tasks']} "
+            f"{'tasks' if entry.get('stage', 'agent') == 'agent' else 'prompts'}, "
             f"{entry['input_tokens']} in / {entry['output_tokens']} out, usd {entry['usd']}"
         )
     return 0
@@ -289,6 +297,13 @@ def main(argv: list[str] | None = None) -> int:
 
     cost = sub.add_parser("cost", help="print the cost ledger")
     cost.add_argument("--cost", type=Path, default=cost_ledger.COST_PATH)
+    cost.add_argument(
+        "--book-scored",
+        nargs="*",
+        default=[],
+        metavar="SCORED_DIR",
+        help="book each scored run's hosted checker spend first (once per pass)",
+    )
     cost.set_defaults(func=cmd_cost)
 
     args = parser.parse_args(argv)
