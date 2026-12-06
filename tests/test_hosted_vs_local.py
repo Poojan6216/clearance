@@ -287,3 +287,62 @@ def test_a_hosted_checker_reports_its_turns_run_by_run() -> None:
         "output_tokens": 10,
     }
     assert "turns" not in second["mlx:local-checker"]
+
+
+def test_each_side_reports_its_checker_replies_and_the_calls_agreement_was_blind_to(
+    measured: dict[str, Any],
+) -> None:
+    run = measured["runs"][0]
+    # the local configuration runs no agreement channel here; the hosted one does
+    assert run["local"]["agreement"] is None
+    assert run["local"]["uninformative_calls"] is None
+    hosted = run["hosted"]
+    assert hosted["agreement"]["calls"] > 0
+    assert set(hosted["uninformative_calls"]) == {"calls", "with_wrong_argument"}
+    assert hosted["checker_cost_usd"] == pytest.approx(
+        hosted["cost_per_call_usd"] * hosted["agreement"]["calls"], rel=0.05
+    )
+    assert measured["hosted_spend_usd"] == pytest.approx(hosted["checker_cost_usd"])
+
+
+def test_uninformative_calls_are_those_with_every_agreement_score_at_the_midpoint(
+    tmp_path: Path,
+) -> None:
+    def call(call_id: str, *scores: float) -> str:
+        arguments = [
+            {"name": f"a{i}", "channel_scores": {"agreement": s, "grounding": 1.0}, "score": s}
+            for i, s in enumerate(scores)
+        ]
+        arguments.append({"name": "x", "channel_scores": {"grounding": 1.0}, "score": 1.0})
+        return json.dumps({"call_id": call_id, "arguments": arguments})
+
+    rows = [call("c1", 0.5, 0.5), call("c2", 0.5), call("c3", 0.5, 1.0), call("c4")]
+    (tmp_path / "scored.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    labels = [("c1", "a0", False), ("c2", "a0", True), ("c3", "a0", False)]
+    (tmp_path / "labels.jsonl").write_text(
+        "".join(
+            json.dumps({"call_id": c, "argument": a, "correct": ok}) + "\n" for c, a, ok in labels
+        ),
+        encoding="utf-8",
+    )
+    # c1 and c2 are blind (every agreement score 0.5); only c1 carries a wrong argument; c3 has
+    # one informative score and c4 no agreement score at all
+    assert hvl.uninformative_calls(tmp_path, tmp_path) == {"calls": 2, "with_wrong_argument": 1}
+
+
+def test_renderer_shows_each_checkers_replies_and_the_spend(measured: dict[str, Any]) -> None:
+    hosted_side = {
+        **measured["runs"][0]["hosted"],
+        "checker": {
+            **measured["runs"][0]["hosted"]["checker"],
+            "turns": {"max_tokens_hits": 0},
+        },
+    }
+    run = {**measured["runs"][0], "hosted": hosted_side}
+    real = {"_hosted": {**measured, "runs": [run], "_path": Path("hosted-vs-local.json")}}
+    text = " ".join(gen_results.section_real_hosted(real).split())  # the renderer wraps lines
+    assert "Checker replies: hosted, " in text
+    assert "0 stopped at the token cap" in text
+    assert "local, " not in text  # the local configuration ran no agreement channel
+    assert "The hosted checker's prompts over these runs cost $" in text
+    assert "None" not in text

@@ -186,3 +186,27 @@ def test_cli_writes_the_file(tmp_path: Path, measured: tuple[Path, dict[str, Any
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["study"] == "two-pass"
     assert two_pass.main(["--scored-dir", str(tmp_path / "none"), "--out", str(out)]) == 1
+
+
+def test_the_cost_section_sets_a_measured_hosted_pass_beside_the_estimate(
+    measured: tuple[Path, dict[str, Any]],
+) -> None:
+    _, data = measured
+    run = {
+        "run_id": data["source"]["run_id"],
+        "hosted": {
+            "checker": {
+                "model": "claude-sonnet-5-5",
+                "latency": {"p50_seconds": 1.9, "p95_seconds": 2.4},
+            },
+            "agreement_tokens_per_call": {"input": 775.4, "output": 150.2},
+            "cost_per_call_usd": 0.003053,
+        },
+    }
+    text = " ".join(gen_local_inference.section_cost(data, run).split())
+    assert "Measured since (Phase 6.5)" in text
+    assert "`claude-sonnet-5-5`, took 775 input and 150 output tokens per call" in text
+    assert "$3.05 for 1,000 runs at the same list price" in text
+    assert "median of 1.90 s per prompt (p95 2.40 s)" in text
+    assert "None" not in text
+    assert "Measured since" not in gen_local_inference.section_cost(data)

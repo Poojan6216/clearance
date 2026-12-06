@@ -40,9 +40,11 @@ from bench.real.run_real import CAL_FRACTION, GRID_ALPHA, _round, cell_name, dis
 from bench.real.score_runs import ROOT, SCORED_DIR, read_scored_manifest
 from bench.sim.mondrian_resplit import git_commit
 from clearance import __version__
+from clearance.channels.base import UNINFORMATIVE
 from clearance.config import load_config
 from clearance.inference.base import Usage
 from clearance.inference.pricing import ANTHROPIC_LIST_PRICES, ANTHROPIC_PRICES_DATED, LOCAL, priced
+from clearance.runtime.label import read_labels
 
 STUDY = "hosted-vs-local"
 FORMAT_VERSION = 1
@@ -80,6 +82,7 @@ def checker_of(manifest: dict[str, Any]) -> dict[str, Any] | None:
                 "revision": pin.get("revision"),
                 "reported_pin": pin,
                 "latency": entry.get("latency"),
+                "turns": entry.get("turns"),
             }
     return None
 
@@ -116,8 +119,54 @@ def cost_per_call(manifest: dict[str, Any]) -> tuple[float | None, str, dict[str
     return None, f"no list price on file for provider {provider!r}", tokens
 
 
-def side_summary(scored_dir: Path, manifest: dict[str, Any]) -> dict[str, Any]:
+def checker_cost_usd(manifest: dict[str, Any]) -> float | None:
+    """What the checker's prompts on this run cost in all, priced on the run's total tokens;
+    ``None`` where ``cost_per_call`` has no price for it."""
+    usd, _basis, _tokens = cost_per_call(manifest)
+    checker = checker_of(manifest)
+    counters = manifest.get("agreement_counters")
+    if usd is None or checker is None or not counters:
+        return None
+    if str(checker.get("provider")) in LOCAL_PROVIDERS:
+        return LOCAL.usd
+    total = Usage(
+        input_tokens=int(counters["input_tokens"]), output_tokens=int(counters["output_tokens"])
+    )
+    estimate = priced(
+        str(checker.get("provider")),
+        str(checker.get("model")),
+        total,
+        ANTHROPIC_LIST_PRICES,
+        ANTHROPIC_PRICES_DATED,
+    )
+    return estimate.usd
+
+
+def uninformative_calls(scored_dir: Path, run_dir: Path) -> dict[str, int]:
+    """The calls the agreement channel could say nothing about: it scored at least one of their
+    arguments and every one sits at the uninformative midpoint (the checker refused, wrote no JSON
+    object, or produced none of the arguments). ``with_wrong_argument`` counts those that carry an
+    argument the run's labels mark wrong: where the channel was blind and it mattered."""
+    wrong = {label.call_id for label in read_labels(run_dir / "labels.jsonl") if not label.correct}
+    calls = with_wrong = 0
+    for line in (scored_dir / "scored.jsonl").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        scores = [
+            float(a["channel_scores"]["agreement"])
+            for a in row["arguments"]
+            if "agreement" in a["channel_scores"]
+        ]
+        if scores and all(s == UNINFORMATIVE for s in scores):
+            calls += 1
+            with_wrong += row["call_id"] in wrong
+    return {"calls": calls, "with_wrong_argument": with_wrong}
+
+
+def side_summary(scored_dir: Path, manifest: dict[str, Any], run_dir: Path) -> dict[str, Any]:
     usd, basis, tokens = cost_per_call(manifest)
+    agreement = manifest.get("agreement_counters")
     calls = int(manifest["counters"]["calls"])
     wall = float(manifest["wall_seconds"])
     return {
@@ -133,6 +182,9 @@ def side_summary(scored_dir: Path, manifest: dict[str, Any]) -> dict[str, Any]:
         "agreement_tokens_per_call": tokens,
         "cost_per_call_usd": usd,
         "cost_basis": basis,
+        "checker_cost_usd": checker_cost_usd(manifest),
+        "agreement": agreement,
+        "uninformative_calls": uninformative_calls(scored_dir, run_dir) if agreement else None,
         "peak_memory_gb": manifest.get("peak_memory_gb"),
         "generated_from_commit": manifest.get("generated_from_commit"),
     }
@@ -214,10 +266,16 @@ def compare_run(
         "run_dir": str(local_m["source"]["dir"]),
         "n_calls": local.n_calls,
         "n_labelled_arguments": int(local.labelled.sum()),
-        "local": side_summary(local_dir, local_m),
-        "hosted": side_summary(hosted_dir, hosted_m),
+        "local": side_summary(local_dir, local_m, run_dir),
+        "hosted": side_summary(hosted_dir, hosted_m, run_dir),
         "cells": cells,
     }
+
+
+def _spend(runs: list[dict[str, Any]]) -> float | None:
+    """The hosted checker's prompts over every compared run, in USD; ``None`` if any is unpriced."""
+    costs = [r["hosted"]["checker_cost_usd"] for r in runs]
+    return None if not costs or any(c is None for c in costs) else float(sum(costs))
 
 
 def _runs_in(directory: Path) -> dict[str, Path]:
@@ -292,6 +350,7 @@ def run(
         "local_runs": sorted(local_runs),
         "hosted_runs": sorted(hosted_runs),
         "runs": runs,
+        "hosted_spend_usd": _spend(runs),
         "seconds": time.perf_counter() - started,
     }
     rounded = _round(data)

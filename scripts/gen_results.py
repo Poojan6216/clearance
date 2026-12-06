@@ -1216,6 +1216,28 @@ def _usd(x: float | None, digits: int = 5) -> str:
     return "—" if x is None else f"${number(x, f'.{digits}f')}"
 
 
+def _checker_replies(run: dict[str, Any]) -> str:
+    """Each side's checker on one run: what it could not answer, and the calls the agreement
+    channel was left blind to. The local checker does not say why its generation stopped, so
+    only the hosted side reports replies cut off at the token cap."""
+    parts = []
+    for side in ("local", "hosted"):
+        s = run[side]
+        agreement, blind = s.get("agreement"), s.get("uninformative_calls")
+        if not agreement or blind is None:
+            continue
+        turns = (s.get("checker") or {}).get("turns")
+        cut = f", {show(turns['max_tokens_hits'])} stopped at the token cap" if turns else ""
+        parts.append(
+            f"{side}, {show(agreement['calls'])} prompts: {show(agreement['refused'])} refused, "
+            f"{show(agreement['unparsed'])} replies with no JSON object{cut}, "
+            f"{show(agreement['missing_arguments'])} arguments missing, and "
+            f"{show(blind['calls'])} calls with every agreement score at the uninformative "
+            f"midpoint, {show(blind['with_wrong_argument'])} of them carrying a wrong argument"
+        )
+    return "Checker replies: " + "; ".join(parts) + "." if parts else ""
+
+
 def section_real_hosted(real: dict[str, Any]) -> str:
     """Phase 6.5: the hosted checker against the local one, or the recorded reason it did not
     run."""
@@ -1255,11 +1277,18 @@ def section_real_hosted(real: dict[str, Any]) -> str:
         lines.extend(hosted["command"])
         lines.append("```")
         return "\n".join(lines)
+    spend = hosted.get("hosted_spend_usd")
+    spent = (
+        ""
+        if spend is None
+        else f" The hosted checker's prompts over these runs cost {_usd(spend, 2)} in all "
+        f"({show(hosted['runs'][0]['hosted']['cost_basis'])})."
+    )
     lines.append(
         wrap(
             f"{number(len(hosted['runs']))} run(s) compared over "
             f"{show(hosted['grid']['resplits'])} resplits per "
-            f"budget; {show(stamp)}."
+            f"budget; {show(stamp)}.{spent}"
         )
     )
     for run in hosted["runs"]:
@@ -1277,6 +1306,10 @@ def section_real_hosted(real: dict[str, Any]) -> str:
                 f"({show(run['hosted']['cost_basis'])})."
             )
         )
+        replies = _checker_replies(run)
+        if replies:
+            lines.append("")
+            lines.append(wrap(replies))
         lines.append("")
         lines.append(
             "| α | automation local | automation hosted | Δ automation | realized error local | "

@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format follows
   title; Demo 3 and anti-result 5.4(b) come first, then the roles Clearance refuses on the real
   runs, the stratification number, the local-inference number and the attacks that beat it
   (Phase 9.5).
+- The hosted-vs-local comparison (`bench/real/hosted_vs_local.py`) reports each checker's
+  replies (refused, no JSON object, cut off at the token cap, arguments missing), the calls the
+  agreement channel could say nothing about with how many of them carry a wrong argument, and
+  the hosted spend; RESULTS.md prints them beside each run's table, and
+  `docs/local-inference.md` sets the measured hosted pass beside its estimate (Phase 6.5).
 
 ### Fixed
 
