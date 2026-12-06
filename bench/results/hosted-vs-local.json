@@ -1,0 +1,49 @@
+{
+ "study": "hosted-vs-local",
+ "format_version": 1,
+ "generated_at": "2026-12-06T08:26:36+00:00",
+ "clearance_version": "0.1.0",
+ "generated_from_commit": "4e36966",
+ "machine": {
+  "chip": "Apple M5",
+  "memory_gb": 16.0,
+  "os": "Darwin 26.6",
+  "python": "3.12.16",
+  "mlx": "0.32.5",
+  "mlx_lm": "0.32.2",
+  "mlx_embeddings": "0.1.0"
+ },
+ "status": "not_run",
+ "reason": "ANTHROPIC_API_KEY was not set in the environment, so no hosted scoring pass was attempted and nothing is under bench/results/scored-hosted",
+ "credential_env": "ANTHROPIC_API_KEY",
+ "credential_present": false,
+ "local_dir": "bench/results/scored",
+ "hosted_dir": "bench/results/scored-hosted",
+ "hosted_config": "bench/real/clearance-hosted.yaml",
+ "command": [
+  "PYTHONPATH=. uv run python -m bench.real.score_runs --config bench/real/clearance-hosted.yaml --out bench/results/scored-hosted bench/results/runs/<run_id>",
+  "PYTHONPATH=. uv run python bench/real/hosted_vs_local.py"
+ ],
+ "grid": {
+  "alpha": [
+   0.005,
+   0.01,
+   0.02,
+   0.05
+  ],
+  "delta": 0.05,
+  "resplits": 200,
+  "cal_fraction": 0.5,
+  "split": "by task, the same seeded splits on both sides",
+  "method": "B7"
+ },
+ "local_runs": [
+  "agentdojo-local-20261205T232945Z",
+  "agentdojo-local-20261206T002402Z",
+  "injecagent-local-20261206T024151Z",
+  "priorauth-local-20261205T213441Z"
+ ],
+ "hosted_runs": [],
+ "runs": [],
+ "seconds": 0.014375
+}

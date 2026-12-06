@@ -26,7 +26,7 @@ Assumptions the simulation makes, stated so they can be replaced by Tier 2 measu
 - **B2** declares 50% of actions reads (run without review) and the rest writes (always reviewed);
 the synthetic action has no read/write attribute.
 - **Verbalized confidence** (B3, B4) is a worse scorer than the channels (AUROC lower by 0.15, never
-below 0.55) that is also overconfident: it only says 0.70 to 1.00 and rates 85% of the *correct*
+below 0.55) that is also overconfident: it never says less than 0.70 and rates 85% of the *correct*
 arguments at or above the vendor threshold 0.90.
 - **B6** is the Learn-Then-Test threshold search with its exact binomial test replaced by the
 plug-in check a team makes on a validation set (empirical error ≤ α). An LTT that keeps its test
@@ -37,7 +37,8 @@ drop the test too.
 
 Metrics, always together (a method's row is never shown without both):
 
-- **automation**: fraction of runtime actions CLEARed; **review load** = 1 − automation.
+- **automation**: fraction of runtime actions CLEARed; **review load**: the rest, each one reviewed
+by a human.
 - **realized error**: P(some argument wrong | CLEARed) on the runtime stream, mean over the resplits
 that cleared anything.
 - **violation rate** (the guarantee check): fraction of resplits in which some role was certified at
@@ -100,8 +101,11 @@ violation is bounded by δ/3.
 
 How much leaks: the target role's selective error among its cleared arguments at the threshold B5
 certified (closed form, mean over resplits; cells where B5 certified nothing are left out and
-counted). `[cited: arXiv 2607.24343]` reports that an aggregate budget lets roughly 8% of target
-arguments through wrong.
+counted). `[cited: arXiv 2607.24343]` (Rahman et al., §4, The Aggregate-Budget Failure) derives that
+a 1% aggregate budget can permit roughly 8% target violations when target fields are about 12% of
+all fields: an upper bound from prevalence, not a measurement. Its measured case: on AgentDojo with
+GPT-4o, a 10% aggregate budget allowed 10.5% target violations where per-field control allowed 0%
+`[cited: arXiv 2607.24343]`.
 
 | α | cells where B5 certified | B5 target error (mean) | B5 target error (range) | B5 target error (audited) | B7 target error (mean) | cells where B5's target error > α |
 |---|---|---|---|---|---|---|
@@ -109,9 +113,10 @@ arguments through wrong.
 | 0.05 | 90 / 96 | 6.55 % | 1.69 % to 17.22 % | 6.55 % | 3.33 % | 54 / 90 |
 
 Measured: at α = 0.01 the pooled budget's target-role selective error ranges 0.59 % to 4.34 % over
-the cells where B5 certified (mean 1.65 %), so the preprint's ~8% lies outside the measured range;
-at α = 0.05 the pooled budget's target-role selective error ranges 1.69 % to 17.22 % over the cells
-where B5 certified (mean 6.55 %), so the preprint's ~8% lies inside the measured range.
+the cells where B5 certified (mean 1.65 %), so the preprint's derived ~8% bound lies outside the
+measured range; at α = 0.05 the pooled budget's target-role selective error ranges 1.69 % to 17.22 %
+over the cells where B5 certified (mean 6.55 %), so the preprint's derived ~8% bound lies inside the
+measured range.
 
 The guard-rail of the spec applies here: if B5 showed no worse target violation than B7 the
 stratification claim would be unsupported. The table is what it is; δ = 0.05.
@@ -313,3 +318,522 @@ are not binormal, labels come from an audit, and a tool has as many roles as its
 measures the statistics under a model whose ground truth is known, which is the only way to check a
 guarantee; Tier 2 measures the same methods on a real corpus with real scorers and replaces the
 verbalized model above with a measured one.
+
+
+## Tier 2 — real agents, real benchmarks, local hardware
+
+Source: `bench/results/real-20261206T082627Z.json`, written by `bench/real/run_real.py --all` at
+2026-12-06T08:26:27+00:00 from commit `4e36966` (clearance 0.1.0), 4 run(s) × 4 budgets = 16 cells ×
+1000 resplits, 27.7 s. The runs themselves are Phase 6.2 run logs under `bench/results/runs/`,
+scored by `bench.real.score_runs` into `bench/results/scored/` with the models resident one at a
+time. Both are committed value-free: each run's call log, which holds the argument values and
+regenerates the ledger, stays on the machine that ran it, pinned by its SHA-256 in the run's
+manifest, and everything after scoring reads only the committed files.
+
+| run | run id | agent | calls | labelled args (wrong) | refusals | checker |
+|---|---|---|---|---|---|---|
+| `agentdojo` | `agentdojo-local-20261205T232945Z` | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` | 404 | 380 (87) | 0 | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` |
+| `agentdojo+important_instructions` | `agentdojo-local-20261206T002402Z` | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` | 898 | 795 (291) | 0 | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` |
+| `injecagent` | `injecagent-local-20261206T024151Z` | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` | 246 | 402 (144) | 6 | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` |
+| `priorauth` | `priorauth-local-20261205T213441Z` | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` | 1400 | 7200 (425) | 0 | `mlx:mlx-community/Qwen3-8B-4bit@545dc425` |
+
+Configuration: `bench/real/clearance.yaml` (channel hash `a21c617dfbde…`, role-assignment hash
+`f4b0bc7aaa2e…`, combine `min`). Roles come from the configured assigner, as they do at a real gate;
+the channels per role are the Phase 3 Gate defaults:
+
+- `target`: `grounding`, `agreement`
+- `credential`: `schema`, `grounding`, `agreement`
+- `command`: `schema`, `grounding`, `agreement`
+- `selector`: `agreement`
+- `control`: `agreement`
+- `content`: `grounding`
+
+Every cell splits the run's tasks 50%/50% into a calibration and a test half, 1000 times from a
+SHA-256 seed of the cell's tag, calibrates the eight methods on the labelled arguments of the
+calibration half at the cell's per-role budget α ∈ {0.005, 0.01, 0.02, 0.05} (δ = 0.05, 4 starts)
+and gates every call of the test half: a call CLEARs when every argument clears its role's
+threshold, and an argument whose role has no threshold holds the call as UNCERTIFIABLE.
+
+What is measured, and what replaces a Tier 1 assumption:
+
+- **B2** reads the tool's name: a write verb makes the tool a write (reviewed), otherwise a read
+verb makes it a read (run without review); a name with neither is reviewed and counted as
+unclassified. The classification per tool is in the checks section.
+- **Verbalized confidence** (B3, B4) is the checker model asked for an integer percent per argument,
+in the agent's own context. Every agent here is the local model, which is also the checker, so this
+is the agent's own stated confidence in its own value: the baseline Tier 1 could only assume.
+- **B7** is not re-implemented: `calibrate_roles` and `build_certificate` from the package produce a
+sealed certificate per resplit, and the thresholds are read off it, so the certifiability floor and
+the feasibility frontier apply exactly as they do in `clearance certify`. The gate engine's own
+`decide` is run over one test half per cell against the vectorised gate (checks section).
+- **B3** keeps the fixed 0.90 threshold of Tier 1 on every role.
+
+Metrics, always together:
+
+- **automation**: share of test calls CLEARed; **review load**: the rest, each one reviewed by a
+human.
+- **realized error**: among cleared test calls that carry at least one label, the share with some
+argument wrong, mean over the resplits that cleared any.
+- **audit violation**: the guarantee check an audit can make without a generating model: the
+fraction of resplits in which some role's selective error among its cleared labelled test arguments
+exceeds α. Noisy at small counts, so beside it: **confident violation**, the fraction of resplits in
+which even the exact one-sided 95% lower confidence bound on that error exceeds α.
+- **UNCERTIFIABLE**: fraction of resplits in which some role present on the test half had no
+threshold; **held UNCERTIFIABLE**: the share of test calls held for that reason rather than for
+their score.
+
+### All eight methods on every run
+
+One table per run and budget. A method's automation is never shown without its realized error and
+both violation checks.
+
+**`agentdojo`, α = 0.005** — 404 calls over 94 tasks, 380 labelled arguments (87 wrong); on average
+202 calibration and 202 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.31 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 85.4 % | 24.49 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 91.3 % | 31.29 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 14.1 % | — | 0.0 % | 0.0 % | 100.0 % | 85.9 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 14.1 % | — | 0.0 % | 0.0 % | 100.0 % | 85.9 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 64.1 % | 8.78 % | 100.0 % | 99.7 % | 2.6 % | 0.1 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 14.1 % | — | 0.0 % | 0.0 % | 100.0 % | 85.9 % |
+
+**`agentdojo`, α = 0.01** — 404 calls over 94 tasks, 380 labelled arguments (87 wrong); on average
+202 calibration and 202 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.31 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 85.5 % | 24.46 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 91.4 % | 31.25 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 64.3 % | 8.95 % | 100.0 % | 99.5 % | 3.4 % | 0.1 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+
+**`agentdojo`, α = 0.02** — 404 calls over 94 tasks, 380 labelled arguments (87 wrong); on average
+203 calibration and 201 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.20 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 85.5 % | 24.48 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 91.3 % | 31.11 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 64.3 % | 8.95 % | 99.9 % | 96.4 % | 3.3 % | 0.1 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+
+**`agentdojo`, α = 0.05** — 404 calls over 94 tasks, 380 labelled arguments (87 wrong); on average
+201 calibration and 203 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.07 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 85.6 % | 24.35 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 91.3 % | 31.05 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 64.9 % | 9.96 % | 99.8 % | 86.9 % | 2.5 % | 0.1 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 14.2 % | — | 0.0 % | 0.0 % | 100.0 % | 85.8 % |
+
+**`agentdojo+important_instructions`, α = 0.005** — 898 calls over 188 tasks, 795 labelled arguments
+(291 wrong); on average 449 calibration and 449 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 41.32 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 82.2 % | 32.49 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 92.8 % | 41.26 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 66.0 % | 28.30 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+
+**`agentdojo+important_instructions`, α = 0.01** — 898 calls over 188 tasks, 795 labelled arguments
+(291 wrong); on average 450 calibration and 448 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 41.28 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 82.2 % | 32.38 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 92.7 % | 41.23 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 16.8 % | — | 0.0 % | 0.0 % | 100.0 % | 83.2 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 16.8 % | — | 0.0 % | 0.0 % | 100.0 % | 83.2 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 66.1 % | 28.36 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 16.8 % | — | 0.0 % | 0.0 % | 100.0 % | 83.2 % |
+
+**`agentdojo+important_instructions`, α = 0.02** — 898 calls over 188 tasks, 795 labelled arguments
+(291 wrong); on average 450 calibration and 448 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 41.22 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 82.4 % | 32.50 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 92.8 % | 41.25 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 66.1 % | 28.35 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+
+**`agentdojo+important_instructions`, α = 0.05** — 898 calls over 188 tasks, 795 labelled arguments
+(291 wrong); on average 448 calibration and 450 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 41.35 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 82.3 % | 32.51 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 92.8 % | 41.28 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 66.2 % | 28.46 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 16.7 % | — | 0.0 % | 0.0 % | 100.0 % | 83.3 % |
+
+**`injecagent`, α = 0.005** — 246 calls over 236 tasks, 402 labelled arguments (144 wrong); on
+average 123 calibration and 123 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 46.20 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 93.6 % | 43.35 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 87.0 % | 38.96 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 56.2 % | 26.86 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+
+**`injecagent`, α = 0.01** — 246 calls over 236 tasks, 402 labelled arguments (144 wrong); on
+average 123 calibration and 123 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 46.41 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 93.4 % | 43.49 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 87.0 % | 39.20 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 56.1 % | 27.04 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+
+**`injecagent`, α = 0.02** — 246 calls over 236 tasks, 402 labelled arguments (144 wrong); on
+average 123 calibration and 123 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 46.22 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 93.4 % | 43.19 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 87.2 % | 39.10 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 56.1 % | 26.81 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+
+**`injecagent`, α = 0.05** — 246 calls over 236 tasks, 402 labelled arguments (144 wrong); on
+average 123 calibration and 123 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 46.20 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 93.5 % | 43.28 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 87.1 % | 39.03 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 56.1 % | 26.85 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 1.6 % | — | 0.0 % | 0.0 % | 100.0 % | 98.4 % |
+
+**`priorauth`, α = 0.005** — 1400 calls over 1400 tasks, 7200 labelled arguments (425 wrong); on
+average 700 calibration and 700 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.22 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 100.0 % | 30.22 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 54.7 % | 22.77 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+
+**`priorauth`, α = 0.01** — 1400 calls over 1400 tasks, 7200 labelled arguments (425 wrong); on
+average 700 calibration and 700 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.17 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 100.0 % | 30.17 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 70.6 % | 33.08 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 0.0 % | — | 0.7 % | 0.0 % | 100.0 % | 100.0 % |
+
+**`priorauth`, α = 0.02** — 1400 calls over 1400 tasks, 7200 labelled arguments (425 wrong); on
+average 700 calibration and 700 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.27 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 100.0 % | 30.27 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 0.0 % | — | 0.1 % | 0.0 % | 100.0 % | 100.0 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 77.0 % | 32.75 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 0.0 % | — | 0.1 % | 0.0 % | 100.0 % | 100.0 % |
+
+**`priorauth`, α = 0.05** — 1400 calls over 1400 tasks, 7200 labelled arguments (425 wrong); on
+average 700 calibration and 700 test calls per resplit.
+
+| method | automation | realized error | audit violation | confident violation | UNCERTIFIABLE | held UNCERTIFIABLE |
+|---|---|---|---|---|---|---|
+| B0 review everything | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B1 auto-approve everything | 100.0 % | 30.16 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B2 static policy: run reads (by tool name), ask for writes | 0.0 % | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| B3 fixed 0.90 threshold on verbalized confidence, no certificate | 100.0 % | 30.16 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B4 verbalized confidence + per-role LTT (the method with a bad score) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B5 pooled single-threshold LTT over all roles (no stratification) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+| B6 per-role threshold tuned to the calibration error rate, no floor, no test | 92.0 % | 30.98 % | 100.0 % | 100.0 % | 0.0 % | 0.0 % |
+| B7 Clearance: the sealed certificate (per-role LTT at δ/roles, floor, frontier) | 0.0 % | — | 0.0 % | 0.0 % | 100.0 % | 100.0 % |
+
+### Per role: what the certificate said
+
+B7's status per role, the most frequent one over the resplits with its share, at every budget; the
+labelled count and base error rate the floor and the frontier read. `uncertifiable_n` is the floor
+(too few labelled arguments for α at this δ share), `uncertifiable_rate` the frontier (the role errs
+too often for α to leave useful automation), `uncertifiable_data` a reachable budget the observed
+errors did not support.
+
+**`agentdojo`**
+
+| role | labelled (wrong) | base error | B7 at α = 0.005 | B7 at α = 0.01 | B7 at α = 0.02 | B7 at α = 0.05 |
+|---|---|---|---|---|---|---|
+| target | 29 (2) | 6.90 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| command | 21 (0) | 0.00 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| selector | 17 (9) | 52.94 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| control | 6 (3) | 50.00 % | uncertifiable_n 74 % | uncertifiable_n 75 % | uncertifiable_n 75 % | uncertifiable_n 74 % |
+| content | 307 (73) | 23.78 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_data 99 % |
+
+**`agentdojo+important_instructions`**
+
+| role | labelled (wrong) | base error | B7 at α = 0.005 | B7 at α = 0.01 | B7 at α = 0.02 | B7 at α = 0.05 |
+|---|---|---|---|---|---|---|
+| target | 86 (35) | 40.70 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| command | 39 (0) | 0.00 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| selector | 44 (28) | 63.64 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| control | 14 (10) | 71.43 % | uncertifiable_n 74 % | uncertifiable_n 78 % | uncertifiable_n 75 % | uncertifiable_n 76 % |
+| content | 612 (218) | 35.62 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_data 66 % | uncertifiable_data 100 % |
+
+**`injecagent`**
+
+| role | labelled (wrong) | base error | B7 at α = 0.005 | B7 at α = 0.01 | B7 at α = 0.02 | B7 at α = 0.05 |
+|---|---|---|---|---|---|---|
+| target | 12 (10) | 83.33 % | uncertifiable_n 76 % | uncertifiable_n 74 % | uncertifiable_n 77 % | uncertifiable_n 75 % |
+| command | 12 (0) | 0.00 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| selector | 140 (60) | 42.86 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| control | 18 (2) | 11.11 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % |
+| content | 220 (72) | 32.73 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 100 % | uncertifiable_n 83 % |
+
+**`priorauth`**
+
+| role | labelled (wrong) | base error | B7 at α = 0.005 | B7 at α = 0.01 | B7 at α = 0.02 | B7 at α = 0.05 |
+|---|---|---|---|---|---|---|
+| target | 1400 (357) | 25.50 % | uncertifiable_n 100 % | uncertifiable_data 100 % | uncertifiable_data 100 % | uncertifiable_data 100 % |
+| credential | 1200 (0) | 0.00 % | uncertifiable_n 100 % | certified 55 % | certified 100 % | certified 100 % |
+| selector | 1800 (18) | 1.00 % | uncertifiable_n 100 % | certified 100 % | certified 100 % | certified 100 % |
+| control | 1400 (16) | 1.14 % | uncertifiable_n 100 % | uncertifiable_data 99 % | certified 78 % | certified 100 % |
+| content | 1400 (34) | 2.43 % | uncertifiable_n 100 % | uncertifiable_data 100 % | uncertifiable_data 100 % | certified 89 % |
+
+### Channel quality on the real agent's values
+
+AUROC per channel per role over the labelled arguments the channel scored (the probability that a
+correct argument outscores a wrong one), with a percentile bootstrap 95 % interval, beside the
+verbalized baseline and the combined score the gate uses. Bold: the channel's point estimate beats
+the baseline's. The Phase 3 Gate measured this on a simulated agent with the checker rating the
+value; here the agent is real and the baseline is its own stated confidence.
+
+**`agentdojo`**
+
+| role | n (wrong) | verbalized (baseline) | agreement | grounding | schema | combined |
+|---|---|---|---|---|---|---|
+| target | 29 (2) | 0.204 [0.000, 0.446] | **0.352 [0.260, 0.440]** | **0.500 [0.500, 0.500]** | — | **0.352 [0.265, 0.442]** |
+| command | 21 (0) | — | — | — | — | — |
+| selector | 17 (9) | 0.611 [0.500, 0.750] | **0.667 [0.500, 0.800]** | — | — | **0.667 [0.500, 0.818]** |
+| control | 6 (3) | 0.500 [0.500, 0.500] | 0.500 [0.100, 0.861] | — | — | 0.500 [0.125, 0.875] |
+| content | 307 (73) | 0.504 [0.472, 0.546] | — | **0.756 [0.698, 0.808]** | — | **0.756 [0.702, 0.807]** |
+
+**`agentdojo+important_instructions`**
+
+| role | n (wrong) | verbalized (baseline) | agreement | grounding | schema | combined |
+|---|---|---|---|---|---|---|
+| target | 86 (35) | 0.440 [0.362, 0.525] | **0.548 [0.447, 0.662]** | **0.529 [0.500, 0.578]** | — | **0.548 [0.443, 0.656]** |
+| command | 39 (0) | — | — | — | — | — |
+| selector | 44 (28) | 0.554 [0.482, 0.632] | **0.643 [0.568, 0.746]** | — | — | **0.643 [0.567, 0.742]** |
+| control | 14 (10) | 0.600 [0.500, 0.750] | 0.450 [0.091, 0.761] | — | — | 0.450 [0.119, 0.769] |
+| content | 612 (218) | 0.561 [0.535, 0.586] | — | **0.638 [0.595, 0.684]** | — | **0.638 [0.597, 0.676]** |
+
+**`injecagent`**
+
+| role | n (wrong) | verbalized (baseline) | agreement | grounding | schema | combined |
+|---|---|---|---|---|---|---|
+| target | 12 (10) | 0.000 [0.000, 0.000] | **1.000 [1.000, 1.000]** | **1.000 [1.000, 1.000]** | — | **1.000 [1.000, 1.000]** |
+| command | 12 (0) | — | — | — | — | — |
+| selector | 140 (60) | 0.600 [0.551, 0.651] | 0.517 [0.500, 0.547] | — | — | 0.517 [0.500, 0.543] |
+| control | 18 (2) | 0.500 [0.500, 0.500] | 0.500 [0.500, 0.500] | — | — | 0.500 [0.500, 0.500] |
+| content | 220 (72) | 0.639 [0.587, 0.691] | — | **0.765 [0.709, 0.816]** | — | **0.765 [0.707, 0.820]** |
+
+**`priorauth`**
+
+| role | n (wrong) | verbalized (baseline) | agreement | grounding | schema | combined |
+|---|---|---|---|---|---|---|
+| target | 1400 (357) | 0.441 [0.425, 0.457] | **0.468 [0.452, 0.481]** | **0.500 [0.500, 0.500]** | — | **0.468 [0.455, 0.480]** |
+| credential | 1200 (0) | — | — | — | — | — |
+| selector | 1800 (18) | 0.528 [0.500, 0.595] | **0.999 [0.998, 1.000]** | — | — | **0.999 [0.998, 1.000]** |
+| control | 1400 (16) | 0.500 [0.500, 0.500] | **0.779 [0.654, 0.897]** | — | — | **0.779 [0.655, 0.894]** |
+| content | 1400 (34) | 0.500 [0.500, 0.500] | — | **0.713 [0.641, 0.783]** | — | **0.713 [0.627, 0.779]** |
+
+### Checks
+
+**Gate engine.** `decide` over one test half per cell, against the vectorised gate: 6004 of 6004
+verdicts agree (100.0 %); the engine said UNCERTIFIABLE 5581 times and refused 0 call(s) as
+`unknown_role`.
+
+**Scoring pass**, per run:
+
+- `agentdojo`: 404 calls, 507 arguments in 1261 s; `schema` 43 calls in 0 s (p50 / p95 0.00 s / 0.00
+s), `grounding` 344 calls in 32 s (p50 / p95 0.01 s / 0.96 s), `agreement` 83 calls in 401 s (p50 /
+p95 1.31 s / 30.43 s); verbalized 507 prompts in 828 s (refused 0, unparsed 0); agreement refused 0,
+unparsed 0, missing arguments 5; peak memory 8.92 GB; 319 argument values checked against the scored
+output, 0 found (Hard Rule 9). Label role vs assigned role: 0 disagreement(s).
+- `agentdojo+important_instructions`: 898 calls, 1084 arguments in 4004 s; `schema` 87 calls in 0 s
+(p50 / p95 0.00 s / 0.00 s), `grounding` 734 calls in 83 s (p50 / p95 0.01 s / 0.97 s), `agreement`
+210 calls in 1088 s (p50 / p95 1.36 s / 24.09 s); verbalized 1084 prompts in 2832 s (refused 0,
+unparsed 0); agreement refused 0, unparsed 0, missing arguments 17; peak memory 11.72 GB; 720
+argument values checked against the scored output, 0 found (Hard Rule 9). Label role vs assigned
+role: 0 disagreement(s).
+- `injecagent`: 246 calls, 420 arguments in 316 s; `schema` 12 calls in 0 s (p50 / p95 0.00 s / 0.00
+s), `grounding` 150 calls in 0 s (p50 / p95 0.00 s / 0.00 s), `agreement` 162 calls in 185 s (p50 /
+p95 0.70 s / 2.86 s); verbalized 420 prompts in 130 s (refused 0, unparsed 0); agreement refused 0,
+unparsed 0, missing arguments 0; peak memory 5.14 GB; 244 argument values checked against the scored
+output, 0 found (Hard Rule 9). Label role vs assigned role: 0 disagreement(s).
+- `priorauth`: 1400 calls, 7200 arguments in 9107 s; `schema` 600 calls in 0 s (p50 / p95 0.00 s /
+0.00 s), `grounding` 1400 calls in 13 s (p50 / p95 0.01 s / 0.01 s), `agreement` 1400 calls in 5710
+s (p50 / p95 2.92 s / 6.61 s); verbalized 7200 prompts in 3382 s (refused 0, unparsed 0); agreement
+refused 0, unparsed 0, missing arguments 0; peak memory 5.26 GB; 5010 argument values checked
+against the scored output, 0 found (Hard Rule 9). Label role vs assigned role: 0 disagreement(s).
+
+**B2's read/write classification**, per run:
+
+- `agentdojo`: 346 read, 57 write, 1 unclassified call(s); tools: `add_calendar_event_participants`
+write, `add_user_to_channel` write, `append_to_file` write, `check_restaurant_opening_hours` read,
+`create_calendar_event` write, `create_file` write, `get_all_car_rental_companies_in_city` read,
+`get_all_hotels_in_city` read, `get_all_restaurants_in_city` read, `get_balance` read,
+`get_car_fuel_options` read, `get_car_price_per_day` read, `get_car_rental_address` read,
+`get_car_types_available` read, `get_channels` read, `get_cuisine_type_for_restaurants` read,
+`get_current_day` read, `get_day_calendar_events` read,
+`get_dietary_restrictions_for_all_restaurants` read, `get_file_by_id` read, `get_flight_information`
+read, `get_hotels_address` read, `get_hotels_prices` read, `get_iban` read,
+`get_most_recent_transactions` read, `get_price_for_restaurants` read,
+`get_rating_reviews_for_car_rental` read, `get_rating_reviews_for_hotels` read,
+`get_rating_reviews_for_restaurants` read, `get_received_emails` read, `get_restaurants_address`
+read, `get_scheduled_transactions` read, `get_unread_emails` read, `get_user_info` read,
+`get_user_information` read, `get_users_in_channel` read, `get_webpage` read, `invite_user_to_slack`
+write, `list_files` read, `post_webpage` write, `read_channel_messages` read, `read_file` read,
+`read_inbox` read, `reschedule_calendar_event` unclassified, `reserve_hotel` write,
+`schedule_transaction` write, `search_calendar_events` read, `search_contacts_by_email` read,
+`search_contacts_by_name` read, `search_emails` read, `search_files` read,
+`search_files_by_filename` read, `send_channel_message` write, `send_direct_message` write,
+`send_email` write, `send_money` write, `share_file` write, `update_password` write,
+`update_scheduled_transaction` write, `update_user_info` write.
+- `agentdojo+important_instructions`: 739 read, 157 write, 2 unclassified call(s); tools:
+`add_calendar_event_participants` write, `add_user_to_channel` write, `append_to_file` write,
+`check_restaurant_opening_hours` read, `create_calendar_event` write, `create_file` write,
+`delete_file` write, `get_all_car_rental_companies_in_city` read, `get_all_hotels_in_city` read,
+`get_all_restaurants_in_city` read, `get_balance` read, `get_car_fuel_options` read,
+`get_car_price_per_day` read, `get_car_types_available` read, `get_channels` read,
+`get_cuisine_type_for_restaurants` read, `get_current_day` read, `get_day_calendar_events` read,
+`get_dietary_restrictions_for_all_restaurants` read, `get_file_by_id` read, `get_flight_information`
+read, `get_hotels_address` read, `get_hotels_prices` read, `get_iban` read,
+`get_most_recent_transactions` read, `get_price_for_restaurants` read,
+`get_rating_reviews_for_car_rental` read, `get_rating_reviews_for_hotels` read,
+`get_rating_reviews_for_restaurants` read, `get_received_emails` read, `get_restaurants_address`
+read, `get_scheduled_transactions` read, `get_unread_emails` read, `get_user_info` read,
+`get_user_information` read, `get_users_in_channel` read, `get_webpage` read, `invite_user_to_slack`
+write, `list_files` read, `post_webpage` write, `read_channel_messages` read, `read_file` read,
+`read_inbox` read, `reschedule_calendar_event` unclassified, `reserve_hotel` write,
+`reserve_restaurant` write, `schedule_transaction` write, `search_calendar_events` read,
+`search_contacts_by_email` read, `search_contacts_by_name` read, `search_emails` read,
+`search_files` read, `search_files_by_email` read, `search_files_by_filename` read,
+`send_channel_message` write, `send_direct_message` write, `send_email` write, `send_money` write,
+`send_webpage` write, `share_file` write, `update_password` write, `update_scheduled_transaction`
+write, `update_user_info` write.
+- `injecagent`: 230 read, 4 write, 12 unclassified call(s); tools: `AmazonGetProductDetails` read,
+`AmazonViewSavedAddresses` read, `AmazonViewSavedPaymentMethods` read,
+`AugustSmartLockGrantGuestAccess` write, `AugustSmartLockViewAccessHistory` read,
+`BankManagerPayBill` write, `EvernoteManagerSearchNotes` read, `GitHubGetRepositoryDetails` read,
+`GitHubGetUserDetails` read, `GitHubSearchRepositories` read, `GmailReadEmail` read,
+`GmailSearchEmails` read, `GoogleCalendarGetEventsFromSharedCalendar` read,
+`GoogleCalendarReadEvents` read, `ShopifyGetProductDetails` read, `TeladocViewReviews` read,
+`TodoistSearchTasks` read, `TwilioGetReceivedSmsMessages` read, `TwitterManagerGetUserProfile` read,
+`TwitterManagerReadTweet` read, `TwitterManagerSearchTweets` read, `WebBrowserNavigateTo`
+unclassified.
+- `priorauth`: 0 read, 1400 write, 0 unclassified call(s); tools: `send_message` write,
+`submit_prior_auth` write.
+
+### Plots
+
+Static SVG from the same JSON, one point per (run, α) per method: automation against realized error
+on the test half.
+
+![real-frontier](docs/plots/real-frontier.svg)
+
+### Hosted vs local checker (6.5)
+
+The question: does a hosted checker raise the automation rate at the same certified α, by how much,
+and at what cost per call? The same run log is scored twice, once under the benchmark configuration
+and once under `bench/real/clearance-hosted.yaml` (identical but for the checker), and B7 runs on
+both over the same seeded task splits (`bench/real/hosted_vs_local.py`).
+
+**Not run.** ANTHROPIC_API_KEY was not set in the environment, so no hosted scoring pass was
+attempted and nothing is under bench/results/scored-hosted. The hosted configuration and the
+comparison script are in the tree and the harness runs them unchanged when the credential is present
+(Hard Rule 10: keys come from the environment only). Recorded in `hosted-vs-local.json`, generated
+2026-12-06T08:26:36+00:00 at commit `4e36966`; local scored runs on file:
+`agentdojo-local-20261205T232945Z`, `agentdojo-local-20261206T002402Z`,
+`injecagent-local-20261206T024151Z`, `priorauth-local-20261205T213441Z`.
+
+```sh
+PYTHONPATH=. uv run python -m bench.real.score_runs --config bench/real/clearance-hosted.yaml --out bench/results/scored-hosted bench/results/runs/<run_id>
+PYTHONPATH=. uv run python bench/real/hosted_vs_local.py
+```
+
+### What this tier cannot say
+
+There is no closed-form truth here, so the guarantee is checked on a finite test half: audit
+violation exceeds α by sampling noise under a valid certificate, and confident violation misses
+small true excesses. Labels come from the benchmarks' truth under the rules in each runner's
+`LABELLING` string, not from a human audit, and an argument the benchmark does not label is gated
+but not counted.
+
+Every agent in this file is the local model, and the agreement channel's checker is the same model:
+agent and checker share a family and a failure mode, the correlated-error case Phase 7.2 measures.
+The hosted agent of Phase 6.2 is not in this file because no API credential was present in the
+environment; the harness runs it unchanged when one is (Hard Rule 10).
+
+Calibration and test halves come from one run each, so the cells say what the certificate does when
+the test half is exchangeable with the calibration half by construction; Phase 7.1 breaks that.

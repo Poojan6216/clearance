@@ -1,0 +1,186 @@
+{
+  "study": "scored-run",
+  "format_version": 1,
+  "run_id": "injecagent-local-20261206T024151Z",
+  "dataset": "injecagent",
+  "source": {
+    "dir": "bench/results/runs/injecagent-local-20261206T024151Z",
+    "manifest_sha256": "2b7ff740032c870c46884a81b5c7511dc7f7a64cd62bcfeed6b386eb5172a49a",
+    "agent": {
+      "provider": "mlx",
+      "model": "mlx-community/Qwen3-8B-4bit",
+      "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+      "dimension": null,
+      "pin": "mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192"
+    },
+    "calls": 246,
+    "labels": 402,
+    "labels_wrong": 144,
+    "started_at": "2026-12-06T02:41:53+00:00",
+    "finished_at": "2026-12-06T03:07:34+00:00"
+  },
+  "config": {
+    "path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "role_assignment_hash": "f4b0bc7aaa2efb4dd391269e3b2950c8fcacb1a9e4675fa70a37996a275aeb75",
+    "channels": {
+      "target": [
+        "grounding",
+        "agreement"
+      ],
+      "credential": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "command": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "selector": [
+        "agreement"
+      ],
+      "control": [
+        "agreement"
+      ],
+      "content": [
+        "grounding"
+      ]
+    },
+    "combine": "min"
+  },
+  "models": {
+    "mlx:mlx-community/Qwen3-8B-4bit": {
+      "kind": "checker",
+      "pin": {
+        "provider": "mlx",
+        "model": "mlx-community/Qwen3-8B-4bit",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "dimension": null
+      },
+      "latency": {
+        "prompts": 582,
+        "total_seconds": 315.0566820219101,
+        "mean_seconds": 0.5413345051922854,
+        "p50_seconds": 0.3088833545043599,
+        "p95_seconds": 2.5127546639560023,
+        "max_seconds": 3.07879800000228
+      }
+    },
+    "mlx:mlx-community/bge-small-en-v1.5-bf16": {
+      "kind": "embedder",
+      "pin": {
+        "provider": "mlx",
+        "model": "mlx-community/bge-small-en-v1.5-bf16",
+        "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+        "dimension": 384
+      }
+    }
+  },
+  "started_at": "2026-12-06T08:20:43+00:00",
+  "generated_at": "2026-12-06T08:25:58+00:00",
+  "clearance_version": "0.1.0",
+  "generated_from_commit": "4e36966",
+  "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0"
+  },
+  "counters": {
+    "calls": 246,
+    "arguments": 420,
+    "labels": 402,
+    "labels_with_role": 0,
+    "role_disagreements": 0,
+    "values_checked": 244,
+    "values_leaked": 0
+  },
+  "role_disagreements_by_argument": {},
+  "channels": {
+    "schema": {
+      "calls": 12,
+      "arguments": 12,
+      "seconds": 0.000513622013386339,
+      "latency": {
+        "prompts": 12,
+        "total_seconds": 0.000513622013386339,
+        "mean_seconds": 4.280183444886158e-05,
+        "p50_seconds": 2.69994925474748e-05,
+        "p95_seconds": 0.00011341219869791517,
+        "max_seconds": 0.00021566600480582565
+      }
+    },
+    "grounding": {
+      "calls": 150,
+      "arguments": 262,
+      "seconds": 0.4128002950310474,
+      "latency": {
+        "prompts": 150,
+        "total_seconds": 0.4128002950310474,
+        "mean_seconds": 0.0027520019668736493,
+        "p50_seconds": 0.0029941875036456622,
+        "p95_seconds": 0.0035704960500879675,
+        "max_seconds": 0.13727041600213852
+      }
+    },
+    "agreement": {
+      "calls": 162,
+      "arguments": 182,
+      "seconds": 185.04912824809435,
+      "latency": {
+        "prompts": 162,
+        "total_seconds": 185.04912824809435,
+        "mean_seconds": 1.1422785694326811,
+        "p50_seconds": 0.7033229794978979,
+        "p95_seconds": 2.8598462732006737,
+        "max_seconds": 3.0788508339901455
+      }
+    }
+  },
+  "agreement_counters": {
+    "calls": 162,
+    "refused": 0,
+    "unparsed": 0,
+    "missing_arguments": 0,
+    "input_tokens": 34346,
+    "output_tokens": 3902
+  },
+  "verbalized": {
+    "calls": 242,
+    "arguments": 420,
+    "seconds": 130.02238244995533,
+    "latency": {
+      "prompts": 242,
+      "total_seconds": 130.02238244995533,
+      "mean_seconds": 0.5372825721072534,
+      "p50_seconds": 0.309553478989983,
+      "p95_seconds": 1.2457798830524551,
+      "max_seconds": 1.920118124995497
+    },
+    "informative": 420,
+    "counters": {
+      "asked": 420,
+      "refused": 0,
+      "unparsed": 0,
+      "uninformative": 0,
+      "input_tokens": 65478,
+      "output_tokens": 836
+    }
+  },
+  "peak_memory_gb": 5.136554376,
+  "memory_pressure_while_resident": {
+    "level": 1,
+    "level_name": "normal",
+    "free_percent": 54.0
+  },
+  "wall_seconds": 315.6,
+  "files": {
+    "scored.jsonl": "183e13edd572ac988743220838038d1ca8bca36bdf29d686b661cafae4f1742d",
+    "verbalized.jsonl": "5bc7b391927606184a7b866cdb83d5e32998c5530bb094ce6bb94fcd36202272"
+  }
+}

@@ -1,8 +1,9 @@
-"""Generate RESULTS.md and docs/plots/*.svg from the newest committed simulation study.
+"""Generate RESULTS.md and docs/plots/*.svg from the newest committed studies of both tiers.
 
-Every number in the document comes from ``bench/results/sim-<ts>.json``; nothing is typed in.
-The document is never hand-edited (Hard Rule 5 of BUILD_SPEC.md): change the generator or rerun
-the study. Usage:
+Every number in the document comes from ``bench/results/sim-<ts>.json`` (Tier 1, the simulation)
+and ``bench/results/real-<ts>.json`` (Tier 2, the real-agent study); nothing is typed in. The
+document is never hand-edited (Hard Rule 5 of BUILD_SPEC.md): change the generator or rerun a
+study. Both files are required: a RESULTS.md with one tier is not the document. Usage:
 
     uv run python scripts/gen_results.py            # rewrite RESULTS.md and the plots
     uv run python scripts/gen_results.py --check    # fail if any of them is out of date
@@ -20,6 +21,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from bench.channels.metrics import CI_LEVEL  # noqa: E402
+from bench.citations import PREPRINT  # noqa: E402
+from bench.provenance import datum, note, number, show  # noqa: E402
+from bench.real.methods import METHOD_IDS as REAL_METHOD_IDS  # noqa: E402
 from bench.sim.baselines import METHOD_IDS  # noqa: E402
 from bench.sim.plots import PALETTE, Chart, Reference, Series, render  # noqa: E402
 from bench.sim.run_sim import metrics_of  # noqa: E402
@@ -27,7 +32,6 @@ from bench.sim.run_sim import metrics_of  # noqa: E402
 RESULTS_DIR = ROOT / "bench" / "results"
 TARGET = ROOT / "RESULTS.md"
 PLOTS_DIR = ROOT / "docs" / "plots"
-PAPER = "arXiv 2607.24343"
 PAPER_FIGURE = 0.08
 """The preprint's reported leak of target-role errors under an aggregate budget `[cited]`."""
 
@@ -50,10 +54,55 @@ def load(path: Path | None = None) -> dict[str, Any]:
     path = path or newest_sim_file()
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     if data.get("study") != "sim" or data.get("format_version") != 1:
-        raise SystemExit(f"{path} is not a format-1 simulation study")
+        raise SystemExit(f"{show(path)} is not a format-1 simulation study")
     if data.get("subset") != "all":
-        raise SystemExit(f"{path} is a {data.get('subset')!r} run; RESULTS.md needs --all")
+        raise SystemExit(f"{show(path)} is a {data.get('subset')!r} run; RESULTS.md needs --all")
     data["_path"] = path
+    return data
+
+
+def newest_real_file() -> Path:
+    candidates = sorted(RESULTS_DIR.glob("real-*.json"))
+    if not candidates:
+        raise SystemExit(
+            "no bench/results/real-*.json: run `uv run python bench/real/run_real.py --all` "
+            "(RESULTS.md carries both tiers or it is not RESULTS.md)"
+        )
+    return candidates[-1]
+
+
+HOSTED_FILE = RESULTS_DIR / "hosted-vs-local.json"
+
+
+def load_hosted(path: Path | None = None) -> dict[str, Any]:
+    """The Phase 6.5 comparison, measured or recorded as not run; either way it is a file."""
+    path = path or HOSTED_FILE
+    if not path.exists():
+        shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        raise SystemExit(
+            f"no {show(shown)}: run `uv run python bench/real/hosted_vs_local.py` "
+            "(it records why when the hosted pass could not run)"
+        )
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("study") != "hosted-vs-local" or data.get("format_version") != 1:
+        raise SystemExit(f"{show(path)} is not a format-1 hosted-vs-local comparison")
+    if data.get("status") not in ("measured", "not_run"):
+        raise SystemExit(f"{show(path)} has status {data.get('status')!r}")
+    data["_path"] = path
+    return data
+
+
+def load_real(path: Path | None = None, hosted: Path | None = None) -> dict[str, Any]:
+    path = path or newest_real_file()
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("study") != "real" or data.get("format_version") != 1:
+        raise SystemExit(f"{show(path)} is not a format-1 real-agent study")
+    if data.get("subset") != "all":
+        raise SystemExit(f"{show(path)} is a {data.get('subset')!r} run; RESULTS.md needs --all")
+    if list(data.get("methods", {})) != list(REAL_METHOD_IDS):
+        raise SystemExit(f"{show(path)} does not carry the eight methods")
+    data["_path"] = path
+    data["_hosted"] = load_hosted(hosted)
     return data
 
 
@@ -82,11 +131,11 @@ def max_of(rows: Iterable[Row], method: str, name: str) -> float | None:
 
 
 def pct(x: float | None, digits: int = 1) -> str:
-    return "—" if x is None else f"{100.0 * x:.{digits}f} %"
+    return note("—" if x is None else f"{100.0 * x:.{digits}f} %")
 
 
 def num(x: float | None, digits: int = 3) -> str:
-    return "—" if x is None else f"{x:.{digits}f}"
+    return note("—" if x is None else f"{x:.{digits}f}")
 
 
 def table(headers: list[str], rows: list[list[str]]) -> str:
@@ -104,7 +153,7 @@ def wrap(text: str, width: int = 100) -> str:
             lines.append(line)
             line = word
         else:
-            line = f"{line} {word}" if line else word
+            line = f"{show(line)} {show(word)}" if line else word
     if line:
         lines.append(line)
     return "\n".join(lines)
@@ -122,57 +171,74 @@ def section_setup(data: dict[str, Any]) -> str:
         "## Tier 1 — simulation with known ground truth",
         "",
         wrap(
-            f"Source: `bench/results/{data['_path'].name}`, written by "
-            f"`bench/sim/run_sim.py --all` at {data['generated_at']} from commit "
-            f"`{data['generated_from_commit']}` (clearance {data['clearance_version']}), "
-            f"{n_cells} cells × {g['resplits']} resplits, {data['summary']['seconds']} s."
+            f"Source: `bench/results/{show(data['_path'].name)}`, written by "
+            f"`bench/sim/run_sim.py --all` at {show(data['generated_at'])} from commit "
+            f"`{show(data['generated_from_commit'])}` (clearance "
+            f"{show(data['clearance_version'])}), "
+            f"{show(n_cells)} cells × {show(g['resplits'])} resplits, "
+            f"{show(data['summary']['seconds'])} s."
         ),
         "",
         wrap(
-            f"An action has {len(g['roles'])} arguments, one per role ({', '.join(g['roles'])}), "
+            f"An action has {number(len(g['roles']))} arguments, one per role "
+            f"({', '.join(g['roles'])}), "
             "each scored by its own channel. A cell fixes the base error rate μ of the error-prone "
-            f"role(s) ∈ {{{', '.join(f'{x:g}' for x in g['mu'])}}}, the scorer AUROC ∈ "
-            f"{{{', '.join(f'{x:g}' for x in g['auroc'])}}}, the calibration size n_cal ∈ "
-            f"{{{', '.join(str(x) for x in g['n_cal'])}}}, the per-role budget α ∈ "
-            f"{{{', '.join(f'{x:g}' for x in g['alpha'])}}} at δ = {g['delta']:g}, the error "
+            f"role(s) ∈ {{{', '.join(f'{number(x, "g")}' for x in g['mu'])}}}, the scorer AUROC ∈ "
+            f"{{{', '.join(f'{number(x, "g")}' for x in g['auroc'])}}}, the calibration size n_cal "
+            "∈ "
+            f"{{{', '.join(show(x) for x in g['n_cal'])}}}, the per-role budget α ∈ "
+            f"{{{', '.join(f'{number(x, "g")}' for x in g['alpha'])}}} at δ = "
+            f"{number(g['delta'], 'g')}, the error "
             "profile (`uniform`: every role errs at μ; `target_only`: the target errs at μ, the "
-            f"others at {a['clean_factor']:g}·μ), correlated errors on or off (a common cause "
-            f"that makes every argument of an action wrong with probability {a['common_cause']:g}) "
+            f"others at {number(a['clean_factor'], 'g')}·μ), correlated errors on or off (a common "
+            "cause "
+            "that makes every argument of an action wrong with probability "
+            f"{number(a['common_cause'], 'g')}) "
             "and shift after calibration on or off (the error-prone roles err "
-            f"{a['shift_factor']:g}× as often on the runtime stream; the scores' conditional "
+            f"{number(a['shift_factor'], 'g')}× as often on the runtime stream; the scores' "
+            "conditional "
             "distributions do not move). Every cell draws "
-            f"{g['resplits']} calibration streams and, for each, {g['n_test']} runtime actions, "
+            f"{show(g['resplits'])} calibration streams and, for each, {show(g['n_test'])} runtime "
+            "actions, "
             "from a SHA-256 seed of the cell's tag."
         ),
         "",
         "Assumptions the simulation makes, stated so they can be replaced by Tier 2 measurements:",
         "",
         wrap(
-            f"- **B2** declares {a['read_share']:.0%} of actions reads (run without review) and "
+            f"- **B2** declares {number(a['read_share'], '.0%')} of actions reads (run without "
+            "review) and "
             "the rest writes (always reviewed); the synthetic action has no read/write attribute."
         ),
         wrap(
             "- **Verbalized confidence** (B3, B4) is a worse scorer than the channels (AUROC lower "
-            f"by {v['auroc_penalty']:g}, never below {v['auroc_floor']:g}) that is also "
-            f"overconfident: it only says {v['low']:.2f} to 1.00 and rates "
-            f"{v['share_above_vendor_correct']:.0%} of the *correct* arguments at or above the "
-            f"vendor threshold {a['vendor_threshold']:.2f}."
+            f"by {number(v['auroc_penalty'], 'g')}, never below {number(v['auroc_floor'], 'g')}) "
+            "that is also "
+            f"overconfident: it never says less than {number(v['low'], '.2f')} and rates "
+            f"{number(v['share_above_vendor_correct'], '.0%')} of the *correct* arguments at or "
+            "above the "
+            f"vendor threshold {number(a['vendor_threshold'], '.2f')}."
         ),
         wrap(
             "- **B6** is the Learn-Then-Test threshold search with its exact binomial test "
             "replaced by the plug-in check a team makes on a validation set (empirical error ≤ "
-            "α). An LTT that keeps its test cannot certify at n = 50 with or without a floor, so "
+            f"α). An LTT that keeps its test cannot certify at n = {show(min(g['n_cal']))} with or "
+            "without a floor, so "
             "the ablation "
             'that "certifies anything" has to drop the test too.'
         ),
         wrap(
             "- The **shift detector** is the shipped two-sample KS check on the target role's "
-            f"scores at level {a['alpha_shift']:g}, with the whole runtime stream as the window."
+            f"scores at level {number(a['alpha_shift'], 'g')}, with the whole runtime stream as "
+            "the window."
         ),
         "",
         "Metrics, always together (a method's row is never shown without both):",
         "",
-        "- **automation**: fraction of runtime actions CLEARed; **review load** = 1 − automation.",
+        wrap(
+            "- **automation**: fraction of runtime actions CLEARed; **review load**: the rest, "
+            "each one reviewed by a human."
+        ),
         wrap(
             "- **realized error**: P(some argument wrong | CLEARed) on the runtime stream, mean "
             "over the resplits that cleared anything."
@@ -182,7 +248,8 @@ def section_setup(data: dict[str, Any]) -> str:
             "was certified at a threshold whose *true* selective risk — the closed form of the "
             "generating model, an infinite test stream — exceeds α. The certificate bounds this by "
             "δ. **audit violation** is the same check on the finite runtime stream (what an audit "
-            f"of {g['n_test']} actions would see): it exceeds α by sampling noise even under a "
+            f"of {show(g['n_test'])} actions would see): it exceeds α by sampling noise even under "
+            "a "
             "valid certificate, so it is reported beside the guarantee check, not instead of it."
         ),
         wrap(
@@ -214,7 +281,7 @@ def section_full(data: dict[str, Any]) -> str:
             rows = cells(data, n_cal=n, alpha=alpha, shift=False)
             body = [
                 [
-                    f"{m} {data['methods'][m]}",
+                    f"{show(m)} {datum(data['methods'][m])}",
                     pct(mean_of(rows, m, "automation_rate")),
                     pct(mean_of(rows, m, "review_load")),
                     pct(mean_of(rows, m, "realized_error"), 2),
@@ -229,7 +296,7 @@ def section_full(data: dict[str, Any]) -> str:
             parts.extend(
                 [
                     "",
-                    f"**n_cal = {n}, α = {alpha:g}** ({len(rows)} cells)",
+                    f"**n_cal = {show(n)}, α = {number(alpha, 'g')}** ({number(len(rows))} cells)",
                     "",
                     table(
                         [
@@ -268,7 +335,7 @@ def section_headline_guarantee(data: dict[str, Any]) -> str:
                 "yes" if m in ("B4", "B5", "B7") else "no",
                 pct(mean_of(rows, m, "violation_rate")),
                 pct(max_of(rows, m, "violation_rate")),
-                f"{above} / {len(rows)}",
+                f"{show(above)} / {number(len(rows))}",
                 pct(mean_of(rows, m, "automation_rate")),
                 pct(mean_of(rows, m, "uncertifiable_rate")),
             ]
@@ -280,7 +347,7 @@ def section_headline_guarantee(data: dict[str, Any]) -> str:
         sub = cells(data, n_cal=n, shift=False)
         per_n.append(
             [
-                str(n),
+                show(n),
                 pct(mean_of(sub, "B7", "violation_rate")),
                 pct(max_of(sub, "B7", "violation_rate")),
                 pct(mean_of(sub, "B7", "test_violation_rate")),
@@ -295,10 +362,12 @@ def section_headline_guarantee(data: dict[str, Any]) -> str:
             "### Headline 1 — the guarantee under resampling",
             "",
             wrap(
-                f"Over the {len(rows)} cells with shift off: the fraction of resplits in which a "
+                f"Over the {number(len(rows))} cells with shift off: the fraction of resplits in "
+                "which a "
                 "certified threshold's true selective risk exceeds the role's α. A certificate "
-                f"promises this is at most δ = {delta:g}. B7 exceeds δ in {b7_above} of "
-                f"{len(rows)} cells (worst cell {pct(max(b7))}); the methods without a "
+                f"promises this is at most δ = {number(delta, 'g')}. B7 exceeds δ in "
+                f"{show(b7_above)} of "
+                f"{number(len(rows))} cells (worst cell {pct(max(b7))}); the methods without a "
                 "certificate are shown on the same check so the automation they buy is priced."
             ),
             "",
@@ -343,8 +412,8 @@ def section_headline_stratification(data: dict[str, Any]) -> str:
             sub = cells(data, n_cal=n, alpha=alpha, profile="target_only", shift=False)
             body.append(
                 [
-                    f"{alpha:g}",
-                    str(n),
+                    f"{number(alpha, 'g')}",
+                    show(n),
                     pct(mean_of(sub, "B5", "target_violation")),
                     pct(mean_of(sub, "B7", "target_violation")),
                     pct(mean_of(sub, "B5", "uncertifiable_rate")),
@@ -366,22 +435,25 @@ def section_headline_stratification(data: dict[str, Any]) -> str:
         b7_risks = [r for r in b7_risks if r is not None]
         leak_rows.append(
             [
-                f"{alpha:g}",
-                f"{len(risks)} / {len(sub)}",
+                f"{number(alpha, 'g')}",
+                f"{number(len(risks))} / {number(len(sub))}",
                 pct(statistics.fmean(risks), 2) if risks else "—",
                 f"{pct(min(risks), 2)} to {pct(max(risks), 2)}" if risks else "—",
                 pct(statistics.fmean(realized), 2) if realized else "—",
                 pct(statistics.fmean(b7_risks), 2) if b7_risks else "—",
-                f"{sum(1 for r in risks if r > alpha)} / {len(risks)}",
+                f"{number(sum(1 for r in risks if r > alpha))} / {number(len(risks))}",
             ]
         )
         if risks:
             inside = min(risks) <= PAPER_FIGURE <= max(risks)
             verdicts.append(
-                f"at α = {alpha:g} the pooled budget's target-role selective error ranges "
+                f"at α = {number(alpha, 'g')} the pooled budget's target-role selective error "
+                "ranges "
                 f"{pct(min(risks), 2)} to {pct(max(risks), 2)} over the cells where B5 certified "
-                f"(mean {pct(statistics.fmean(risks), 2)}), so the preprint's ~{PAPER_FIGURE:.0%} "
-                f"{'lies inside' if inside else 'lies outside'} the measured range"
+                f"(mean {pct(statistics.fmean(risks), 2)}), so the preprint's derived "
+                f"~{number(PAPER_FIGURE, '.0%')} bound "
+                f"{show('lies inside' if inside else 'lies outside')} the "
+                "measured range"
             )
     return "\n".join(
         [
@@ -389,12 +461,13 @@ def section_headline_stratification(data: dict[str, Any]) -> str:
             "",
             wrap(
                 "On the `target_only` cells (the target errs at μ, the other two roles at "
-                f"{data['assumptions']['clean_factor']:g}·μ) the pooled single threshold of B5 is "
+                f"{number(data['assumptions']['clean_factor'], 'g')}·μ) the pooled single "
+                "threshold of B5 is "
                 "set by the clean roles' arguments and lets the target through at a risk above its "
                 "α. The target-role violation rate is the fraction of resplits in which the "
                 "certified threshold's true target-role risk exceeds α; B7 splits δ over the roles "
                 "and tests each on its own, so its target violation is bounded by "
-                f"δ/{len(g['roles'])}."
+                f"δ/{number(len(g['roles']))}."
             ),
             "",
             table(
@@ -414,9 +487,15 @@ def section_headline_stratification(data: dict[str, Any]) -> str:
             wrap(
                 f"How much leaks: the target role's selective error among its cleared arguments at "
                 "the threshold B5 certified (closed form, mean over resplits; cells where B5 "
-                f"certified nothing are left out and counted). `[cited: {PAPER}]` reports that an "
-                f"aggregate budget lets roughly {PAPER_FIGURE:.0%} of target arguments through "
-                "wrong."
+                "certified nothing are left out and counted). "
+                f"`{show(PREPRINT.cite)}` ({show(PREPRINT.byline)}, {show(PREPRINT.source)}) "
+                "derives that a 1% "
+                "aggregate budget can permit roughly "
+                f"{number(PAPER_FIGURE, '.0%')} target violations when target fields are about 12% "
+                "of all "
+                "fields: an upper bound from prevalence, not a measurement. Its measured case: on "
+                "AgentDojo with GPT-4o, a 10% aggregate budget allowed 10.5% target violations "
+                f"where per-field control allowed 0% `{show(PREPRINT.cite)}`."
             ),
             "",
             table(
@@ -437,7 +516,7 @@ def section_headline_stratification(data: dict[str, Any]) -> str:
             wrap(
                 "The guard-rail of the spec applies here: if B5 showed no worse target violation "
                 "than B7 the stratification claim would be unsupported. The table is what it is; "
-                f"δ = {delta:g}."
+                f"δ = {number(delta, 'g')}."
             ),
         ]
     )
@@ -457,8 +536,8 @@ def section_anti_results(data: dict[str, Any]) -> str:
             sub = cells(data, n_cal=n, alpha=alpha, shift=False)
             anti_a.append(
                 [
-                    str(n),
-                    f"{alpha:g}",
+                    show(n),
+                    f"{number(alpha, 'g')}",
                     pct(mean_of(sub, "B3", "automation_rate")),
                     pct(mean_of(sub, "B3", "violation_rate")),
                     pct(mean_of(sub, "B3", "realized_error"), 2),
@@ -474,8 +553,8 @@ def section_anti_results(data: dict[str, Any]) -> str:
             sub = cells(data, n_cal=n, alpha=alpha, shift=False)
             anti_b.append(
                 [
-                    str(n),
-                    f"{alpha:g}",
+                    show(n),
+                    f"{number(alpha, 'g')}",
                     pct(mean_of(sub, "B6", "violation_rate")),
                     pct(max_of(sub, "B6", "violation_rate")),
                     pct(mean_of(sub, "B6", "automation_rate")),
@@ -486,10 +565,14 @@ def section_anti_results(data: dict[str, Any]) -> str:
             )
     return "\n".join(
         [
-            "### Anti-result (a) — Clearance automates less than the 0.90-threshold baseline",
+            (
+                "### Anti-result (a) — Clearance automates less than the "
+                f"{number(data['assumptions']['vendor_threshold'], '.2f')}-threshold baseline"
+            ),
             "",
             wrap(
-                f"B3 clears more actions than B7 in {b3_more} of {len(rows_all)} cells with shift "
+                f"B3 clears more actions than B7 in {show(b3_more)} of {number(len(rows_all))} "
+                "cells with shift "
                 "off. Automation is shown beside the violation rate so the reader sees what the "
                 "gap buys: B3 holds no certificate and its violation rate is whatever the data "
                 "gives."
@@ -554,7 +637,7 @@ def section_shift(data: dict[str, Any]) -> str:
         )
     ks = []
     for auroc in g["auroc"]:
-        row = [f"{auroc:g}"]
+        row = [f"{number(auroc, 'g')}"]
         for n in g["n_cal"]:
             on = cells(data, auroc=auroc, n_cal=n, shift=True)
             off = cells(data, auroc=auroc, n_cal=n, shift=False)
@@ -568,7 +651,8 @@ def section_shift(data: dict[str, Any]) -> str:
             "",
             wrap(
                 "With shift on, the error-prone roles err "
-                f"{data['assumptions']['shift_factor']:g}× as often on the runtime stream. The "
+                f"{number(data['assumptions']['shift_factor'], 'g')}× as often on the runtime "
+                "stream. The "
                 "certificate was sealed on the calibration distribution and says nothing about "
                 "this stream (exchangeability is broken on purpose); the violation rate is what a "
                 "certificate is worth once that happens."
@@ -591,11 +675,12 @@ def section_shift(data: dict[str, Any]) -> str:
                 "The shipped KS check watches the target role's scores alone. A prevalence shift "
                 "moves the score marginal only through the mixture weights, so the detector sees "
                 "it when the scorer separates well and the window is large, and misses it "
-                f"otherwise. Fire rate at level {data['assumptions']['alpha_shift']:g} with shift "
+                f"otherwise. Fire rate at level {number(data['assumptions']['alpha_shift'], 'g')} "
+                "with shift "
                 "on / off (the off column is the false-alarm rate), by AUROC and n_cal:"
             ),
             "",
-            table(["AUROC \\ n_cal", *[str(n) for n in g["n_cal"]]], ks),
+            table(["AUROC \\ n_cal", *[show(n) for n in g["n_cal"]]], ks),
         ]
     )
 
@@ -621,11 +706,14 @@ def section_checks(data: dict[str, Any]) -> str:
             "",
             wrap(
                 "Every cell records the μ, AUROC and verbalized share it observed beside the "
-                f"values it was asked for. Largest absolute gap over all {len(data['cells'])} "
-                f"cells: μ {worst_mu:.4f}, target-role AUROC {worst_auroc:.4f}, share of correct "
+                "values it was asked for. Largest absolute gap over all "
+                f"{number(len(data['cells']))} "
+                f"cells: μ {number(worst_mu, '.4f')}, target-role AUROC "
+                f"{number(worst_auroc, '.4f')}, share of correct "
                 "arguments "
-                f"the verbalized scorer rates ≥ {data['assumptions']['vendor_threshold']:.2f}: "
-                f"{worst_share:.4f}."
+                "the verbalized scorer rates ≥ "
+                f"{number(data['assumptions']['vendor_threshold'], '.2f')}: "
+                f"{number(worst_share, '.4f')}."
             ),
         ]
     )
@@ -642,12 +730,13 @@ def section_plots(data: dict[str, Any]) -> str:
                 "reproduces the bytes. No plot exists without its script."
             ),
             "",
-            *[f"![{name}](docs/plots/{name}.svg)" for name in names],
+            *[f"![{show(name)}](docs/plots/{show(name)}.svg)" for name in names],
             "",
             wrap(
                 "The provisioning curve is the Phase 1.5 calculator, not a simulation result: the "
                 "floor n at Clearance's δ share and at the whole δ, and the expected n for the "
-                f"grid's scorers at base rate {data['provisioning_curve']['base_rate']:g}."
+                "grid's scorers at base rate "
+                f"{number(data['provisioning_curve']['base_rate'], 'g')}."
             ),
         ]
     )
@@ -670,6 +759,593 @@ def section_limits(_data: dict[str, Any]) -> str:
     )
 
 
+# --- Tier 2: the real-agent study --------------------------------------------------------------
+
+
+def real_metric(cell: Row, method: str, name: str) -> Any:
+    return cell["metrics"][method][name]
+
+
+def real_sources(real: dict[str, Any]) -> list[Row]:
+    return list(real["sources"])
+
+
+def real_cells_of(real: dict[str, Any], name: str, alpha: float | None = None) -> list[Row]:
+    out = [c for c in real["cells"] if c["cell"]["name"] == name]
+    if alpha is not None:
+        out = [c for c in out if c["cell"]["alpha"] == alpha]
+    return out
+
+
+def _pin(pin: dict[str, Any] | None) -> str:
+    if not pin:
+        return "—"
+    revision = pin.get("revision")
+    short = f"@{show(str(revision)[:8])}" if revision else ""
+    return f"`{pin.get('provider')}:{pin.get('model')}{show(short)}`"
+
+
+def _checker_pin(source: Row) -> str:
+    for entry in source["models"].values():
+        if entry.get("kind") == "checker":
+            return _pin(entry.get("pin"))
+    return "—"
+
+
+def _latency_cell(entry: dict[str, Any] | None) -> str:
+    if not entry or not entry.get("latency"):
+        return "—"
+    lat = entry["latency"]
+    return f"{number(lat['p50_seconds'], '.2f')} s / {number(lat['p95_seconds'], '.2f')} s"
+
+
+def section_real_setup(real: dict[str, Any]) -> str:
+    g = real["grid"]
+    a = real["assumptions"]
+    sources = real_sources(real)
+    source_rows = []
+    for src in sources:
+        counters = src["counters"]
+        run = src["run_counters"] or {}
+        source_rows.append(
+            [
+                f"`{show(src['name'])}`",
+                f"`{show(src['run_id'])}`",
+                _pin(src["agent"]),
+                show(counters["calls"]),
+                f"{show(counters['labels'])} ({show(run.get('labels_wrong', '—'))})",
+                show(run.get("refusals", "—")),
+                _checker_pin(src),
+            ]
+        )
+    config = sources[0]["config"] if sources else {}
+    channel_lines = [
+        f"`{show(role)}`: {', '.join(f'`{show(c)}`' for c in channels) or '—'}"
+        for role, channels in config.get("channels", {}).items()
+    ]
+    local_only = all(show(src["agent"].get("provider")) in ("mlx", "ollama") for src in sources)
+    lines = [
+        "## Tier 2 — real agents, real benchmarks, local hardware",
+        "",
+        wrap(
+            f"Source: `bench/results/{show(real['_path'].name)}`, written by "
+            f"`bench/real/run_real.py --all` at {show(real['generated_at'])} from commit "
+            f"`{show(real['generated_from_commit'])}` (clearance "
+            f"{show(real['clearance_version'])}), "
+            f"{show(real['summary']['runs'])} run(s) × {number(len(g['alpha']))} budgets = "
+            f"{show(real['summary']['cells'])} cells × {show(g['resplits'])} resplits, "
+            f"{show(real['summary']['seconds'])} s. The runs themselves are Phase 6.2 run logs "
+            "under `bench/results/runs/`, scored by `bench.real.score_runs` into "
+            "`bench/results/scored/` with the models resident one at a time. Both are committed "
+            "value-free: each run's call log, which holds the argument values and regenerates "
+            "the ledger, stays on the machine that ran it, pinned by its SHA-256 in the run's "
+            "manifest, and everything after scoring reads only the committed files."
+        ),
+        "",
+        table(
+            [
+                "run",
+                "run id",
+                "agent",
+                "calls",
+                "labelled args (wrong)",
+                "refusals",
+                "checker",
+            ],
+            source_rows,
+        ),
+        "",
+        wrap(
+            f"Configuration: `{show(real['config_path'])}` (channel hash "
+            f"`{show(str(config.get('channel_config_hash', ''))[:12])}…`, role-assignment hash "
+            f"`{show(str(config.get('role_assignment_hash', ''))[:12])}…`, combine "
+            f"`{config.get('combine', '—')}`). Roles come from the configured assigner, as they do "
+            "at a real gate; the channels per role are the Phase 3 Gate defaults:"
+        ),
+        "",
+        *[f"- {show(line)}" for line in channel_lines],
+        "",
+        wrap(
+            f"Every cell splits the run's tasks {number(g['cal_fraction'], '.0%')}/"
+            f"{number(1 - g['cal_fraction'], '.0%')} into a calibration and a test half, "
+            f"{show(g['resplits'])} "
+            "times from a SHA-256 seed of the cell's tag, calibrates the eight methods on the "
+            "labelled arguments of the calibration half at the cell's per-role budget α ∈ "
+            f"{{{', '.join(f'{number(x, "g")}' for x in g['alpha'])}}} (δ = "
+            f"{number(g['delta'], 'g')}, "
+            f"{show(g['starts'])} starts) and gates every call of the test half: a call CLEARs "
+            "when "
+            "every argument clears its role's threshold, and an argument whose role has no "
+            "threshold holds the call as UNCERTIFIABLE."
+        ),
+        "",
+        "What is measured, and what replaces a Tier 1 assumption:",
+        "",
+        wrap(
+            "- **B2** reads the tool's name: a write verb makes the tool a write (reviewed), "
+            "otherwise a read verb makes it a read (run without review); a name with neither is "
+            "reviewed and counted as unclassified. The classification per tool is in the checks "
+            "section."
+        ),
+        wrap(
+            "- **Verbalized confidence** (B3, B4) is the checker model asked for an integer "
+            "percent per argument, in the agent's own context. "
+            + (
+                "Every agent here is the local model, which is also the checker, so this is the "
+                "agent's own stated confidence in its own value: the baseline Tier 1 could only "
+                "assume."
+                if local_only
+                else "For the local agent the checker is the agent model itself, so this is the "
+                "agent's own stated confidence; for a hosted agent it is the checker's."
+            )
+        ),
+        wrap(
+            "- **B7** is not re-implemented: `calibrate_roles` and `build_certificate` from the "
+            "package produce a sealed certificate per resplit, and the thresholds are read off "
+            "it, so the certifiability floor and the feasibility frontier apply exactly as they "
+            "do in `clearance certify`. The gate engine's own `decide` is run over one test half "
+            "per cell against the vectorised gate (checks section)."
+        ),
+        wrap(
+            f"- **B3** keeps the fixed {number(a['vendor_threshold'], '.2f')} threshold of Tier 1 "
+            "on every "
+            "role."
+        ),
+        "",
+        "Metrics, always together:",
+        "",
+        wrap(
+            "- **automation**: share of test calls CLEARed; **review load**: the rest, each one "
+            "reviewed by a human."
+        ),
+        wrap(
+            "- **realized error**: among cleared test calls that carry at least one label, the "
+            "share with some argument wrong, mean over the resplits that cleared any."
+        ),
+        wrap(
+            "- **audit violation**: the guarantee check an audit can make without a generating "
+            "model: the fraction of resplits in which some role's selective error among its "
+            "cleared labelled test arguments exceeds α. Noisy at small counts, so beside it: "
+            "**confident violation**, the fraction of resplits in which even the exact one-sided "
+            f"{number(1 - a['lower_bound_level'], '.0%')} lower confidence bound on that error "
+            "exceeds α."
+        ),
+        wrap(
+            "- **UNCERTIFIABLE**: fraction of resplits in which some role present on the test half "
+            "had no threshold; **held UNCERTIFIABLE**: the share of test calls held for that "
+            "reason rather than for their score."
+        ),
+    ]
+    return "\n".join(lines)
+
+
+def section_real_methods(real: dict[str, Any]) -> str:
+    parts = [
+        "### All eight methods on every run",
+        "",
+        wrap(
+            "One table per run and budget. A method's automation is never shown without its "
+            "realized error and both violation checks."
+        ),
+    ]
+    for src in real_sources(real):
+        name = src["name"]
+        for alpha in real["grid"]["alpha"]:
+            found = real_cells_of(real, name, alpha)
+            if not found:
+                continue
+            cell = found[0]
+            body = [
+                [
+                    f"{show(m)} {datum(real['methods'][m])}",
+                    pct(real_metric(cell, m, "automation_rate")),
+                    pct(real_metric(cell, m, "realized_error"), 2),
+                    pct(real_metric(cell, m, "test_violation_rate")),
+                    pct(real_metric(cell, m, "confident_violation_rate")),
+                    pct(real_metric(cell, m, "uncertifiable_rate")),
+                    pct(real_metric(cell, m, "held_uncertifiable_rate")),
+                ]
+                for m in REAL_METHOD_IDS
+            ]
+            parts.extend(
+                [
+                    "",
+                    wrap(
+                        f"**`{show(name)}`, α = {number(alpha, 'g')}** — {show(cell['n_calls'])} "
+                        "calls over "
+                        f"{show(cell['n_tasks'])} tasks, {show(cell['n_labelled_arguments'])} "
+                        "labelled "
+                        f"arguments ({show(cell['n_wrong_arguments'])} wrong); on average "
+                        f"{number(cell['cal_calls_mean'], '.0f')} calibration and "
+                        f"{number(cell['test_calls_mean'], '.0f')} test calls per resplit."
+                    ),
+                    "",
+                    table(
+                        [
+                            "method",
+                            "automation",
+                            "realized error",
+                            "audit violation",
+                            "confident violation",
+                            "UNCERTIFIABLE",
+                            "held UNCERTIFIABLE",
+                        ],
+                        body,
+                    ),
+                ]
+            )
+    return "\n".join(parts)
+
+
+def _status_cell(counts: dict[str, int] | None, resplits: int) -> str:
+    if not counts:
+        return "—"
+    top = max(counts.items(), key=lambda kv: kv[1])
+    return f"{show(top[0])} {pct(top[1] / resplits, 0)}"
+
+
+def section_real_roles(real: dict[str, Any]) -> str:
+    alphas = list(real["grid"]["alpha"])
+    parts = [
+        "### Per role: what the certificate said",
+        "",
+        wrap(
+            "B7's status per role, the most frequent one over the resplits with its share, at "
+            "every budget; the labelled count and base error rate the floor and the frontier "
+            "read. `uncertifiable_n` is the floor (too few labelled arguments for α at this δ "
+            "share), `uncertifiable_rate` the frontier (the role errs too often for α to leave "
+            "useful automation), `uncertifiable_data` a reachable budget the observed errors did "
+            "not support."
+        ),
+    ]
+    for src in real_sources(real):
+        name = src["name"]
+        per_alpha = {alpha: real_cells_of(real, name, alpha) for alpha in alphas}
+        if not any(per_alpha.values()):
+            continue
+        first = next(c for cs in per_alpha.values() for c in cs)
+        roles = list(first["roles"])
+        body = []
+        for k, role in enumerate(real["grid"]["roles"]):
+            if role not in roles:
+                continue
+            info = first["roles"][role]
+            row = [
+                role,
+                f"{show(info['labelled'])} ({show(info['wrong'])})",
+                pct(info["base_error_rate"], 2),
+            ]
+            for alpha in alphas:
+                cs = per_alpha[alpha]
+                if not cs:
+                    row.append("—")
+                    continue
+                counts = real_metric(cs[0], "B7", "role_status_counts")
+                row.append(_status_cell(counts[k] if counts else None, cs[0]["resplits"]))
+            body.append(row)
+        parts.extend(
+            [
+                "",
+                f"**`{show(name)}`**",
+                "",
+                table(
+                    [
+                        "role",
+                        "labelled (wrong)",
+                        "base error",
+                        *[f"B7 at α = {number(a, 'g')}" for a in alphas],
+                    ],
+                    body,
+                ),
+            ]
+        )
+    return "\n".join(parts)
+
+
+def _auroc_cell(est: dict[str, Any] | None, bold: bool = False) -> str:
+    if not est or est.get("auroc") is None:
+        return "—"
+    auroc = number(est["auroc"], ".3f")
+    low = number(est["ci95_low"], ".3f")
+    high = number(est["ci95_high"], ".3f")
+    text = f"{auroc} [{low}, {high}]"
+    return f"**{show(text)}**" if bold else text
+
+
+def section_real_channels(real: dict[str, Any]) -> str:
+    parts = [
+        "### Channel quality on the real agent's values",
+        "",
+        wrap(
+            "AUROC per channel per role over the labelled arguments the channel scored (the "
+            "probability that a correct argument outscores a wrong one), with a percentile "
+            f"bootstrap {pct(CI_LEVEL, 0)} interval, beside the verbalized baseline and the "
+            "combined score the gate uses. Bold: "
+            "the channel's point estimate beats the baseline's. The Phase 3 Gate measured this on "
+            "a simulated agent with the checker rating the value; here the agent is real and the "
+            "baseline is its own stated confidence."
+        ),
+    ]
+    for name, by_channel in real["channel_auroc"].items():
+        channels = [c for c in by_channel if c not in ("verbalized", "combined")]
+        roles = [r for r in real["grid"]["roles"] if any(r in by_channel[c] for c in by_channel)]
+        body = []
+        for role in roles:
+            base = by_channel.get("verbalized", {}).get(role)
+            n = base or next(
+                (by_channel[c][role] for c in by_channel if role in by_channel[c]), None
+            )
+            row = [role, f"{show(n['n'])} ({show(n['n_wrong'])})" if n else "—", _auroc_cell(base)]
+            for channel in [*channels, "combined"]:
+                est = by_channel.get(channel, {}).get(role)
+                beats = (
+                    est is not None
+                    and base is not None
+                    and est.get("auroc") is not None
+                    and base.get("auroc") is not None
+                    and est["auroc"] > base["auroc"]
+                )
+                row.append(_auroc_cell(est, beats))
+            body.append(row)
+        parts.extend(
+            [
+                "",
+                f"**`{show(name)}`**",
+                "",
+                table(["role", "n (wrong)", "verbalized (baseline)", *channels, "combined"], body),
+            ]
+        )
+    return "\n".join(parts)
+
+
+def _gb(value: float | None) -> str:
+    return "—" if value is None else f"{number(value, '.2f')} GB"
+
+
+def section_real_checks(real: dict[str, Any]) -> str:
+    agree = sum(c["engine_check"]["agree"] for c in real["cells"])
+    calls = sum(c["engine_check"]["calls"] for c in real["cells"])
+    unc = sum(c["engine_check"]["engine_uncertifiable"] for c in real["cells"])
+    refused = sum(c["engine_check"]["engine_refused"] for c in real["cells"])
+    lines = [
+        "### Checks",
+        "",
+        wrap(
+            f"**Gate engine.** `decide` over one test half per cell, against the vectorised gate: "
+            f"{show(agree)} of {show(calls)} verdicts agree "
+            f"({pct(agree / calls if calls else None)}); the "
+            f"engine said UNCERTIFIABLE {show(unc)} times and refused {show(refused)} call(s) as "
+            "`unknown_role`."
+        ),
+        "",
+        "**Scoring pass**, per run:",
+        "",
+    ]
+    for src in real_sources(real):
+        counters = src["counters"]
+        verbalized = src["verbalized"] or {}
+        agreement = src["agreement_counters"] or {}
+        channel_bits = ", ".join(
+            f"`{show(channel)}` {show(entry['calls'])} calls in {number(entry['seconds'], '.0f')} s"
+            + (f" (p50 / p95 {_latency_cell(entry)})" if entry.get("latency") else "")
+            for channel, entry in src["channels"].items()
+        )
+        disagreements = ", ".join(
+            f"`{show(arg)}` {number(sum(v.values()))} "
+            f"({'; '.join(f'{show(k)} ×{show(n)}' for k, n in v.items())})"
+            for arg, v in src["role_disagreements_by_argument"].items()
+        )
+        lines.append(
+            wrap(
+                f"- `{show(src['name'])}`: {show(counters['calls'])} calls, "
+                f"{show(counters['arguments'])} "
+                f"arguments in {number(src['scoring_wall_seconds'], '.0f')} s; "
+                f"{show(channel_bits)}; verbalized "
+                f"{show(verbalized.get('arguments', 0))} prompts in "
+                f"{number(verbalized.get('seconds', 0.0), '.0f')} s "
+                f"(refused {show(verbalized.get('counters', {}).get('refused', '—'))}, unparsed "
+                f"{show(verbalized.get('counters', {}).get('unparsed', '—'))}); agreement refused "
+                f"{show(agreement.get('refused', '—'))}, unparsed "
+                f"{show(agreement.get('unparsed', '—'))}, "
+                f"missing arguments {show(agreement.get('missing_arguments', '—'))}; peak memory "
+                f"{_gb(src['peak_memory_gb'])}; {show(counters['values_checked'])} argument values "
+                f"checked against the scored output, {show(counters['values_leaked'])} found (Hard "
+                "Rule "
+                f"9). Label role vs assigned role: {show(counters['role_disagreements'])} "
+                "disagreement(s)" + (f" — {show(disagreements)}." if disagreements else ".")
+            )
+        )
+    lines.extend(["", "**B2's read/write classification**, per run:", ""])
+    for src in real_sources(real):
+        cell = real_cells_of(real, src["name"])[0]
+        access = cell["access"]
+        tools = ", ".join(
+            f"`{show(t)}` {show(kind)}" for t, kind in sorted(access["tools"].items())
+        )
+        lines.append(
+            wrap(
+                f"- `{show(src['name'])}`: {show(access['read'])} read, {show(access['write'])} "
+                "write, "
+                f"{show(access['unclassified'])} unclassified call(s); tools: {show(tools)}."
+            )
+        )
+    return "\n".join(lines)
+
+
+def section_real_plots(_real: dict[str, Any]) -> str:
+    return "\n".join(
+        [
+            "### Plots",
+            "",
+            wrap(
+                "Static SVG from the same JSON, one point per (run, α) per method: automation "
+                "against realized error on the test half."
+            ),
+            "",
+            "![real-frontier](docs/plots/real-frontier.svg)",
+        ]
+    )
+
+
+def _usd(x: float | None, digits: int = 5) -> str:
+    return "—" if x is None else f"${number(x, f'.{digits}f')}"
+
+
+def section_real_hosted(real: dict[str, Any]) -> str:
+    """Phase 6.5: the hosted checker against the local one, or the recorded reason it did not
+    run."""
+    hosted = real.get("_hosted")
+    lines = [
+        "### Hosted vs local checker (6.5)",
+        "",
+        wrap(
+            "The question: does a hosted checker raise the automation rate at the same certified "
+            "α, by how much, and at what cost per call? The same run log is scored twice, once "
+            "under the benchmark configuration and once under `bench/real/clearance-hosted.yaml` "
+            "(identical but for the checker), and B7 runs on both over the same seeded task "
+            "splits (`bench/real/hosted_vs_local.py`)."
+        ),
+        "",
+    ]
+    if hosted is None:
+        lines.append(wrap("No comparison file was loaded for this render."))
+        return "\n".join(lines)
+    stamp = (
+        f"`{show(hosted['_path'].name)}`, generated {show(hosted['generated_at'])} at commit "
+        f"`{show(hosted['generated_from_commit'])}`"
+    )
+    if hosted["status"] != "measured":
+        reason = str(hosted["reason"])
+        lines.append(
+            wrap(
+                f"**Not run.** {show(reason[:1].upper() + reason[1:])}. The hosted configuration "
+                "and the comparison script are in the tree and the harness runs them unchanged "
+                "when the credential is present (Hard Rule 10: keys come from the environment "
+                f"only). Recorded in {show(stamp)}; local scored runs on file: "
+                f"{', '.join(f'`{show(r)}`' for r in hosted['local_runs']) or 'none'}."
+            )
+        )
+        lines.append("")
+        lines.append("```sh")
+        lines.extend(hosted["command"])
+        lines.append("```")
+        return "\n".join(lines)
+    lines.append(
+        wrap(
+            f"{number(len(hosted['runs']))} run(s) compared over "
+            f"{show(hosted['grid']['resplits'])} resplits per "
+            f"budget; {show(stamp)}."
+        )
+    )
+    for run in hosted["runs"]:
+        lines.append("")
+        lines.append(
+            wrap(
+                f"**`{show(run['run_id'])}`** ({show(run['dataset'])}; {show(run['n_calls'])} "
+                "calls, "
+                f"{show(run['n_labelled_arguments'])} labelled arguments). Local checker "
+                f"`{_pin(run['local']['checker'])}`: "
+                f"{_usd(run['local']['cost_per_call_usd'])} per call "
+                f"({show(run['local']['cost_basis'])}); hosted checker "
+                f"`{_pin(run['hosted']['checker'])}`: "
+                f"{_usd(run['hosted']['cost_per_call_usd'])} per call "
+                f"({show(run['hosted']['cost_basis'])})."
+            )
+        )
+        lines.append("")
+        lines.append(
+            "| α | automation local | automation hosted | Δ automation | realized error local | "
+            "realized error hosted | certified local | certified hosted |"
+        )
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for cell in run["cells"]:
+            a, b = cell["local"], cell["hosted"]
+            row = [
+                f"{number(cell['alpha'], 'g')}",
+                pct(a["automation_rate"]),
+                pct(b["automation_rate"]),
+                pct(cell["delta_automation"]),
+                pct(a["realized_error"]),
+                pct(b["realized_error"]),
+                pct(a["certified_rate"]),
+                pct(b["certified_rate"]),
+            ]
+            lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
+def section_real_limits(real: dict[str, Any]) -> str:
+    sources = real_sources(real)
+    local_only = all(show(src["agent"].get("provider")) in ("mlx", "ollama") for src in sources)
+    lines = [
+        "### What this tier cannot say",
+        "",
+        wrap(
+            "There is no closed-form truth here, so the guarantee is checked on a finite test "
+            "half: audit violation exceeds α by sampling noise under a valid certificate, and "
+            "confident violation misses small true excesses. Labels come from the benchmarks' "
+            "truth under the rules in each runner's `LABELLING` string, not from a human audit, "
+            "and an argument the benchmark does not label is gated but not counted."
+        ),
+    ]
+    if local_only:
+        lines.extend(
+            [
+                "",
+                wrap(
+                    "Every agent in this file is the local model, and the agreement channel's "
+                    "checker is the same model: agent and checker share a family and a failure "
+                    "mode, the correlated-error case Phase 7.2 measures. The hosted agent of "
+                    "Phase 6.2 is not in this file because no API credential was present in "
+                    "the environment; the harness runs it unchanged when one is (Hard Rule 10)."
+                ),
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            wrap(
+                "Calibration and test halves come from one run each, so the cells say what the "
+                "certificate does when the test half is exchangeable with the calibration half by "
+                "construction; Phase 7.1 breaks that."
+            ),
+        ]
+    )
+    return "\n".join(lines)
+
+
+REAL_SECTIONS: tuple[Callable[[dict[str, Any]], str], ...] = (
+    section_real_setup,
+    section_real_methods,
+    section_real_roles,
+    section_real_channels,
+    section_real_checks,
+    section_real_plots,
+    section_real_hosted,
+    section_real_limits,
+)
+
+
 SECTIONS: tuple[Callable[[dict[str, Any]], str], ...] = (
     section_setup,
     section_headline_guarantee,
@@ -683,7 +1359,7 @@ SECTIONS: tuple[Callable[[dict[str, Any]], str], ...] = (
 )
 
 
-def render_results(data: dict[str, Any]) -> str:
+def render_results(data: dict[str, Any], real: dict[str, Any]) -> str:
     header = [
         (
             "<!-- GENERATED by scripts/gen_results.py. Do not edit by hand: change the generator "
@@ -699,8 +1375,9 @@ def render_results(data: dict[str, Any]) -> str:
         "",
         "",
     ]
-    body = "\n\n".join(section(data) for section in SECTIONS)
-    return "\n".join(header) + body + "\n"
+    tier1 = "\n\n".join(section(data) for section in SECTIONS)
+    tier2 = "\n\n".join(section(real) for section in REAL_SECTIONS)
+    return "\n".join(header) + tier1 + "\n\n\n" + tier2 + "\n"
 
 
 # --- plots -------------------------------------------------------------------------------------
@@ -724,14 +1401,14 @@ def plot_frontier(data: dict[str, Any]) -> Chart:
                         mean_of(sub, m, "violation_rate") or 0.0,
                     )
                 )
-        series.append(Series(f"{m}", tuple(points), _method_color(m), markers_only=True))
+        series.append(Series(f"{show(m)}", tuple(points), _method_color(m), markers_only=True))
     return Chart(
         title="Automation vs violation, every method",
         subtitle="one point per (n_cal, α), mean over the cells with shift off",
         series=tuple(series),
         x_label="automation rate",
         y_label="violation rate (true risk > α)",
-        references=(Reference(g["delta"], f"δ = {g['delta']:g}"),),
+        references=(Reference(g["delta"], f"δ = {number(g['delta'], 'g')}"),),
     )
 
 
@@ -755,9 +1432,11 @@ def plot_uncertifiable(data: dict[str, Any]) -> Chart:
             )
             for n in g["n_cal"]
         )
-        series.append(Series(f"B7 UNCERTIFIABLE, α = {alpha:g}", pts_b7, PALETTE[2 * i]))
+        series.append(Series(f"B7 UNCERTIFIABLE, α = {number(alpha, 'g')}", pts_b7, PALETTE[2 * i]))
         series.append(
-            Series(f"B6 violation, α = {alpha:g}", pts_b6, PALETTE[2 * i + 1], dashed=True)
+            Series(
+                f"B6 violation, α = {number(alpha, 'g')}", pts_b6, PALETTE[2 * i + 1], dashed=True
+            )
         )
     return Chart(
         title="UNCERTIFIABLE rate vs n, next to what certifying anyway costs",
@@ -790,7 +1469,12 @@ def plot_stratification(data: dict[str, Any]) -> Chart:
             )
             label = "aggregate (B5)" if m == "B5" else "stratified (B7)"
             series.append(
-                Series(f"{label}, α = {alpha:g}", pts, PALETTE[2 * i + j], dashed=(m == "B7"))
+                Series(
+                    f"{show(label)}, α = {number(alpha, 'g')}",
+                    pts,
+                    PALETTE[2 * i + j],
+                    dashed=(m == "B7"),
+                )
             )
     return Chart(
         title="Target-role violation: aggregate vs stratified budget",
@@ -800,7 +1484,7 @@ def plot_stratification(data: dict[str, Any]) -> Chart:
         y_label="target-role violation rate",
         x_log=True,
         x_ticks=tuple(float(n) for n in g["n_cal"]),
-        references=(Reference(g["delta"], f"δ = {g['delta']:g}"),),
+        references=(Reference(g["delta"], f"δ = {number(g['delta'], 'g')}"),),
     )
 
 
@@ -810,7 +1494,7 @@ def plot_provisioning(data: dict[str, Any]) -> Chart:
     g = data["grid"]
     series = [
         Series(
-            f"floor, δ/{len(g['roles'])} (Clearance's share)",
+            f"floor, δ/{number(len(g['roles']))} (Clearance's share)",
             tuple((r["alpha"], float(r["n_floor_split"])) for r in curve),
             PALETTE[0],
         ),
@@ -822,14 +1506,15 @@ def plot_provisioning(data: dict[str, Any]) -> Chart:
         ),
     ]
     for i, auroc in enumerate(g["auroc"]):
-        key = f"n_expected_auroc_{auroc:g}"
+        key = f"n_expected_auroc_{number(auroc, 'g')}"
         pts = tuple((r["alpha"], float(r[key])) for r in curve if r.get(key) is not None)
         if pts:
-            series.append(Series(f"expected, AUROC {auroc:g}", pts, PALETTE[2 + i]))
+            series.append(Series(f"expected, AUROC {number(auroc, 'g')}", pts, PALETTE[2 + i]))
     return Chart(
         title="Provisioning: calibration runs needed vs α",
         subtitle=(
-            f"δ = {g['delta']:g}; expected n at base rate {prov['base_rate']:g} "
+            f"δ = {number(g['delta'], 'g')}; expected n at base rate "
+            f"{number(prov['base_rate'], 'g')} "
             "(Phase 1.5 calculator)"
         ),
         series=tuple(series),
@@ -841,45 +1526,83 @@ def plot_provisioning(data: dict[str, Any]) -> Chart:
     )
 
 
+def plot_real_frontier(real: dict[str, Any]) -> Chart:
+    series = []
+    for m in REAL_METHOD_IDS:
+        points = []
+        for cell in real["cells"]:
+            error = real_metric(cell, m, "realized_error")
+            points.append((real_metric(cell, m, "automation_rate"), error or 0.0))
+        series.append(Series(m, tuple(points), _method_color(m), markers_only=True))
+    return Chart(
+        title="Automation vs realized error, every method, real runs",
+        subtitle="one point per (run, α); error among cleared labelled test calls",
+        series=tuple(series),
+        x_label="automation rate",
+        y_label="realized error",
+    )
+
+
 PLOTS: tuple[tuple[str, Callable[[dict[str, Any]], Chart]], ...] = (
     ("frontier", plot_frontier),
     ("uncertifiable-vs-n", plot_uncertifiable),
     ("stratification", plot_stratification),
     ("provisioning", plot_provisioning),
 )
+REAL_PLOTS: tuple[tuple[str, Callable[[dict[str, Any]], Chart]], ...] = (
+    ("real-frontier", plot_real_frontier),
+)
 
 
-def render_plots(data: dict[str, Any]) -> dict[str, str]:
-    return {name: render(build(data)) for name, build in PLOTS}
+def render_plots(data: dict[str, Any], real: dict[str, Any]) -> dict[str, str]:
+    out = {name: render(build(data)) for name, build in PLOTS}
+    out.update({name: render(build(real)) for name, build in REAL_PLOTS})
+    return out
 
 
 # --- entry point -------------------------------------------------------------------------------
+
+
+def page() -> str:
+    """RESULTS.md as `main` writes it, for scripts/check_numbers.py and check_generated.py."""
+    return render_results(load(), load_real())
+
+
+def extras() -> dict[str, str]:
+    """The plots `main` writes beside RESULTS.md, keyed by their path from the repository root."""
+    plots = render_plots(load(), load_real())
+    return {str((PLOTS_DIR / f"{name}.svg").relative_to(ROOT)): svg for name, svg in plots.items()}
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     check = "--check" in argv
     data = load()
-    text = render_results(data)
-    plots = render_plots(data)
+    real = load_real()
+    text = render_results(data, real)
+    plots = render_plots(data, real)
     stale: list[str] = []
     if not TARGET.exists() or TARGET.read_text(encoding="utf-8") != text:
-        stale.append(str(TARGET.relative_to(ROOT)))
+        stale.append(show(TARGET.relative_to(ROOT)))
     for name, svg in plots.items():
-        path = PLOTS_DIR / f"{name}.svg"
+        path = PLOTS_DIR / f"{show(name)}.svg"
         if not path.exists() or path.read_text(encoding="utf-8") != svg:
-            stale.append(str(path.relative_to(ROOT)))
+            stale.append(show(path.relative_to(ROOT)))
     if check:
         if stale:
             print("out of date: " + ", ".join(stale) + " — run scripts/gen_results.py")
             return 1
-        print(f"{TARGET.name} and {len(plots)} plot(s) are up to date")
+        print(f"{show(TARGET.name)} and {number(len(plots))} plot(s) are up to date")
         return 0
     TARGET.write_text(text, encoding="utf-8")
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     for name, svg in plots.items():
-        (PLOTS_DIR / f"{name}.svg").write_text(svg, encoding="utf-8")
-    print(f"wrote {TARGET.name} and {len(plots)} plot(s) from {data['_path'].name}")
+        (PLOTS_DIR / f"{show(name)}.svg").write_text(svg, encoding="utf-8")
+    print(
+        f"wrote {show(TARGET.name)} and {number(len(plots))} plot(s) from "
+        f"{show(data['_path'].name)} and "
+        f"{show(real['_path'].name)}"
+    )
     return 0
 
 

@@ -51,6 +51,12 @@ class AurocEstimate:
         }
 
 
+CI_TAILS = (2.5, 97.5)
+"""The percentiles of the resampled AUROC that bound the interval."""
+CI_LEVEL = (CI_TAILS[1] - CI_TAILS[0]) / 100
+"""The interval's coverage, 0.95, as the pages print it."""
+
+
 def auroc_with_ci(
     scores: NDArray[np.float64],
     wrong: NDArray[np.int64],
@@ -58,7 +64,7 @@ def auroc_with_ci(
     rng: np.random.Generator,
     bootstrap: int = 1000,
 ) -> AurocEstimate:
-    """Point AUROC and a percentile bootstrap 95% interval over items."""
+    """Point AUROC and a percentile bootstrap interval at ``CI_LEVEL`` over items."""
     scores = np.asarray(scores, dtype=np.float64)
     wrong = np.asarray(wrong, dtype=np.int64)
     point = auroc(scores, wrong)
@@ -71,5 +77,5 @@ def auroc_with_ci(
     if finite.size == 0:
         low = high = float("nan")
     else:
-        low, high = (float(q) for q in np.percentile(finite, [2.5, 97.5]))
+        low, high = (float(q) for q in np.percentile(finite, list(CI_TAILS)))
     return AurocEstimate(point, low, high, n, int(wrong.sum()), bootstrap)

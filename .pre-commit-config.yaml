@@ -10,6 +10,9 @@ repos:
       - id: check-toml
       - id: check-added-large-files
         args: ["--maxkb=2048"]
+        # a scored run is value-free text, hashes and scores per argument, that every Tier 2
+        # number regenerates from (Phase 6.3); a prior-auth run's is past the limit by design
+        exclude: ^bench/results/scored[^/]*/[^/]+/(scored|verbalized)\.jsonl$
       - id: detect-private-key       # complements Hard Rule 10 (no credentials in the repo)
         exclude: ^tests/fixtures/secrets/seeded\.json$   # fake, PEM-shaped, by design
 

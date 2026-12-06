@@ -50,11 +50,12 @@ from bench.sim.baselines import METHOD_IDS  # noqa: E402
 import gen_results  # noqa: E402
 
 
-def test_results_md_is_up_to_date_with_the_newest_simulation() -> None:
+def test_results_md_is_up_to_date_with_both_tiers() -> None:
     assert gen_results.TARGET.exists(), "run scripts/gen_results.py"
     data = gen_results.load()
-    assert gen_results.TARGET.read_text(encoding="utf-8") == gen_results.render_results(data)
-    for name, svg in gen_results.render_plots(data).items():
+    real = gen_results.load_real()
+    assert gen_results.TARGET.read_text(encoding="utf-8") == gen_results.render_results(data, real)
+    for name, svg in gen_results.render_plots(data, real).items():
         path = gen_results.PLOTS_DIR / f"{name}.svg"
         assert path.exists(), f"missing plot {path.name}"
         assert path.read_text(encoding="utf-8") == svg, f"{path.name} is out of date"
@@ -72,6 +73,11 @@ def test_results_md_carries_every_method_both_anti_results_and_its_source() -> N
     assert "Headline 2" in text
     assert "UNCERTIFIABLE" in text
     assert re.search(r"bench/results/sim-\d{8}T\d{6}Z\.json", text)
+    assert re.search(r"bench/results/real-\d{8}T\d{6}Z\.json", text)
+    assert "## Tier 1" in text
+    assert "## Tier 2" in text
+    assert "Hard Rule 9" in text
+    assert "verdicts agree" in text
     assert "TODO" not in text
     assert len(re.findall(r"\d+\.\d+ %", text)) > 200
 
@@ -83,6 +89,34 @@ def test_results_generator_refuses_a_quick_run(tmp_path: Path) -> None:
     quick.write_text(json.dumps({"study": "sim", "format_version": 1, "subset": "quick"}))
     with pytest.raises(SystemExit, match="needs --all"):
         gen_results.load(quick)
+    real_quick = tmp_path / "real-quick.json"
+    real_quick.write_text(json.dumps({"study": "real", "format_version": 1, "subset": "quick"}))
+    with pytest.raises(SystemExit, match="needs --all"):
+        gen_results.load_real(real_quick)
+    with pytest.raises(SystemExit, match="not a format-1 real"):
+        gen_results.load_real(quick)
+
+
+def test_results_md_carries_the_hosted_vs_local_comparison_or_its_reason() -> None:
+    text = (ROOT / "RESULTS.md").read_text(encoding="utf-8")
+    assert "### Hosted vs local checker (6.5)" in text
+    hosted = gen_results.load_hosted()
+    if hosted["status"] == "measured":
+        assert "| α | automation local | automation hosted |" in text
+    else:
+        assert "**Not run.**" in text
+        assert "bench/real/hosted_vs_local.py" in text
+
+
+def test_hosted_vs_local_file_records_its_provenance() -> None:
+    data = gen_results.load_hosted()
+    assert data["generated_at"]
+    assert data["clearance_version"]
+    assert re.fullmatch(r"[0-9a-f]{7,40}", data["generated_from_commit"])
+    assert data["credential_env"] == "ANTHROPIC_API_KEY"
+    assert isinstance(data["credential_present"], bool)
+    assert data["status"] in ("measured", "not_run")
+    assert (data["status"] == "measured") == bool(data["runs"])
 
 
 # --- docs/local-inference.md (Phase 3.5) -------------------------------------------------------

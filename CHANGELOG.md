@@ -196,6 +196,25 @@ All notable changes to this project are documented here. The format follows
   (`bench/real/leaks.py`): every string and key is searched, JSON numbers are not, and a field
   holding exactly a SHA-256 digest or a record timestamp is compared whole, after a submitted
   service date equal to the day the ledger was written read as a leak (Phase 6.2).
+- The real-agent study: `python -m bench.real.score_runs` scores a run log with the configured
+  channels and the verbalized baseline, models resident one at a time, into a value-free scored
+  run (`bench/results/scored/<run_id>/`, held to Hard Rule 9 by the same `bench/real/leaks.py`)
+  with per-channel latency, peak memory and the checker's counters; `bench/real/methods.py` runs
+  the eight methods of Tier 1 on the ragged per-role data a real tool produces, B7 through the
+  package's own `calibrate_roles` and `build_certificate`; `bench/real/run_real.py --all`
+  resplits every scored run by task, certifies on one half, gates the other and writes
+  `bench/results/real-<ts>.json`; `scripts/gen_results.py` renders it as the Tier 2 section of
+  `RESULTS.md` and refuses to render without it. `bench/real/clearance.yaml` is the example
+  configuration plus one role pattern (`units` is a control). `bench/provenance.py` records every
+  number a generator prints and `bench/citations.py` holds the verified citations the pages quote
+  (Phase 6.3).
+- The hosted-vs-local checker comparison: `bench/real/hosted_vs_local.py` draws the same seeded
+  task splits over a run scored under `bench/real/clearance.yaml` (the local checker) and under
+  `bench/real/clearance-hosted.yaml` (the same configuration with Claude as the checker), runs B7
+  on both sides at every Tier 2 budget and records automation, realized error and certification
+  side by side with each side's cost per call, into `bench/results/hosted-vs-local.json`. Without
+  a hosted scored run the file records why and the commands that would produce one, and
+  `RESULTS.md` says the comparison was not run (Phase 6.5).
 
 ### Changed
 
