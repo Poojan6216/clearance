@@ -43,6 +43,13 @@ All notable changes to this project are documented here. The format follows
   correctly rounded (each sat about 5.5e-17 from the true value); the decimal one is. The fixture
   certificates are regenerated, and only their floors and hashes change.
 - The machine description names the processor on Linux (from `/proc/cpuinfo`), not only on macOS.
+- `docs/local-inference.md` and `docs/threat-model.md` render a Linux machine: a processor name
+  with a bare number in it (`AMD EPYC 9V74 80-Core Processor`) is traced as data, and a memory
+  pressure the platform does not report is said to be unsampled, not printed as `None`.
+- The generated-doc and number checks mask the calibration window on `docs/demo.md`. Demo 1
+  writes its ledger when it runs, so its certificate's window is the day the demo ran, in UTC,
+  and both checks called the page stale on any later day. The mask covers only a date range
+  after "calibrated ", as the certificate-hash mask covers only a hash after "hash=".
 
 ### Changed
 

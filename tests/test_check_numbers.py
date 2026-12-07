@@ -192,6 +192,21 @@ def test_the_certificate_hash_a_report_prints_is_masked_on_the_demo_page() -> No
     assert cg.masked(pinned, demo.volatile) == pinned
 
 
+def test_the_calibration_window_a_report_prints_is_masked_on_the_demo_page() -> None:
+    # Demo 1 writes its ledger when the demo runs, so the window is the day it ran: the page
+    # regenerated after midnight UTC is not stale for that alone
+    a = "- certificate: LTT, exact binomial, δ=0.05, calibrated 2026-12-06..2026-12-06, id x v1"
+    b = a.replace("2026-12-06..2026-12-06", "2026-12-07..2026-12-07")
+    c = b.replace("δ=0.05", "δ=0.1")
+    demo = next(g for g in cg.GENERATED if g.path == "docs/demo.md")
+    assert cg.CALIBRATION_WINDOW in demo.volatile
+    assert cg.masked(a, demo.volatile) == cg.masked(b, demo.volatile)
+    assert cg.masked(a, demo.volatile) != cg.masked(c, demo.volatile)
+    # a date, or a range of them, anywhere else on a page is not volatile
+    pinned = "prices dated 2026-11-03; runs from 2026-12-05..2026-12-06"
+    assert cg.masked(pinned, demo.volatile) == pinned
+
+
 def test_a_stale_page_is_reported_with_a_diff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

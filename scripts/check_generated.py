@@ -7,8 +7,9 @@ compares it with the committed file byte for byte, printing a unified diff on a 
 no committed file.
 
 One page is not byte-reproducible by design: ``docs/demo.md`` captures real ``clearance`` runs,
-whose certificate ids (ULIDs) and timestamps change on every run. Those tokens, and only those,
-are masked on both sides before its comparison; every verdict, count and score must still match.
+whose certificate ids (ULIDs), timestamps and calibration dates change on every run. Those
+tokens, and only those, are masked on both sides before its comparison; every verdict, count
+and score must still match.
 
     PYTHONPATH=. uv run python scripts/check_generated.py              # every generated file
     PYTHONPATH=. uv run python scripts/check_generated.py README.md    # one
@@ -39,6 +40,9 @@ TIMESTAMP = re.compile(
 CERT_HASH = re.compile(r"(?<=hash=)[0-9a-f]{12}…")
 """A certificate's content hash as ``clearance report`` prints it: it covers the certificate's id
 and issue time, so it is fresh per ``clearance certify`` too."""
+CALIBRATION_WINDOW = re.compile(r"(?<=calibrated )\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}\b")
+"""A certificate's calibration window as ``clearance report`` prints it: the UTC dates of its
+calibration records. The demo writes its ledger when it runs, so the window is the day it ran."""
 MASK = "<volatile>"
 DIFF_LINES = 60
 
@@ -61,7 +65,11 @@ GENERATED: tuple[Generated, ...] = (
     Generated("docs/statistical-guarantees.md", "scripts/gen_statistical_guarantees.py"),
     Generated("docs/local-inference.md", "scripts/gen_local_inference.py"),
     Generated("docs/threat-model.md", "scripts/gen_threat_model.py"),
-    Generated("docs/demo.md", "bench/demo.py", volatile=(ULID, TIMESTAMP, CERT_HASH)),
+    Generated(
+        "docs/demo.md",
+        "bench/demo.py",
+        volatile=(ULID, TIMESTAMP, CERT_HASH, CALIBRATION_WINDOW),
+    ),
     Generated("docs/guarantee.md", "scripts/gen_docs.py", entry="guarantee_page"),
     Generated("docs/roles.md", "scripts/gen_docs.py", entry="roles_page"),
     Generated("docs/provisioning.md", "scripts/gen_docs.py", entry="provisioning_page"),
