@@ -16,7 +16,7 @@ RELEASE = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})$", re.MULTI
 
 
 def test_version_matches_installed_metadata() -> None:
-    assert clearance.__version__ == version("clearance")
+    assert clearance.__version__ == version("clearance-gate")
 
 
 def test_pyproject_the_package_and_the_changelog_name_one_version() -> None:

@@ -14,7 +14,7 @@ from pathlib import Path
 from clearance.errors import ClearanceError
 
 LOCAL_EXTRA_HINT = (
-    "install the local extra: `uv sync --extra local` (or `pip install 'clearance[local]'`)"
+    "install the local extra: `uv sync --extra local` (or `pip install 'clearance-gate[local]'`)"
 )
 
 

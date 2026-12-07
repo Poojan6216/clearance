@@ -263,7 +263,7 @@ def capture(
         except ImportError as exc:
             typer.echo(
                 "the MCP proxy needs the `mcp` package: install clearance with the mcp extra "
-                "(uv pip install 'clearance[mcp]')",
+                "(uv pip install 'clearance-gate[mcp]')",
                 err=True,
             )
             raise typer.Exit(ExitCode.ERROR) from exc
@@ -513,7 +513,7 @@ def _gate_mcp(
     except ImportError as exc:
         typer.echo(
             "the MCP proxy needs the `mcp` package: install clearance with the mcp extra "
-            "(uv pip install 'clearance[mcp]')",
+            "(uv pip install 'clearance-gate[mcp]')",
             err=True,
         )
         raise typer.Exit(ExitCode.ERROR) from exc

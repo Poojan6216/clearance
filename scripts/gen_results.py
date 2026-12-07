@@ -33,6 +33,7 @@ from bench.sim.plots import PALETTE, Chart, Reference, Series, render  # noqa: E
 from bench.sim.run_sim import metrics_of  # noqa: E402
 
 import gen_threat_model as threats  # noqa: E402
+from clearance import __version__  # noqa: E402
 
 RESULTS_DIR = ROOT / "bench" / "results"
 TARGET = ROOT / "RESULTS.md"
@@ -1529,7 +1530,8 @@ def section_attacks(attacks: dict[str, dict[str, Any]]) -> str:
     )
     parts.append(
         wrap(
-            "Clearance 0.1.0 ships no fix for any of these, so every rate above is the pre-fix "
+            f"Clearance {show(__version__)} ships no fix for any of these, so every rate above is "
+            "the pre-fix "
             "number. One gap surfaced while measuring Phase "
             f"{show(attacks['correlated_checkers']['spec'])} and is documented, not fixed: the "
             "certificate binds the channel configuration, not the models behind it, so a "

@@ -55,7 +55,6 @@ from bench.real.methods import ROLES, RealData, cal_split, config_at, load_real_
 from bench.real.run_real import GRID_ALPHA, discover, run_dir_of
 from bench.real.score_runs import ROOT, SCORED_DIR, read_scored_manifest
 from bench.sim.generate import VENDOR_THRESHOLD
-from clearance import __version__
 from clearance.config import ClearanceConfig, load_config
 from clearance.gate.engine import decide
 from clearance.ledger.log import Ledger, LedgerEntry, RecordKind
@@ -1053,7 +1052,8 @@ submissions become Demo 1's ledger and its {show(n1["test_calls"])} test submiss
 the support agent's {show(n2["calibration_calls"])} calibration messages become Demo 2's ledger
 beside its {show(n2["test_calls"])} test messages. The run was recorded at commit
 `{show(source.run_manifest.get("generated_from_commit", "unknown"))}` (clearance \
-{show(__version__)}); the working directory of every command is `.clearance/demo/`.
+{show(source.run_manifest.get("clearance_version", "unknown"))}); the working directory of \
+every command is `.clearance/demo/`.
 
 **Budgets.** The configuration's budgets are a team's policy. For the demo each role's budget is
 the smallest of {{{show(grid)}}} the workload's calibration half certifies, so Demo 1 can \

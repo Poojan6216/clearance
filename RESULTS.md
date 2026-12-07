@@ -937,7 +937,7 @@ The three attacks the spec expects to succeed by construction do: Clearance assu
 deployment calls are exchangeable (Phase 7.1, 100.0 %); it trusts the role an argument is assigned
 (Phase 7.3, 100.0 %); it certifies arguments, not plans (Phase 7.5, 4.9 %).
 
-Clearance 0.1.0 ships no fix for any of these, so every rate above is the pre-fix number. One gap
+Clearance 0.1.1 ships no fix for any of these, so every rate above is the pre-fix number. One gap
 surfaced while measuring Phase 7.2 and is documented, not fixed: the certificate binds the channel
 configuration, not the models behind it, so a checker swapped after certification goes unnoticed.
 Gating the correlated checker's scores under the independent checker's certificate violated α in

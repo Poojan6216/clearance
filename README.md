@@ -22,7 +22,7 @@ cannot; it does not make an agent safe.
 A clinic's prior-authorization agent submits forms. A new payer's form carries a `credential` (a
 payer portal token) that has been labelled only 23 times. Every block below is the output of the
 installed `clearance` command over a real local agent's run on the synthetic prior-authorization
-corpus, captured by `bench/demo.py`; [docs/demo.md](docs/demo.md) has the setup and Demos 1 and 2.
+corpus, captured by `bench/demo.py`; [docs/demo.md](https://github.com/Poojan6216/clearance/blob/main/docs/demo.md) has the setup and Demos 1 and 2.
 
 <!-- demo:begin -->
 
@@ -103,7 +103,7 @@ do. A gate that clears actions its data cannot certify is a confidence score wit
    all fields, a bound from prevalence, not a measurement. At α = 0.01 the measured range does not
    reach that 8%.
 
-Both come from the Tier 1 simulation, where the truth is known; [RESULTS.md](RESULTS.md) has every
+Both come from the Tier 1 simulation, where the truth is known; [RESULTS.md](https://github.com/Poojan6216/clearance/blob/main/RESULTS.md) has every
 cell, all eight methods, the two anti-results (Clearance automates less than the confidence
 threshold, and refuses more as n shrinks) and the real-agent study.
 
@@ -123,15 +123,17 @@ threshold, and refuses more as n shrinks) and the real-agent study.
 
 ## Install
 
-From a checkout of this repository (Python 3.12 or later). The core has no model dependency; the
-extras add what a channel or an integration needs.
+From PyPI (Python 3.12 or later), where the package is `clearance-gate` because `clearance` was
+taken; it installs the `clearance` command and Python package. The core has no model dependency; the
+extras add what a channel or an integration needs. In a checkout of this repository, `pip install .`
+installs the same thing.
 
 ```sh
-pip install .               # capture, label, certify, gate, report, replay
-pip install '.[mcp]'        # gate a live MCP server (clearance gate --mcp-upstream ...)
-pip install '.[local]'      # the local checker and embedder on Apple silicon (MLX)
-pip install '.[providers]'  # a hosted checker; its key is read from the environment
-pip install '.[adapters]'   # LangGraph and OpenAI Agents SDK middleware
+pip install clearance-gate               # capture, label, certify, gate, report, replay
+pip install 'clearance-gate[mcp]'        # gate a live MCP server (clearance gate --mcp-upstream)
+pip install 'clearance-gate[local]'      # the local checker and embedder on Apple silicon (MLX)
+pip install 'clearance-gate[providers]'  # a hosted checker; its key is read from the environment
+pip install 'clearance-gate[adapters]'   # LangGraph and OpenAI Agents SDK middleware
 ```
 
 First use, from a trace of your agent's tool calls:
@@ -175,9 +177,9 @@ one UNCERTIFIABLE role holds every call that carries it.
 | 0.05 | 100.0 % | 100.0 % | 0.0 % | 0.0 % | 0.0 % | 0.0 % | 100.0 % |
 
 B3 is the fixed threshold on verbalized confidence, B5 the pooled single threshold, B7 Clearance.
-[RESULTS.md](RESULTS.md) has the other runs (AgentDojo, with and without the injection, and
+[RESULTS.md](https://github.com/Poojan6216/clearance/blob/main/RESULTS.md) has the other runs (AgentDojo, with and without the injection, and
 InjecAgent), the per-role tables and the channel AUROCs;
-[docs/local-inference.md](docs/local-inference.md) has the latency and memory measured on the laptop
+[docs/local-inference.md](https://github.com/Poojan6216/clearance/blob/main/docs/local-inference.md) has the latency and memory measured on the laptop
 it was built on.
 
 ## Attacks that work against Clearance
@@ -200,7 +202,7 @@ at a time, and kept what got through. Ranked by the measured failure rate:
 - **Recalibration peeking** (7.7): 1.0 %, the share of resplits in which at least one of the 20
   certificates violates α.
 
-[docs/threat-model.md](docs/threat-model.md) has each attack's curve, how it was run, and what
+[docs/threat-model.md](https://github.com/Poojan6216/clearance/blob/main/docs/threat-model.md) has each attack's curve, how it was run, and what
 Clearance does and does not defend.
 
 ## Prior art
@@ -332,9 +334,9 @@ PYTHONPATH=. uv run python scripts/check_numbers.py     # every number on them i
 ```
 
 README.md, RESULTS.md and the pages under docs/ are generated from committed results; edit the
-generator, never the page. [BUILD_SPEC.md](BUILD_SPEC.md) is the plan this was built against, with a
+generator, never the page. [BUILD_SPEC.md](https://github.com/Poojan6216/clearance/blob/main/BUILD_SPEC.md) is the plan this was built against, with a
 progress log of every task and what it measured.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/Poojan6216/clearance/blob/main/LICENSE).

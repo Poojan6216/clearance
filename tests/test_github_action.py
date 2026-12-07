@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from tests.test_first_use_path import without_model_channels
 ROOT = Path(__file__).resolve().parent.parent
 ACTION = ROOT / "action.yml"
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+RELEASE = ROOT / ".github" / "workflows" / "release.yml"
 CI_CONFIG = ROOT / ".github" / "clearance-ci.yaml"
 SCRIPT = ROOT / "scripts" / "ci_gate.sh"
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -239,6 +241,51 @@ def test_the_nightly_reruns_the_full_study_and_fails_on_a_headline_regression() 
     assert study < check
     assert "--out" in steps[study]
     assert steps[study].split("--out", 1)[1].split()[0] in steps[check]
+
+
+def test_the_release_publishes_a_tagged_version_through_trusted_publishing() -> None:
+    # PyPI trusts exactly this file name and this environment: renaming either stops publishing
+    assert _triggers(RELEASE)["push"]["tags"] == ["v*"]
+    jobs = _yaml(RELEASE)["jobs"]
+    build = [str(s.get("run", "")) for s in jobs["build"]["steps"]]
+    tag = next(i for i, run in enumerate(build) if "GITHUB_REF_NAME" in run)
+    checked = next(i for i, run in enumerate(build) if "twine check --strict" in run)
+    assert tag < build.index("uv build") < checked
+    publish = jobs["publish"]
+    assert publish["needs"] == "build"
+    assert publish["environment"]["name"] == "pypi"
+    assert publish["permissions"] == {"id-token": "write"}
+    assert publish["steps"][-1] == {"uses": "pypa/gh-action-pypi-publish@release/v1"}
+    # the upload is proved by the workflow's identity, not by a stored secret or password
+    assert "secrets." not in RELEASE.read_text(encoding="utf-8")
+
+
+def test_the_release_refuses_a_tag_that_does_not_name_the_version() -> None:
+    step = next(
+        str(s["run"])
+        for s in _yaml(RELEASE)["jobs"]["build"]["steps"]
+        if "GITHUB_REF_NAME" in str(s.get("run", ""))
+    )
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = project["version"]
+
+    def run(tag: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", "-e", "-c", step],
+            cwd=ROOT,
+            env={**os.environ, "GITHUB_REF_NAME": tag},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    released = run(f"v{version}")
+    assert released.returncode == 0, released.stdout
+    assert released.stdout.strip() == f"releasing {version}"
+    for wrong in ("v0.0.0", version, f"v{version}.1"):
+        refused = run(wrong)
+        assert refused.returncode == 1, wrong
+        assert "does not name the project's version" in refused.stdout
 
 
 def test_every_job_that_reads_the_corpus_generates_it_first() -> None:

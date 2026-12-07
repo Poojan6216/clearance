@@ -509,8 +509,8 @@ wheels = [
 ]
 
 [[package]]
-name = "clearance"
-version = "0.1.0"
+name = "clearance-gate"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
