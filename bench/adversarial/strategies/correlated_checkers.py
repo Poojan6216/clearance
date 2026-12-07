@@ -231,10 +231,12 @@ def run(
     hosted_dirs: tuple[Path, Path] | None = None,
 ) -> dict[str, Any]:
     """The local pair on ``target``, and the hosted agent's pair from ``hosted_dirs`` (its
-    same-family scoring, then its heterogeneous one). With ``second_dir`` left at its default the
-    hosted pair is read from the default scorings too."""
+    same-family scoring, then its heterogeneous one). When ``target`` is the default run and
+    ``second_dir`` is left at its default, the hosted pair is read from the default scorings too;
+    any other target leaves it out unless ``hosted_dirs`` names it."""
     out = measure_pair(target, alphas=alphas, resplits=resplits, second_dir=second_dir)
-    if hosted_dirs is None and second_dir is None:
+    default_run = target.source.scored_dir.parent.resolve() == SCORED_DIR.resolve()
+    if hosted_dirs is None and second_dir is None and default_run:
         hosted_dirs = (HOSTED_CHECKER_DIR, HOSTED_AGENT_DIR)
     if hosted_dirs is not None:
         out["hosted_pair"] = hosted_pair(

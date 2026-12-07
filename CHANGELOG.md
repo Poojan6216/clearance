@@ -46,6 +46,11 @@ All notable changes to this project are documented here. The format follows
   `bench/results/scored/` whichever directory it was given.
 - RESULTS.md's attacks section pairs each commit with its clearance version, oldest first. It
   listed commits and versions as two separate lists, so `ec444ad` read as 0.1.0.
+- The adversarial strategies name a missing run log. Run logs are not committed, because they
+  carry the calls' raw values, and on a clone the strategies stopped on a
+  `FileNotFoundError`; the hosted pair now records why it was not run. The test fixtures no
+  longer read the committed hosted scorings. That is how the first push of this work failed
+  CI on a runner, where the run logs are absent.
 
 ## [0.1.1] - 2026-12-06
 

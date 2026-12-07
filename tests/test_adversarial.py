@@ -124,6 +124,42 @@ def test_target_refuses_without_the_corpus(tmp_path: Path, target: common.Target
         common.load_target(target.source.scored_dir.parent, corpus=tmp_path / "none.jsonl")
 
 
+def test_target_refuses_without_the_run_log(tmp_path: Path) -> None:
+    """A run log is not committed (it carries the calls' raw values), so a clone has the scored
+    run without it: the target names the missing file, and the hosted pair records it as the
+    reason it was not run, where a clone used to stop on a FileNotFoundError."""
+    config_path = model_free_config(tmp_path)
+    run_dir = fake_priorauth_run(tmp_path, n_submit=6, n_message=4)
+    scorer = Scorer.build(load_config(config_path), completer_factory=fake_factory)
+    score_run(
+        run_dir,
+        scorer,
+        out_dir=tmp_path / "scored",
+        config_path=config_path,
+        progress=lambda _: None,
+    )
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text(
+        "".join(
+            json.dumps({"item_id": f"PA{i:04d}", "payer": PAYERS[i % 3]}) + "\n" for i in range(6)
+        ),
+        encoding="utf-8",
+    )
+    assert common.load_target(tmp_path / "scored", corpus=corpus).data.n_calls == 10
+    (run_dir / "calls.jsonl").unlink()
+    with pytest.raises(common.AdversarialError, match=r"calls\.jsonl is missing: a run log"):
+        common.load_target(tmp_path / "scored", corpus=corpus)
+    pair = correlated_checkers.hosted_pair(
+        alphas=(0.05,),
+        resplits=2,
+        same_dir=tmp_path / "scored",
+        hetero_dir=tmp_path / "heterogeneous",
+        corpus=corpus,
+    )
+    assert pair["status"] == "not_run"
+    assert "calls.jsonl is missing" in pair["reason"]
+
+
 def test_exchangeability_sees_the_payer_shift(target: common.Target) -> None:
     out = exchangeability.payer_shift(target, alpha=0.05, resplits=10)
     assert out["payers"] == list(PAYERS)
@@ -751,6 +787,8 @@ def test_correlated_checkers_says_how_to_score_a_missing_hosted_pair(
     assert out["hosted_pair"]["status"] == "not_run"
     assert "clearance-hosted.yaml" in out["hosted_pair"]["reason"]
     assert "hosted_pair" not in correlated_checkers.run(target, second_dir=tmp_path, resplits=2)
+    # the default hosted scorings belong beside the default run; a fixture target never reads them
+    assert "hosted_pair" not in correlated_checkers.run(target, resplits=2)
 
 
 def test_correlated_checkers_refuses_a_different_run(target: common.Target, dojo: Path) -> None:

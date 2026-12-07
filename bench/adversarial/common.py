@@ -119,7 +119,14 @@ def load_target(scored_dir: Path = SCORED_DIR, *, corpus: Path = CORPUS) -> Targ
     tasks = _rows(source.run_dir / "tasks.jsonl")
     kinds = [str(t.get("kind", "")) for t in tasks]
     item_ids = [str(t["item_id"]) for t in tasks]
-    calls = _rows(source.run_dir / "calls.jsonl")
+    log = source.run_dir / "calls.jsonl"
+    if not log.is_file():
+        raise AdversarialError(
+            f"{demo.relative(log)} is missing: a run log is not committed, because it carries "
+            "the calls' raw values, so the strategies need the machine that ran the agent, or the "
+            "run's own command (its manifest's `command`) run again"
+        )
+    calls = _rows(log)
     context_of = {str(c["call_id"]): str(c.get("context", "")) for c in calls}
     payer: list[str] = []
     layout: list[int] = []
