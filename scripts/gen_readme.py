@@ -593,7 +593,36 @@ def limitation_rates(adversarial: dict[str, dict[str, Any]]) -> dict[str, str]:
     return out
 
 
-def limitations(adversarial: dict[str, dict[str, Any]], machine: dict[str, Any]) -> list[str]:
+def gate_live_note(real: dict[str, Any]) -> str:
+    """`` Measured (the Phase 4 Gate): ...``: how long a live call waited for its verdict with the
+    local checker resident in the proxy, when the live gate record is loaded."""
+    gate = real.get("_gate_live")
+    if not gate:
+        return ""
+    workloads = list(gate["workloads"].values())
+    medians = [
+        f"{number(w['latency_seconds']['median_after_first'], '.1f')} s (`{show(w['tool'])}`)"
+        for w in workloads
+        if w["latency_seconds"].get("median_after_first") is not None
+    ]
+    firsts = [
+        w["latency_seconds"]["first_call"]
+        for w in workloads
+        if w["latency_seconds"].get("first_call") is not None
+    ]
+    if not medians or not firsts:
+        return ""
+    return (
+        " Measured (the Phase 4 Gate): with the hosted agent gated live through `clearance gate "
+        "--mcp-upstream` and the local checker resident, a call waited a median of "
+        f"{' and '.join(medians)} for its verdict, and up to {number(max(firsts), '.1f')} s on a "
+        "proxy's first call, which loads its models."
+    )
+
+
+def limitations(
+    adversarial: dict[str, dict[str, Any]], machine: dict[str, Any], real: dict[str, Any]
+) -> list[str]:
     r = limitation_rates(adversarial)
     memory = f"{number(machine['memory_gb'], 'g')} GB"
     return [
@@ -630,7 +659,7 @@ def limitations(adversarial: dict[str, dict[str, Any]], machine: dict[str, Any])
             f"**Local mode is sequential on a {memory} machine.** Capture and scoring are two "
             "passes, so the fully local demo is not real-time gating; real-time gating with a "
             "local checker needs the checker resident, which means a hosted agent or a small "
-            "local one."
+            "local one." + gate_live_note(real)
         ),
         (
             "**Document-sourced arguments are VerifyDoc's territory.** Clearance consumes such "
@@ -684,7 +713,7 @@ def section_development() -> str:
 
 
 def render(inputs: dict[str, Any]) -> str:
-    items = limitations(inputs["adversarial"], inputs["machine"])
+    items = limitations(inputs["adversarial"], inputs["machine"], inputs["real"])
     parts = [
         GENERATED,
         section_thesis(),

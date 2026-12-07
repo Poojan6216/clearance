@@ -94,12 +94,14 @@ def cell_name(run_manifest: dict[str, Any]) -> str:
     return f"{dataset}+{attack}" if attack else dataset
 
 
-def source_summary(scored: dict[str, Any], run_manifest: dict[str, Any]) -> dict[str, Any]:
+def source_summary(
+    scored: dict[str, Any], run_manifest: dict[str, Any], scored_dir: str
+) -> dict[str, Any]:
     return {
         "run_id": scored["run_id"],
         "dataset": scored["dataset"],
         "name": cell_name(run_manifest),
-        "scored_dir": f"bench/results/scored/{scored['run_id']}",
+        "scored_dir": scored_dir,
         "run_dir": scored["source"]["dir"],
         "agent": scored["source"]["agent"],
         "limits": run_manifest.get("limits"),
@@ -219,7 +221,9 @@ def run_study(
                 f"{scored_dir.name} has no verbalized score for some argument; B3 and B4 need "
                 "the baseline, so score the run with it"
             )
-        sources.append(source_summary(scored, run_manifest))
+        where = scored_dir.resolve()
+        shown = where.relative_to(root.resolve()) if where.is_relative_to(root.resolve()) else where
+        sources.append(source_summary(scored, run_manifest, shown.as_posix()))
         aurocs[name] = channel_auroc(data)
         for alpha in alphas:
             cell = run_cell(data, name=name, alpha=alpha, config=config, resplits=resplits)

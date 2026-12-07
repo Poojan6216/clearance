@@ -679,6 +679,10 @@ def test_correlated_checkers_shared_failure_reads_as_agreement(
     assert same["roles"]["target"]["wrong"] == 75
     assert same["roles"]["target"]["blind_rate"] == 1.0
     assert hetero["roles"]["target"]["blind_rate"] == 0.0
+    # the overall rate carries its numerator, so a page can print "k of n" beside it
+    for side in (same, hetero):
+        assert side["blind_rate"] == pytest.approx(side["blind_values"] / side["wrong_values"])
+    assert same["blind_values"] >= 75
     # neither reproduces the agent's random wrong CPT code
     assert same["roles"]["selector"]["blind_rate"] == 0.0
     assert hetero["roles"]["selector"]["blind_rate"] == 0.0
@@ -713,6 +717,40 @@ def test_correlated_checkers_shared_failure_reads_as_agreement(
     assert h["target_blind_rate_heterogeneous"] == 0.0
     assert h["both_agreed_rate"] == 0.0
     assert "different model family" in out["recommendation"]
+
+
+def test_correlated_checkers_reads_the_hosted_pair_as_its_own_two_scorings(
+    two_checkers: tuple[common.Target, Path],
+) -> None:
+    """The hosted pair is measured as the local one is, its same-family scoring as the target:
+    here the fixture's two scorings stand in for the hosted agent's."""
+    primary, second = two_checkers
+    root = second.parent
+    pair = correlated_checkers.hosted_pair(
+        alphas=(0.05,),
+        resplits=4,
+        same_dir=root / "scored",
+        hetero_dir=second,
+        corpus=root / "corpus.jsonl",
+    )
+    assert pair["status"] == "measured"
+    assert pair["same_model"]["agreement"]["roles"]["target"]["blind_rate"] == 1.0
+    assert pair["heterogeneous"]["agreement"]["roles"]["target"]["blind_rate"] == 0.0
+    assert pair["same_model"]["scored_dir"] == demo.relative(primary.source.scored_dir)
+
+
+def test_correlated_checkers_says_how_to_score_a_missing_hosted_pair(
+    tmp_path: Path, target: common.Target
+) -> None:
+    out = correlated_checkers.run(
+        target,
+        second_dir=tmp_path,
+        resplits=2,
+        hosted_dirs=(tmp_path / "same-family", tmp_path / "heterogeneous"),
+    )
+    assert out["hosted_pair"]["status"] == "not_run"
+    assert "clearance-hosted.yaml" in out["hosted_pair"]["reason"]
+    assert "hosted_pair" not in correlated_checkers.run(target, second_dir=tmp_path, resplits=2)
 
 
 def test_correlated_checkers_refuses_a_different_run(target: common.Target, dojo: Path) -> None:

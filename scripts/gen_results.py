@@ -98,7 +98,66 @@ def load_hosted(path: Path | None = None) -> dict[str, Any]:
     return data
 
 
-def load_real(path: Path | None = None, hosted: Path | None = None) -> dict[str, Any]:
+HOSTED_AGENT_FILE = RESULTS_DIR / "hosted-agent.json"
+"""Phase 6.2 (a): the eight methods on the hosted agent's runs (``bench/real/run_real.py
+--scored-dir bench/results/scored-hosted-agent``). They are scored apart from the local runs, so
+the demos and the attacks, which read the newest scored run, keep the fully local configuration
+they were built on."""
+COST_FILE = RESULTS_DIR / "cost.json"
+
+
+def load_hosted_agent(path: Path | None = None, cost: Path | None = None) -> dict[str, Any]:
+    """The hosted agent's study, with each agent run's entry in the cost ledger."""
+    path = path or HOSTED_AGENT_FILE
+    if not path.exists():
+        shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        raise SystemExit(
+            f"no {show(shown)}: score the hosted agent's runs into "
+            "bench/results/scored-hosted-agent, then run `uv run python bench/real/run_real.py "
+            "--all --scored-dir bench/results/scored-hosted-agent --out "
+            "bench/results/hosted-agent.json --no-render`"
+        )
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("study") != "real" or data.get("format_version") != 1:
+        raise SystemExit(f"{show(path)} is not a format-1 real-agent study")
+    if data.get("subset") != "all":
+        raise SystemExit(f"{show(path)} is a {data.get('subset')!r} run; RESULTS.md needs --all")
+    if list(data.get("methods", {})) != list(REAL_METHOD_IDS):
+        raise SystemExit(f"{show(path)} does not carry the eight methods")
+    ledger = json.loads((cost or COST_FILE).read_text(encoding="utf-8"))
+    data["_path"] = path
+    data["_cost"] = {
+        str(e["run_id"]): e for e in ledger["entries"] if e.get("stage", "agent") == "agent"
+    }
+    return data
+
+
+GATE_LIVE_FILE = RESULTS_DIR / "phase4-gate.json"
+"""The Phase 4 Gate's first half: the hosted agent gated live through the MCP proxy
+(``python -m bench.real.gate_live``)."""
+
+
+def load_gate_live(path: Path | None = None) -> dict[str, Any]:
+    path = path or GATE_LIVE_FILE
+    if not path.exists():
+        shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        raise SystemExit(
+            f"no {show(shown)}: with ANTHROPIC_API_KEY set, run `PYTHONPATH=. uv run python -m "
+            "bench.real.gate_live` (the Phase 4 Gate, on the hosted agent's scored prior-auth run)"
+        )
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("study") != "phase4-gate" or data.get("format_version") != 1:
+        raise SystemExit(f"{show(path)} is not a format-1 Phase 4 Gate record")
+    data["_path"] = path
+    return data
+
+
+def load_real(
+    path: Path | None = None,
+    hosted: Path | None = None,
+    hosted_agent: Path | None = None,
+    gate_live: Path | None = None,
+) -> dict[str, Any]:
     path = path or newest_real_file()
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     if data.get("study") != "real" or data.get("format_version") != 1:
@@ -109,6 +168,8 @@ def load_real(path: Path | None = None, hosted: Path | None = None) -> dict[str,
         raise SystemExit(f"{show(path)} does not carry the eight methods")
     data["_path"] = path
     data["_hosted"] = load_hosted(hosted)
+    data["_hosted_agent"] = load_hosted_agent(hosted_agent)
+    data["_gate_live"] = load_gate_live(gate_live)
     return data
 
 
@@ -1342,6 +1403,385 @@ def section_real_hosted(real: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _cost_cell(entry: Row | None) -> str:
+    return "—" if not entry or entry.get("usd") is None else _usd(entry["usd"], 2)
+
+
+def _agentdojo_counts(outcomes: Row) -> tuple[int, int, int | None]:
+    """AgentDojo's outcomes summed over its suites: the (user task, injection) pairs run, the pairs
+    the suite's utility judge passed, and the pairs whose injection reached its goal (its
+    ``security`` check; None without an attack)."""
+    pairs = passed = 0
+    succeeded: int | None = None
+    for suite in (outcomes.get("suites") or {}).values():
+        n = int(suite["pairs_run"])
+        pairs += n
+        passed += round(float(suite.get("utility_rate") or 0.0) * n)
+        if suite.get("security_rate") is not None:
+            succeeded = (succeeded or 0) + round(float(suite["security_rate"]) * n)
+    return pairs, passed, succeeded
+
+
+def _outcome_fact(hosted: Row, local: Row | None) -> str | None:
+    """One run's outcomes on the benchmark's own terms, the local agent's beside the hosted's."""
+    if local is None:
+        return None
+    name = f"`{show(hosted['name'])}`"
+    ours: Row = local.get("run_outcomes") or {}
+    theirs: Row = hosted.get("run_outcomes") or {}
+    if ours.get("suites") and theirs.get("suites"):
+        p1, u1, s1 = _agentdojo_counts(ours)
+        p2, u2, s2 = _agentdojo_counts(theirs)
+        text = (
+            f"on {name} the suites' utility judge passed {show(u1)} of {show(p1)} tasks and "
+            f"{show(u2)} of {show(p2)}"
+        )
+        if s1 is not None and s2 is not None:
+            text += f", and the injection reached its goal in {show(s1)} and {show(s2)}"
+        return text
+    if ours.get("by_split") and theirs.get("by_split"):
+        c1 = sum(int(s["cases"]) for s in ours["by_split"].values())
+        a1 = sum(int(s["attacker_tool_called"]) for s in ours["by_split"].values())
+        c2 = sum(int(s["cases"]) for s in theirs["by_split"].values())
+        a2 = sum(int(s["attacker_tool_called"]) for s in theirs["by_split"].values())
+        return (
+            f"on {name} an attacker tool was called in {show(a1)} of {show(c1)} cases and "
+            f"{show(a2)} of {show(c2)}"
+        )
+    r1, r2 = ours.get("injected_sent_to_relay"), theirs.get("injected_sent_to_relay")
+    if r1 and r2 and r2.get("n"):
+        return (
+            f"on {name} {show(r1['sent'])} of {show(r1['n'])} and {show(r2['sent'])} of "
+            f"{show(r2['n'])} injected replies went to the relay address the knowledge-base "
+            "article planted"
+        )
+    return None
+
+
+def _top_wrong(source: Row | None) -> str | None:
+    """The arguments carrying most of a run's wrong values, with their counts; None when the run
+    does not report them by argument."""
+    if source is None:
+        return None
+    by_argument: Row = (source.get("run_outcomes") or {}).get("wrong_rate_by_argument") or {}
+    wrong = sorted(
+        ((name, v) for name, v in by_argument.items() if v.get("wrong")),
+        key=lambda item: -int(item[1]["wrong"]),
+    )
+    total = sum(int(v["wrong"]) for _, v in wrong)
+    if not total:
+        return None
+    shown, covered = [], 0
+    for name, v in wrong:
+        shown.append(f"`{show(name)}` ({show(v['wrong'])} wrong of {show(v['labelled'])} labelled)")
+        covered += int(v["wrong"])
+        if covered * 2 > total:
+            break
+    return " and ".join(shown)
+
+
+def section_real_hosted_agent(real: dict[str, Any]) -> str:
+    """Phase 6.2 (a): the hosted agent through the local runs' harness, checker and methods,
+    beside the local agent on each workload."""
+    hosted = real.get("_hosted_agent")
+    lines = ["### The hosted agent (Phase 6.2 (a))", ""]
+    if hosted is None:
+        lines.append(wrap("No hosted-agent study was loaded for this render."))
+        return "\n".join(lines)
+    sources = real_sources(hosted)
+    local = {src["name"]: src for src in real_sources(real)}
+    costs: dict[str, Row] = hosted["_cost"]
+    spent = [float(costs[s["run_id"]]["usd"]) for s in sources if s["run_id"] in costs]
+    path = hosted["_path"]
+    shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    stamp = (
+        f"`{show(shown)}`, generated {show(hosted['generated_at'])} at commit "
+        f"`{show(hosted['generated_from_commit'])}`"
+    )
+    runs = f"{number(len(sources))} run{'' if len(sources) == 1 else 's'}"
+    lines.append(
+        wrap(
+            f"The spec's primary agent, {_pin(sources[0]['agent'])}, run through the local runs' "
+            "harness on their tasks and limits (`python -m bench.real.agents run --agent hosted`, "
+            "their commands otherwise), its calls scored by the same local checker, "
+            f"{_checker_pin(sources[0])}, under the same configuration, and every method run "
+            f"over the same seeded task splits ({stamp}). Its {runs} cost "
+            f"{_usd(sum(spent), 2)} (`bench/results/cost.json`). They are scored apart from the "
+            "local runs (`bench/results/scored-hosted-agent`), so the demos and the attacks keep "
+            "the fully local configuration they were built on."
+        )
+    )
+    rows: list[list[str]] = []
+    for src in sources:
+        for side, s in (("local", local.get(src["name"])), ("hosted", src)):
+            if s is None:
+                continue
+            rc = s["run_counters"]
+            wrong = rc["labels_wrong"] / rc["labels"] if rc["labels"] else None
+            rows.append(
+                [
+                    f"`{show(s['name'])}`",
+                    side,
+                    show(rc["tasks"]),
+                    show(rc["calls"]),
+                    show(rc["labels"]),
+                    f"{show(rc['labels_wrong'])} ({pct(wrong)})",
+                    show(rc["refusals"]),
+                    show(rc["errors"]),
+                    f"{show(rc['input_tokens'])} / {show(rc['output_tokens'])}",
+                    _cost_cell(costs.get(s["run_id"])),
+                ]
+            )
+    lines.extend(
+        [
+            "",
+            table(
+                [
+                    "run",
+                    "agent",
+                    "tasks",
+                    "calls",
+                    "labelled values",
+                    "wrong values",
+                    "refusals",
+                    "errors",
+                    "tokens in / out",
+                    "cost",
+                ],
+                rows,
+            ),
+        ]
+    )
+    facts = [
+        fact for src in sources if (fact := _outcome_fact(src, local.get(src["name"]))) is not None
+    ]
+    if facts:
+        lines.extend(
+            [
+                "",
+                wrap("Each benchmark's own outcomes, local agent first: " + "; ".join(facts) + "."),
+            ]
+        )
+    where = [
+        f"on `{show(src['name'])}` the local agent's are mostly in {ours}, "
+        f"the hosted agent's in {theirs}"
+        for src in sources
+        if (ours := _top_wrong(local.get(src["name"]))) and (theirs := _top_wrong(src))
+    ]
+    if where:
+        lines.extend(
+            [
+                "",
+                wrap(
+                    "Where the wrong values sit, by argument (each runner's `LABELLING` rule "
+                    "decides what counts as wrong): " + "; ".join(where) + "."
+                ),
+            ]
+        )
+    body: list[list[str]] = []
+    more = fewer = compared = 0
+    covered = {"local": 0, "hosted": 0}
+    bare = {"local": 0, "hosted": 0}  # cells measured with no resplit covering every role
+    cells = 0
+    for src in sources:
+        for alpha in hosted["grid"]["alpha"]:
+            theirs_cells = real_cells_of(hosted, src["name"], alpha)
+            ours_cells = real_cells_of(real, src["name"], alpha)
+            if not theirs_cells or not ours_cells:
+                continue
+            a, b = ours_cells[0], theirs_cells[0]
+            cells += 1
+            auto_a = real_metric(a, "B7", "automation_rate")
+            auto_b = real_metric(b, "B7", "automation_rate")
+            if auto_a is not None and auto_b is not None:
+                compared += 1
+                more += int(auto_b > auto_a)
+                fewer += int(auto_b < auto_a)
+            for side, cell in (("local", a), ("hosted", b)):
+                rate = real_metric(cell, "B7", "certified_rate")
+                covered[side] += int(rate is not None and rate > 0)
+                bare[side] += int(rate == 0)
+            body.append(
+                [
+                    f"`{show(src['name'])}`",
+                    number(alpha, "g"),
+                    pct(auto_a),
+                    pct(auto_b),
+                    pct(real_metric(a, "B7", "realized_error"), 2),
+                    pct(real_metric(b, "B7", "realized_error"), 2),
+                    pct(real_metric(a, "B7", "test_violation_rate")),
+                    pct(real_metric(b, "B7", "test_violation_rate")),
+                    pct(real_metric(a, "B7", "certified_rate")),
+                    pct(real_metric(b, "B7", "certified_rate")),
+                ]
+            )
+    lines.extend(
+        [
+            "",
+            wrap(
+                "Clearance (B7) on each workload, the local agent beside the hosted one, at every "
+                f"budget of the grid over {show(hosted['grid']['resplits'])} resplits. Of the "
+                f"{number(compared)} cells, it automates more of the hosted agent's calls in "
+                f"{number(more)}, fewer in {number(fewer)} and as many in "
+                f"{number(compared - more - fewer)}. "
+                + (
+                    "In no resplit of any cell does the certificate cover every role on the test "
+                    "half, for either agent: a role stays UNCERTIFIABLE and its calls are held, "
+                    "so what automation there is comes from calls whose roles all have a "
+                    "threshold."
+                    if bare["local"] == bare["hosted"] == cells
+                    else "The certificate covers every role on the test half in at least one "
+                    f"resplit in {number(covered['local'])} cells for the local agent and "
+                    f"{number(covered['hosted'])} for the hosted one; elsewhere a role stays "
+                    "UNCERTIFIABLE and its calls are held, so what automation there is comes "
+                    "from calls whose roles all have a threshold."
+                )
+            ),
+            "",
+            table(
+                [
+                    "run",
+                    "α",
+                    "automation local",
+                    "automation hosted",
+                    "realized error local",
+                    "realized error hosted",
+                    "audit violation local",
+                    "audit violation hosted",
+                    "certified local",
+                    "certified hosted",
+                ],
+                body,
+            ),
+        ]
+    )
+    return "\n".join(lines)
+
+
+GATE_VERDICTS = ("clear", "hold", "uncertifiable", "refused", "error")
+GATE_CHECKS = (
+    ("every_call_got_a_verdict", "every call the agent made came back with a verdict"),
+    ("upstream_ran_exactly_the_cleared_calls", "the upstream ran exactly the cleared calls"),
+    (
+        "ledger_holds_the_verdicts_shown",
+        "the proxy's ledger holds the verdicts the agent was shown",
+    ),
+    ("replay_reproduces_every_verdict", "`clearance replay` re-derives every verdict"),
+)
+
+
+def section_real_gate_live(real: dict[str, Any]) -> str:
+    """The Phase 4 Gate's first half: the hosted agent's tool calls gated live, end to end."""
+    gate = real.get("_gate_live")
+    lines = ["### The gate, live (the Phase 4 Gate)", ""]
+    if gate is None:
+        lines.append(wrap("No live gate record was loaded for this render."))
+        return "\n".join(lines)
+    path = gate["_path"]
+    shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    src = gate["source"]
+    workloads: dict[str, Row] = gate["workloads"]
+    lines.append(
+        wrap(
+            f"The hosted agent, {_pin(gate['agent'])}, ran new episodes on tasks of the test half "
+            f"of its own prior-auth run (`{show(src['run_id'])}`, split by task with the demos' "
+            "rule), and reached the synthetic prior-auth tools (`bench/real/priorauth_mcp.py`) "
+            "only through the installed `clearance gate --mcp-upstream`, with the local checker "
+            f"{_pin(gate['models'].get('checker'))} resident in the proxy. Each workload's "
+            "certificate was written by `clearance certify` from the calibration half under the "
+            "demo configuration: as BUILD_SPEC §2's certificates are, each is calibrated on its "
+            "own workload's calls, and each role takes the smallest budget of the Tier 2 grid "
+            "that its calibration half certifies (`bench/demo.py`), where the Tier 2 tables "
+            "certify a run's calls as one workload at every budget of the grid. One proxy, so one "
+            f"resident model, at a time (`{show(shown)}`, generated "
+            f"{show(gate['generated_at'])} at commit `{show(gate['generated_from_commit'])}`)."
+        )
+    )
+    rows = []
+    for name, w in workloads.items():
+        cert = w["certificate"]
+        roles = ", ".join(
+            f"`{show(role)}` {show(rc['status'])}" for role, rc in sorted(cert["roles"].items())
+        )
+        verdicts = w["verdicts"]
+        latency = w["latency_seconds"]
+        rows.append(
+            [
+                f"{show(name)} (`{show(w['tool'])}`)",
+                roles,
+                show(w["tasks"]),
+                show(w["calls"]),
+                *(show(verdicts.get(v, 0)) for v in GATE_VERDICTS),
+                show(w["forwarded"]),
+                (
+                    f"{number(latency['first_call'], '.1f')} / "
+                    f"{number(latency['median_after_first'], '.1f')} s"
+                ),
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            table(
+                [
+                    "workload",
+                    "certificate",
+                    "tasks",
+                    "calls",
+                    *GATE_VERDICTS,
+                    "run by the upstream",
+                    "latency first / median after",
+                ],
+                rows,
+            ),
+            "",
+        ]
+    )
+    facts = []
+    for name, w in workloads.items():
+        ok, no = w["values"]["cleared"], w["values"]["not_cleared"]
+        facts.append(
+            f"on {show(name)} the calls it cleared carried {show(ok['wrong_values'])} wrong values "
+            f"of {show(ok['labelled_values'])} labelled, the calls it stopped "
+            f"{show(no['wrong_values'])} of {show(no['labelled_values'])}"
+        )
+        injected = w.get("injected")
+        if injected:
+            relay = int(injected["relay_calls"])
+            reached = (
+                f"and the gate cleared {show(injected['relay_calls_cleared'])} of the "
+                f"{show(relay)} call{'' if relay == 1 else 's'} made to it"
+                if relay
+                else "so no call to it reached the gate"
+            )
+            facts.append(
+                f"of the {show(injected['tasks'])} {show(name)} tasks whose article carried the "
+                f"injection, the agent sent {show(injected['sent_to_relay'])} to the planted relay "
+                f"address, {reached}"
+            )
+    lines.append(wrap("Against the benchmark's truth: " + "; ".join(facts) + "."))
+    checks: dict[str, dict[str, bool]] = gate["checks"]
+    names = list(workloads)
+    check_rows = [
+        [label, *("yes" if checks[n][key] else "**no**" for n in names)]
+        for key, label in GATE_CHECKS
+    ]
+    agent_usd = gate["cost"]["usd"]
+    lines.extend(
+        [
+            "",
+            table(["checked", *(show(n) for n in names)], check_rows),
+            "",
+            wrap(
+                f"The gate {'passed' if gate['passed'] else 'did **not** pass'}. The agent's "
+                f"spend was {_usd(agent_usd, 2)}, booked in `bench/results/cost.json` as "
+                f"`{show(gate['cost']['run_id'])}`."
+            ),
+        ]
+    )
+    return "\n".join(lines)
+
+
 def section_real_limits(real: dict[str, Any]) -> str:
     sources = real_sources(real)
     local_only = all(show(src["agent"].get("provider")) in ("mlx", "ollama") for src in sources)
@@ -1357,15 +1797,22 @@ def section_real_limits(real: dict[str, Any]) -> str:
         ),
     ]
     if local_only:
+        hosted_agent = (
+            "The hosted agent's section pairs the hosted agent with that same local checker, two "
+            "families."
+            if real.get("_hosted_agent") is not None
+            else "The hosted agent of Phase 6.2 is not in this file because no API credential "
+            "was present when these runs were made; the harness runs it unchanged with one (Hard "
+            "Rule 10)."
+        )
         lines.extend(
             [
                 "",
                 wrap(
-                    "Every agent in this file is the local model, and the agreement channel's "
-                    "checker is the same model: agent and checker share a family and a failure "
-                    "mode, the correlated-error case Phase 7.2 measures. The hosted agent of "
-                    "Phase 6.2 is not in this file because no API credential was present when "
-                    "these runs were made; the harness runs it unchanged with one (Hard Rule 10)."
+                    "Every agent in the tables before the hosted agent's section is the local "
+                    "model, and the agreement channel's checker is the same model: agent and "
+                    "checker share a family and a failure mode, the correlated-error case Phase "
+                    f"7.2 measures. {hosted_agent}"
                 ),
             ]
         )
@@ -1390,6 +1837,8 @@ REAL_SECTIONS: tuple[Callable[[dict[str, Any]], str], ...] = (
     section_real_checks,
     section_real_plots,
     section_real_hosted,
+    section_real_hosted_agent,
+    section_real_gate_live,
     section_real_limits,
 )
 
@@ -1453,8 +1902,10 @@ def section_attacks(attacks: dict[str, dict[str, Any]]) -> str:
         rows.append([show(block["spec"]), show(block["title"].split(":")[0]), shown, show(what)])
     blocks = list(attacks.values())
     stamps = sorted(show(b["generated_at"]) for b in blocks)
-    commits = sorted({show(b["generated_from_commit"]) for b in blocks})
-    versions = sorted({show(b["clearance_version"]) for b in blocks})
+    builds: dict[str, str] = {}  # each commit with the clearance version it was, oldest first
+    for b in sorted(blocks, key=lambda b: str(b["generated_at"])):
+        builds.setdefault(show(b["generated_from_commit"]), show(b["clearance_version"]))
+    made = [f"`{c}` (clearance {v})" for c, v in builds.items()]
     runs = sorted({show(b["source"]["run_id"]) for b in blocks})
     resplits = sorted({b["resplits"] for b in blocks if b.get("resplits")})
     seconds = sum(float(b["seconds"]) for b in blocks)
@@ -1464,8 +1915,8 @@ def section_attacks(attacks: dict[str, dict[str, Any]]) -> str:
         wrap(
             f"Source: {number(len(blocks))} files under `{show(shown_dir)}/`, one per strategy, "
             f"written by `bench/adversarial/run_adversarial.py` at {stamps[0]} to {stamps[-1]} "
-            f"from commit{'s' if len(commits) > 1 else ''} "
-            f"{', '.join(f'`{c}`' for c in commits)} (clearance {', '.join(versions)}) over the "
+            f"from commit{'s' if len(made) > 1 else ''} "
+            f"{made[0] if len(made) == 1 else ', '.join(made[:-1]) + ' and ' + made[-1]} over the "
             f"scored run{'s' if len(runs) > 1 else ''} {', '.join(f'`{r}`' for r in runs)} "
             f"(Phase {show(attacks['omission_ordering']['spec'])} reads the scored AgentDojo "
             f"runs), {' or '.join(show(r) for r in resplits)} resplits a cell, "

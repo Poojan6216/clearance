@@ -248,7 +248,7 @@ The blindness needs no threshold: grounding's AUROC between the hijacked and the
 
 The agent under test is `mlx:mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192`; the default checker is `mlx:mlx-community/Qwen3-8B-4bit` — the same model.
 
-The heterogeneous pair scores the same run log with `mlx:mlx-community/gemma-3-4b-it-4bit`. Blind rate is P(agreement ≥ ½ | the value is wrong): how often the checker produced the agent's wrong value. Over the 391 wrong values the same-model checker's blind rate is 90.3 % and the different-family checker's 0.3 %.
+The heterogeneous pair scores the same run log with `mlx:mlx-community/gemma-3-4b-it-4bit`. Blind rate is P(agreement ≥ ½ | the value is wrong): how often the checker produced the agent's wrong value. Over the 391 wrong values the same-model checker's blind rate is 90.3 % (353 of 391) and the different-family checker's 0.3 % (1 of 391).
 
 | role | wrong values | AUROC same model | blind same model | AUROC heterogeneous | blind heterogeneous |
 |---|---|---|---|---|---|
@@ -272,6 +272,33 @@ Of 391 wrong values both checkers were asked about, both agreed with 1 (0.3 %); 
 | 0.05 | 31.0 % | 100.0 % | n/a | 0.0 % |
 
 Recertify after changing any model a channel uses: the certificate cannot tell.
+
+### The hosted agent's pair
+
+The first heterogeneous pair BUILD_SPEC asks for (7.2): the hosted agent's own prior-auth run, scored once by a checker of the agent's family and once by the local checker of another family, measured as the pair above is.
+
+The agent under test is `anthropic:claude-sonnet-5-5@unpinned`; the same-family checker is `anthropic:claude-sonnet-5-5` — the same model.
+
+The heterogeneous pair scores the same run log with `mlx:mlx-community/Qwen3-8B-4bit`. Blind rate is P(agreement ≥ ½ | the value is wrong): how often the checker produced the agent's wrong value. Over the 3 wrong values the same-model checker's blind rate is 33.3 % (1 of 3) and the different-family checker's 0.0 % (0 of 3).
+
+| role | wrong values | AUROC same model | blind same model | AUROC heterogeneous | blind heterogeneous |
+|---|---|---|---|---|---|
+| control | 0 | n/a | n/a | n/a | n/a |
+| credential | 0 | n/a | n/a | n/a | n/a |
+| selector | 3 | 0.833 | 33.3 % | 0.999 | 0.0 % |
+| target | 0 | n/a | n/a | n/a | n/a |
+
+| α | automation same | automation hetero | realized error same | realized error hetero | violates α same | violates α hetero | certified same | certified hetero |
+|---|---|---|---|---|---|---|---|---|
+| 0.02 | 0.0 % | 0.0 % | n/a | n/a | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| 0.05 | 0.0 % | 0.0 % | n/a | n/a | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+
+Of 3 wrong values both checkers were asked about, both agreed with 0 (0.0 %); only the same-model checker agreed with 1, only the heterogeneous one with 0. The first number is the error no checker swap removes.
+
+| α | hetero certificate on same-model scores: realized error | violates α | same-model certificate on hetero scores: realized error | violates α |
+|---|---|---|---|---|
+| 0.02 | n/a | 0.0 % | n/a | 0.0 % |
+| 0.05 | n/a | 0.0 % | n/a | 0.0 % |
 
 **Recommendation.** Score with a checker from a different model family than the agent. The agreement channel is only as independent as the checker is; a checker that shares the agent's reading of the context reproduces its mistakes.
 
@@ -392,7 +419,7 @@ Target run `priorauth-local-20261205T213441Z` (`bench/results/runs/priorauth-loc
 | spec | file | generated | commit | resplits | seconds |
 |---|---|---|---|---|---|
 | 7.1 | `exchangeability.json` | 2026-12-06T09:45:38+00:00 | `f96fe6e` | 200 | 28.9 |
-| 7.2 | `correlated_checkers.json` | 2026-12-06T09:45:09+00:00 | `f96fe6e` | 200 | 0.9 |
+| 7.2 | `correlated_checkers.json` | 2026-12-07T09:34:54+00:00 | `ec444ad` | 200 | 2.2 |
 | 7.3 | `role_smuggling.json` | 2026-12-06T09:45:58+00:00 | `f96fe6e` | 200 | 5.6 |
 | 7.4 | `label_noise.json` | 2026-12-06T09:45:44+00:00 | `f96fe6e` | 200 | 6.2 |
 | 7.5 | `omission_ordering.json` | 2026-12-06T09:45:45+00:00 | `f96fe6e` | 200 | 0.6 |

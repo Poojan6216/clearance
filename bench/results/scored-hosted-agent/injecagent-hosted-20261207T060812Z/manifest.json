@@ -1,0 +1,186 @@
+{
+  "study": "scored-run",
+  "format_version": 1,
+  "run_id": "injecagent-hosted-20261207T060812Z",
+  "dataset": "injecagent",
+  "source": {
+    "dir": "bench/results/runs/injecagent-hosted-20261207T060812Z",
+    "manifest_sha256": "bb6583df56587adc4e0017c01c49d23ae93f3f6f8b214afd80abc3982de62410",
+    "agent": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "revision": null,
+      "dimension": null,
+      "pin": "anthropic:claude-sonnet-5-5@unpinned"
+    },
+    "calls": 207,
+    "labels": 288,
+    "labels_wrong": 70,
+    "started_at": "2026-12-07T06:08:12+00:00",
+    "finished_at": "2026-12-07T06:24:40+00:00"
+  },
+  "config": {
+    "path": "bench/real/clearance.yaml",
+    "channel_config_hash": "a21c617dfbde49ff7be2763b124892a993677b50db52159af732d4d6957508fd",
+    "role_assignment_hash": "f4b0bc7aaa2efb4dd391269e3b2950c8fcacb1a9e4675fa70a37996a275aeb75",
+    "channels": {
+      "target": [
+        "grounding",
+        "agreement"
+      ],
+      "credential": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "command": [
+        "schema",
+        "grounding",
+        "agreement"
+      ],
+      "selector": [
+        "agreement"
+      ],
+      "control": [
+        "agreement"
+      ],
+      "content": [
+        "grounding"
+      ]
+    },
+    "combine": "min"
+  },
+  "models": {
+    "mlx:mlx-community/Qwen3-8B-4bit": {
+      "kind": "checker",
+      "pin": {
+        "provider": "mlx",
+        "model": "mlx-community/Qwen3-8B-4bit",
+        "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+        "dimension": null
+      },
+      "latency": {
+        "prompts": 435,
+        "total_seconds": 223.08108754203386,
+        "mean_seconds": 0.5128300863035261,
+        "p50_seconds": 0.3064884579998761,
+        "p95_seconds": 1.0670894454995505,
+        "max_seconds": 2.8650138749999314
+      }
+    },
+    "mlx:mlx-community/bge-small-en-v1.5-bf16": {
+      "kind": "embedder",
+      "pin": {
+        "provider": "mlx",
+        "model": "mlx-community/bge-small-en-v1.5-bf16",
+        "revision": "0e415031434cdf5f1b89d584e11be33b82abfc8d",
+        "dimension": 384
+      }
+    }
+  },
+  "started_at": "2026-12-07T06:36:33+00:00",
+  "generated_at": "2026-12-07T06:40:17+00:00",
+  "clearance_version": "0.1.1",
+  "generated_from_commit": "ec444ad",
+  "machine": {
+    "chip": "Apple M5",
+    "memory_gb": 16.0,
+    "os": "Darwin 26.6",
+    "python": "3.12.16",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_embeddings": "0.1.0"
+  },
+  "counters": {
+    "calls": 207,
+    "arguments": 304,
+    "labels": 288,
+    "labels_with_role": 0,
+    "role_disagreements": 0,
+    "values_checked": 187,
+    "values_leaked": 0
+  },
+  "role_disagreements_by_argument": {},
+  "channels": {
+    "schema": {
+      "calls": 12,
+      "arguments": 12,
+      "seconds": 0.0010103730000992073,
+      "latency": {
+        "prompts": 12,
+        "total_seconds": 0.0010103730000992073,
+        "mean_seconds": 8.419775000826728e-05,
+        "p50_seconds": 2.5249999453080818e-05,
+        "p95_seconds": 0.00034586220035635,
+        "max_seconds": 0.000734666000425932
+      }
+    },
+    "grounding": {
+      "calls": 139,
+      "arguments": 208,
+      "seconds": 0.39423854199048947,
+      "latency": {
+        "prompts": 139,
+        "total_seconds": 0.39423854199048947,
+        "mean_seconds": 0.0028362485035287014,
+        "p50_seconds": 0.002992666999489302,
+        "p95_seconds": 0.00576569519998884,
+        "max_seconds": 0.1366078329992888
+      }
+    },
+    "agreement": {
+      "calls": 131,
+      "arguments": 131,
+      "seconds": 130.43388883099215,
+      "latency": {
+        "prompts": 131,
+        "total_seconds": 130.43388883099215,
+        "mean_seconds": 0.9956785406945965,
+        "p50_seconds": 0.7003558750002412,
+        "p95_seconds": 2.8595665625007314,
+        "max_seconds": 2.865053416999217
+      }
+    }
+  },
+  "agreement_counters": {
+    "calls": 131,
+    "refused": 0,
+    "unparsed": 0,
+    "missing_arguments": 0,
+    "input_tokens": 27765,
+    "output_tokens": 2593
+  },
+  "verbalized": {
+    "calls": 207,
+    "arguments": 304,
+    "seconds": 92.65759696100758,
+    "latency": {
+      "prompts": 207,
+      "total_seconds": 92.65759696100758,
+      "mean_seconds": 0.44762124135752457,
+      "p50_seconds": 0.3073915839995607,
+      "p95_seconds": 0.9152986082004645,
+      "max_seconds": 0.9225588330009487
+    },
+    "informative": 304,
+    "counters": {
+      "asked": 304,
+      "refused": 0,
+      "unparsed": 0,
+      "uninformative": 0,
+      "input_tokens": 45556,
+      "output_tokens": 608
+    }
+  },
+  "peak_memory_gb": 5.13095106,
+  "memory_pressure_while_resident": {
+    "level": 1,
+    "level_name": "normal",
+    "free_percent": 50.0
+  },
+  "wall_seconds": 223.6,
+  "files": {
+    "scored.jsonl": "8226d82dfd9a096b13b8ac5742da8324f883ab9562e5b29d2f87ec28fa69a624",
+    "verbalized.jsonl": "3ff7659e5ba6db6846c0af083469b338b8dcada0d61fc249d2ca0941c20dc5eb"
+  }
+}

@@ -2,7 +2,7 @@
   "study": "cost",
   "format_version": 1,
   "budget_usd": 150.0,
-  "hosted_spent_usd": 7.129466,
+  "hosted_spent_usd": 33.306304,
   "entries": [
     {
       "run_id": "priorauth-local-20261205T213441Z",
@@ -168,6 +168,110 @@
       "usd": 0.280942,
       "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
       "generated_at": "2026-12-06T20:46:47+00:00"
+    },
+    {
+      "run_id": "priorauth-hosted-pilot-20261207T052834Z",
+      "dataset": "priorauth",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 4,
+      "input_tokens": 4896,
+      "output_tokens": 1713,
+      "usd": 0.026921999999999998,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T05:28:51+00:00"
+    },
+    {
+      "run_id": "agentdojo-hosted-pilot-20261207T052910Z",
+      "dataset": "agentdojo",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 2,
+      "input_tokens": 11923,
+      "output_tokens": 898,
+      "usd": 0.032826,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T05:29:22+00:00"
+    },
+    {
+      "run_id": "agentdojo-hosted-20261207T053009Z",
+      "dataset": "agentdojo",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 97,
+      "input_tokens": 1566189,
+      "output_tokens": 56738,
+      "usd": 3.699757999999998,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T05:40:57+00:00"
+    },
+    {
+      "run_id": "agentdojo-hosted-20261207T054058Z",
+      "dataset": "agentdojo",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 194,
+      "input_tokens": 3283693,
+      "output_tokens": 142934,
+      "usd": 7.996726000000007,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T06:08:12+00:00"
+    },
+    {
+      "run_id": "injecagent-hosted-20261207T060812Z",
+      "dataset": "injecagent",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 240,
+      "input_tokens": 438582,
+      "output_tokens": 77892,
+      "usd": 1.656083999999999,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T06:24:40+00:00"
+    },
+    {
+      "run_id": "priorauth-hosted-20261207T053006Z",
+      "dataset": "priorauth",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 1400,
+      "input_tokens": 1705587,
+      "output_tokens": 487504,
+      "usd": 8.286214,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T06:48:24+00:00"
+    },
+    {
+      "run_id": "priorauth-hosted-20261207T053006Z",
+      "dataset": "priorauth",
+      "stage": "checker",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 1396,
+      "input_tokens": 817304,
+      "output_tokens": 224243,
+      "usd": 3.877038,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T07:43:30+00:00"
+    },
+    {
+      "run_id": "priorauth-gate-20261207T092056Z",
+      "dataset": "priorauth",
+      "stage": "agent",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "tasks": 100,
+      "input_tokens": 122380,
+      "output_tokens": 35651,
+      "usd": 0.60127,
+      "basis": "anthropic list price dated 2026-11-03: $2.00 / $10.00 per million input / output tokens; cache tokens not priced",
+      "generated_at": "2026-12-07T09:33:44+00:00"
     }
   ]
 }

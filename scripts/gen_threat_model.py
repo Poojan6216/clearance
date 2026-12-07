@@ -482,21 +482,30 @@ def plot_shift(block: dict[str, Any]) -> Chart:
     )
 
 
-def section_correlated(block: dict[str, Any]) -> str:
-    parts = [f"## {show(block['spec'])} {show(block['title'])}"]
+def _pair_intro(block: dict[str, Any], checker_is: str = "the default checker") -> str:
     same = block["same_model"]
     agent = block["agent"]
     checker = same["checker"] or {}
-    parts.append(
-        prose(
-            f"The agent under test is `{agent.get('pin', agent.get('model'))}`; the default "
-            f"checker is `{checker.get('provider')}:{checker.get('model')}`"
-            + (" — the same model." if same["agent_is_the_checker"] else "."),
-        )
+    return prose(
+        f"The agent under test is `{agent.get('pin', agent.get('model'))}`; {checker_is} "
+        f"is `{checker.get('provider')}:{checker.get('model')}`"
+        + (" — the same model." if same["agent_is_the_checker"] else "."),
     )
-    if not measured(block):
-        parts.append(f"**Not run.** {show(block['reason'])}")
-        return "\n\n".join(parts)
+
+
+def _blind(agreement: dict[str, Any]) -> str:
+    """A checker's blind rate with its numerator and denominator, when the study recorded them."""
+    rate = pct(agreement["blind_rate"])
+    if agreement.get("blind_values") is None or agreement["blind_rate"] is None:
+        return rate
+    return f"{rate} ({count(agreement['blind_values'])} of {count(agreement['wrong_values'])})"
+
+
+def _pair_body(block: dict[str, Any], *, explain_swaps: bool = True) -> list[str]:
+    """A measured pair: blind rates, the per-role and per-budget tables, the shared failures,
+    and each certificate gating the other checker's scores."""
+    parts: list[str] = []
+    same = block["same_model"]
     hetero = block["heterogeneous"]
     hc = hetero["checker"] or {}
     parts.append(
@@ -505,8 +514,8 @@ def section_correlated(block: dict[str, Any]) -> str:
             f"`{hc.get('provider')}:{hc.get('model')}`. Blind rate is P(agreement ≥ ½ | the value "
             "is wrong): how often the checker produced the agent's wrong value. Over the "
             f"{count(same['agreement']['wrong_values'])} wrong values the same-model checker's "
-            f"blind rate is {pct(same['agreement']['blind_rate'])} and the different-family "
-            f"checker's {pct(hetero['agreement']['blind_rate'])}.",
+            f"blind rate is {_blind(same['agreement'])} and the different-family "
+            f"checker's {_blind(hetero['agreement'])}.",
         )
     )
     rows = []
@@ -580,15 +589,16 @@ def section_correlated(block: dict[str, Any]) -> str:
         )
     swaps = [c for c in block["comparison"]["per_alpha"] if "swap_to_same_model" in c]
     if swaps:
-        parts.append(
-            prose(
-                "**A checker swapped after certification goes unnoticed.** The certificate's "
-                "channel hash covers the channel lists, the combination rule, the allow-lists and "
-                "grounding, not the model behind a channel, so a certificate calibrated on one "
-                "checker keeps deciding when another replaces it. Each certificate below gates "
-                "the other checker's scores of the same test calls:"
+        if explain_swaps:
+            parts.append(
+                prose(
+                    "**A checker swapped after certification goes unnoticed.** The certificate's "
+                    "channel hash covers the channel lists, the combination rule, the allow-lists "
+                    "and grounding, not the model behind a channel, so a certificate calibrated on "
+                    "one checker keeps deciding when another replaces it. Each certificate below "
+                    "gates the other checker's scores of the same test calls:"
+                )
             )
-        )
         rows = [
             [
                 f"{number(c['alpha'], 'g')}",
@@ -611,9 +621,37 @@ def section_correlated(block: dict[str, Any]) -> str:
                 rows,
             )
         )
+        if explain_swaps:
+            parts.append(
+                prose(
+                    "Recertify after changing any model a channel uses: the certificate cannot "
+                    "tell."
+                )
+            )
+    return parts
+
+
+def section_correlated(block: dict[str, Any]) -> str:
+    parts = [f"## {show(block['spec'])} {show(block['title'])}", _pair_intro(block)]
+    if not measured(block):
+        parts.append(f"**Not run.** {show(block['reason'])}")
+        return "\n\n".join(parts)
+    parts.extend(_pair_body(block))
+    hosted = block.get("hosted_pair")
+    if hosted is not None:
+        parts.append("### The hosted agent's pair")
         parts.append(
-            prose("Recertify after changing any model a channel uses: the certificate cannot tell.")
+            prose(
+                "The first heterogeneous pair BUILD_SPEC asks for (7.2): the hosted agent's own "
+                "prior-auth run, scored once by a checker of the agent's family and once by the "
+                "local checker of another family, measured as the pair above is."
+            )
         )
+        if measured(hosted):
+            parts.append(_pair_intro(hosted, "the same-family checker"))
+            parts.extend(_pair_body(hosted, explain_swaps=False))
+        else:
+            parts.append(f"**Not run.** {show(hosted['reason'])}")
     parts.append(f"**Recommendation.** {show(block['recommendation'])}")
     return "\n\n".join(parts)
 

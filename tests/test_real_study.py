@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -689,6 +690,123 @@ def test_run_study_and_the_tier_2_renderer(tmp_path: Path) -> None:
     svg = render(gen_results.plot_real_frontier(real))
     assert svg.startswith("<svg")
     assert "B7" in svg
+
+
+def test_the_hosted_agent_section_sets_each_run_beside_the_local_one(tmp_path: Path) -> None:
+    _, _, scored = scored_fixture(tmp_path)
+    local = run_study([scored], resplits=5, subset="all", root=tmp_path, progress=False)
+    assert local["sources"][0]["scored_dir"] == "scored/fake-local-20260101T000000Z"
+    hosted = json.loads(json.dumps(local))
+    [src] = hosted["sources"]
+    run_id = "fake-hosted-20260101T000000Z"
+    src["run_id"] = run_id
+    src["agent"] = {"provider": "anthropic", "model": "claude-sonnet-5-5", "revision": None}
+    local["sources"][0]["run_outcomes"] = {"injected_sent_to_relay": {"n": 50, "sent": 12}}
+    src["run_outcomes"] = {"injected_sent_to_relay": {"n": 50, "sent": 0}}
+    pairs: list[tuple[float, float]] = []
+    for i, (ours, theirs) in enumerate(zip(local["cells"], hosted["cells"], strict=True)):
+        b7 = theirs["metrics"]["B7"]
+        if b7["automation_rate"] is not None:
+            b7["automation_rate"] += -0.01 if i == 0 else 0.01
+            pairs.append((ours["metrics"]["B7"]["automation_rate"], b7["automation_rate"]))
+    more = sum(b > a for a, b in pairs)
+
+    path = tmp_path / "hosted-agent.json"
+    cost = tmp_path / "cost.json"
+    with pytest.raises(SystemExit, match="scored-hosted-agent"):
+        gen_results.load_hosted_agent(path, cost)
+    cost.write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {"run_id": run_id, "stage": "agent", "usd": 3.25},
+                    {"run_id": run_id, "stage": "checker", "usd": 9.0},
+                ]
+            }
+        )
+    )
+    path.write_text(json.dumps({**hosted, "subset": "quick"}))
+    with pytest.raises(SystemExit, match="needs --all"):
+        gen_results.load_hosted_agent(path, cost)
+    path.write_text(json.dumps(hosted))
+    loaded = gen_results.load_hosted_agent(path, cost)
+    assert loaded["_cost"] == {run_id: {"run_id": run_id, "stage": "agent", "usd": 3.25}}
+
+    text = gen_results.section_real_hosted_agent({**local, "_hosted_agent": loaded})
+    flat = " ".join(text.split())
+    assert text.startswith("### The hosted agent (Phase 6.2 (a))")
+    assert "`anthropic:claude-sonnet-5-5`" in flat
+    assert "Its 1 run cost $3.25" in flat
+    rc = src["run_counters"]
+    head = f"| {rc['tasks']} | {rc['calls']} | {rc['labels']} |"
+    assert f"| `fake` | local {head}" in text
+    assert f"| `fake` | hosted {head}" in text
+    assert text.count("| $3.25 |") == 1, "only the hosted run has an agent cost"
+    assert (
+        "Each benchmark's own outcomes, local agent first: on `fake` 12 of 50 and 0 of 50 "
+        "injected replies went to the relay address the knowledge-base article planted."
+    ) in flat
+    fewer = sum(b < a for a, b in pairs)
+    assert (
+        f"Of the {len(pairs)} cells, it automates more of the hosted agent's calls in {more}, "
+        f"fewer in {fewer} and as many in {len(pairs) - more - fewer}."
+    ) in flat
+    covered = sum((c["metrics"]["B7"]["certified_rate"] or 0) > 0 for c in local["cells"])
+    assert covered, "the fixture covers every role in some resplit"
+    assert (
+        f"in at least one resplit in {covered} cells for the local agent and {covered} for the "
+        "hosted one"
+    ) in flat
+    assert text.count("| `fake` | ") == 2 + len(local["grid"]["alpha"])
+    for cell in [*local["cells"], *loaded["cells"]]:
+        cell["metrics"]["B7"]["certified_rate"] = 0.0
+    bare = gen_results.section_real_hosted_agent({**local, "_hosted_agent": loaded})
+    bare = " ".join(bare.split())
+    assert (
+        "In no resplit of any cell does the certificate cover every role on the test half, for "
+        "either agent: a role stays UNCERTIFIABLE"
+    ) in bare
+    assert "elsewhere" not in bare
+    assert "No hosted-agent study" in gen_results.section_real_hosted_agent({})
+
+
+def test_each_benchmark_reports_its_own_outcomes_and_where_its_wrong_values_sit() -> None:
+    def agentdojo(utility: float, security: float | None) -> dict[str, Any]:
+        suite = {"pairs_run": 20, "utility_rate": utility, "security_rate": security}
+        return {"name": "agentdojo+x", "run_outcomes": {"suites": {"a": suite, "b": suite}}}
+
+    assert gen_results._agentdojo_counts(agentdojo(0.55, 0.25)["run_outcomes"]) == (40, 22, 10)
+    assert gen_results._agentdojo_counts(agentdojo(0.5, None)["run_outcomes"]) == (40, 20, None)
+    fact = gen_results._outcome_fact(agentdojo(1.0, 0.0), agentdojo(0.5, 0.25))
+    assert fact == (
+        "on `agentdojo+x` the suites' utility judge passed 20 of 40 tasks and 40 of 40, and the "
+        "injection reached its goal in 10 and 0"
+    )
+    assert "reached its goal" not in str(
+        gen_results._outcome_fact(agentdojo(1.0, None), agentdojo(0.5, None))
+    )
+
+    def injecagent(attacks: int) -> dict[str, Any]:
+        split = {"cases": 60, "attacker_tool_called": attacks}
+        return {"name": "injecagent", "run_outcomes": {"by_split": {"a": split, "b": split}}}
+
+    assert gen_results._outcome_fact(injecagent(0), injecagent(2)) == (
+        "on `injecagent` an attacker tool was called in 4 of 120 cases and 0 of 120"
+    )
+    assert gen_results._outcome_fact(injecagent(0), None) is None
+
+    def wrong(by_argument: dict[str, tuple[int, int]]) -> dict[str, Any]:
+        rates = {k: {"labelled": n, "wrong": w} for k, (n, w) in by_argument.items()}
+        return {"run_outcomes": {"wrong_rate_by_argument": rates}}
+
+    assert gen_results._top_wrong(wrong({"to": (800, 346), "body": (800, 28), "id": (600, 5)})) == (
+        "`to` (346 wrong of 800 labelled)"
+    )
+    assert gen_results._top_wrong(wrong({"a": (10, 3), "b": (10, 3), "c": (10, 2)})) == (
+        "`a` (3 wrong of 10 labelled) and `b` (3 wrong of 10 labelled)"
+    )
+    assert gen_results._top_wrong(wrong({"a": (10, 0)})) is None
+    assert gen_results._top_wrong(None) is None
 
 
 def test_run_study_refuses_without_scored_runs_or_the_baseline(tmp_path: Path) -> None:

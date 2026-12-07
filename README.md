@@ -309,7 +309,10 @@ hardware from its own traces.
 - **The shift monitor is a heuristic, not a guarantee.**
 - **Local mode is sequential on a 16 GB machine.** Capture and scoring are two passes, so the fully
   local demo is not real-time gating; real-time gating with a local checker needs the checker
-  resident, which means a hosted agent or a small local one.
+  resident, which means a hosted agent or a small local one. Measured (the Phase 4 Gate): with the
+  hosted agent gated live through `clearance gate --mcp-upstream` and the local checker resident, a
+  call waited a median of 5.9 s (`submit_prior_auth`) and 2.8 s (`send_message`) for its verdict,
+  and up to 8.6 s on a proxy's first call, which loads its models.
 - **Document-sourced arguments are VerifyDoc's territory.** Clearance consumes such scores; it does
   not claim certified extraction.
 - **One agent and one tool set per certificate.** Multi-agent handoffs and cross-tool invariants are

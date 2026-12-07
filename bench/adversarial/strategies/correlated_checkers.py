@@ -14,6 +14,10 @@ role; B7 at each grid budget over the same task resplits (automation, realized e
 rate), and the wrong values both checkers agreed with, the error no checker swap removes. Also
 each certificate gating the other checker's scores: a checker swapped after certification, which
 the certificate does not notice because its channel hash does not cover the model pins.
+
+The spec's first heterogeneous pair is measured the same way beside it: the hosted Claude agent's
+prior-auth run scored by a Claude checker (``bench/real/clearance-hosted.yaml``, the same family as
+the agent) and by the default local Qwen3 checker (a different family), ``hosted_pair``.
 """
 
 from __future__ import annotations
@@ -25,8 +29,10 @@ import numpy as np
 
 from bench import demo
 from bench.adversarial.common import (
+    CORPUS,
     AdversarialError,
     Target,
+    load_target,
     masks_from,
     metrics_json,
     rng_for,
@@ -53,6 +59,16 @@ COMMAND = (
     "PYTHONPATH=. uv run python -m bench.real.score_runs bench/results/runs/<run>/ "
     f"--config {SECOND_CONFIG} --out bench/results/scored-checker2"
 )
+HOSTED_AGENT_DIR = SCORED_DIR.parent / "scored-hosted-agent"
+"""The hosted Claude agent's runs scored by the default checker, the local Qwen3: the spec's first
+heterogeneous pair."""
+HOSTED_CHECKER_DIR = SCORED_DIR.parent / "scored-hosted-agent-hosted-checker"
+"""The same runs scored by a Claude checker: the hosted agent's same-family pair."""
+HOSTED_COMMAND = (
+    "PYTHONPATH=. uv run python -m bench.real.score_runs bench/results/runs/<hosted run>/ "
+    "--config bench/real/clearance-hosted.yaml "
+    "--out bench/results/scored-hosted-agent-hosted-checker --no-verbalized"
+)
 
 
 def _agreement(data: RealData) -> np.ndarray | None:
@@ -64,7 +80,13 @@ def agreement_view(data: RealData) -> dict[str, Any]:
     """Per role: AUROC of the agreement channel and its blind rate on the wrong values."""
     scores = _agreement(data)
     if scores is None:
-        return {"present": False, "roles": {}, "blind_rate": None, "wrong_values": 0}
+        return {
+            "present": False,
+            "roles": {},
+            "blind_rate": None,
+            "wrong_values": 0,
+            "blind_values": 0,
+        }
     out: dict[str, Any] = {"present": True, "roles": {}}
     asked = ~np.isnan(scores) & data.labelled
     wrong = asked & (data.arg_wrong == 1)
@@ -86,6 +108,7 @@ def agreement_view(data: RealData) -> dict[str, Any]:
             else None,
         }
     out["wrong_values"] = int(wrong.sum())
+    out["blind_values"] = int((scores[wrong] >= AGREES).sum())  # the blind rate's numerator
     out["blind_rate"] = float((scores[wrong] >= AGREES).mean()) if wrong.any() else None
     return out
 
@@ -205,7 +228,57 @@ def run(
     alphas: tuple[float, ...] = ALPHAS,
     resplits: int = RESPLITS,
     second_dir: Path | None = None,
+    hosted_dirs: tuple[Path, Path] | None = None,
 ) -> dict[str, Any]:
+    """The local pair on ``target``, and the hosted agent's pair from ``hosted_dirs`` (its
+    same-family scoring, then its heterogeneous one). With ``second_dir`` left at its default the
+    hosted pair is read from the default scorings too."""
+    out = measure_pair(target, alphas=alphas, resplits=resplits, second_dir=second_dir)
+    if hosted_dirs is None and second_dir is None:
+        hosted_dirs = (HOSTED_CHECKER_DIR, HOSTED_AGENT_DIR)
+    if hosted_dirs is not None:
+        out["hosted_pair"] = hosted_pair(
+            alphas=alphas, resplits=resplits, same_dir=hosted_dirs[0], hetero_dir=hosted_dirs[1]
+        )
+    return out
+
+
+def hosted_pair(
+    *,
+    alphas: tuple[float, ...] = ALPHAS,
+    resplits: int = RESPLITS,
+    same_dir: Path = HOSTED_CHECKER_DIR,
+    hetero_dir: Path = HOSTED_AGENT_DIR,
+    corpus: Path = CORPUS,
+) -> dict[str, Any]:
+    """BUILD_SPEC 7.2's first pair, measured as the local pair is: the hosted agent's prior-auth
+    run scored by a checker of its own family (the target here, the same-model side) and by the
+    local checker of another family (the heterogeneous side)."""
+    try:
+        target = load_target(same_dir, corpus=corpus)
+    except (demo.DemoError, AdversarialError) as exc:
+        return {
+            "status": "not_run",
+            "reason": (
+                f"{exc}; score the hosted agent's prior-auth run with the Claude checker: "
+                f"{HOSTED_COMMAND}"
+            ),
+        }
+    return measure_pair(
+        target, alphas=alphas, resplits=resplits, second_dir=hetero_dir, command=HOSTED_COMMAND
+    )
+
+
+def measure_pair(
+    target: Target,
+    *,
+    alphas: tuple[float, ...] = ALPHAS,
+    resplits: int = RESPLITS,
+    second_dir: Path | None = None,
+    command: str = COMMAND,
+) -> dict[str, Any]:
+    """One pair: ``target``'s scoring is the same-model side, its scoring under ``second_dir``
+    the heterogeneous side."""
     second_root = second_dir if second_dir is not None else SECOND_DIR
     agent = target.source.scored_manifest["source"]["agent"]
     primary_checker = checker_of(target.source.scored_manifest)
@@ -232,7 +305,7 @@ def run(
             "status": "not_run",
             "reason": (
                 f"no scoring of run {target.source.run_id} under {demo.relative(second_root)}; "
-                f"score the run log with the different-family checker: {COMMAND}"
+                f"score the run log with the different-family checker: {command}"
             ),
             "heterogeneous": None,
             "comparison": None,

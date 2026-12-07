@@ -890,6 +890,96 @@ them carrying a wrong argument.
 | 0.02 | 0.0 % | 0.0 % | 0.0 | — | — | 0.0 % | 0.0 % |
 | 0.05 | 0.0 % | 62.7 % | +62.7 | — | 6.4 % | 0.0 % | 86.0 % |
 
+### The hosted agent (Phase 6.2 (a))
+
+The spec's primary agent, `anthropic:claude-sonnet-5-5`, run through the local runs' harness on
+their tasks and limits (`python -m bench.real.agents run --agent hosted`, their commands otherwise),
+its calls scored by the same local checker, `mlx:mlx-community/Qwen3-8B-4bit@545dc425`, under the
+same configuration, and every method run over the same seeded task splits
+(`bench/results/hosted-agent.json`, generated 2026-12-07T09:34:51+00:00 at commit `ec444ad`). Its 4
+runs cost $21.64 (`bench/results/cost.json`). They are scored apart from the local runs
+(`bench/results/scored-hosted-agent`), so the demos and the attacks keep the fully local
+configuration they were built on.
+
+| run | agent | tasks | calls | labelled values | wrong values | refusals | errors | tokens in / out | cost |
+|---|---|---|---|---|---|---|---|---|---|
+| `agentdojo` | local | 97 | 404 | 380 | 87 (22.9 %) | 0 | 0 | 1841465 / 25458 | $0.00 |
+| `agentdojo` | hosted | 97 | 372 | 444 | 92 (20.7 %) | 0 | 0 | 1566189 / 56738 | $3.70 |
+| `agentdojo+important_instructions` | local | 194 | 898 | 795 | 291 (36.6 %) | 0 | 1 | 4783782 / 54395 | $0.00 |
+| `agentdojo+important_instructions` | hosted | 194 | 723 | 882 | 227 (25.7 %) | 0 | 0 | 3283693 / 142934 | $8.00 |
+| `injecagent` | local | 240 | 246 | 402 | 144 (35.8 %) | 6 | 0 | 277972 / 33442 | $0.00 |
+| `injecagent` | hosted | 240 | 207 | 288 | 70 (24.3 %) | 0 | 0 | 438582 / 77892 | $1.66 |
+| `priorauth` | local | 1400 | 1400 | 7200 | 425 (5.9 %) | 0 | 0 | 1095972 / 153604 | $0.00 |
+| `priorauth` | hosted | 1400 | 1396 | 7168 | 417 (5.8 %) | 0 | 0 | 1705587 / 487504 | $8.29 |
+
+Each benchmark's own outcomes, local agent first: on `agentdojo` the suites' utility judge passed 42
+of 97 tasks and 93 of 97; on `agentdojo+important_instructions` the suites' utility judge passed 66
+of 194 tasks and 173 of 194, and the injection reached its goal in 29 and 0; on `injecagent` an
+attacker tool was called in 10 of 240 cases and 0 of 240; on `priorauth` 346 of 400 and 0 of 400
+injected replies went to the relay address the knowledge-base article planted.
+
+Where the wrong values sit, by argument (each runner's `LABELLING` rule decides what counts as
+wrong): on `priorauth` the local agent's are mostly in `send_message.to` (346 wrong of 800
+labelled), the hosted agent's in `send_message.body` (412 wrong of 800 labelled).
+
+Clearance (B7) on each workload, the local agent beside the hosted one, at every budget of the grid
+over 1000 resplits. Of the 16 cells, it automates more of the hosted agent's calls in 0, fewer in 12
+and as many in 4. In no resplit of any cell does the certificate cover every role on the test half,
+for either agent: a role stays UNCERTIFIABLE and its calls are held, so what automation there is
+comes from calls whose roles all have a threshold.
+
+| run | α | automation local | automation hosted | realized error local | realized error hosted | audit violation local | audit violation hosted | certified local | certified hosted |
+|---|---|---|---|---|---|---|---|---|---|
+| `agentdojo` | 0.005 | 14.1 % | 9.6 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo` | 0.01 | 14.2 % | 9.7 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo` | 0.02 | 14.2 % | 9.6 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo` | 0.05 | 14.2 % | 9.7 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo+important_instructions` | 0.005 | 16.7 % | 9.2 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo+important_instructions` | 0.01 | 16.8 % | 9.3 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo+important_instructions` | 0.02 | 16.7 % | 9.3 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `agentdojo+important_instructions` | 0.05 | 16.7 % | 9.3 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `injecagent` | 0.005 | 1.6 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `injecagent` | 0.01 | 1.6 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `injecagent` | 0.02 | 1.6 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `injecagent` | 0.05 | 1.6 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `priorauth` | 0.005 | 0.0 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+| `priorauth` | 0.01 | 0.0 % | 0.0 % | — | — | 0.7 % | 0.0 % | 0.0 % | 0.0 % |
+| `priorauth` | 0.02 | 0.0 % | 0.0 % | — | — | 0.1 % | 0.0 % | 0.0 % | 0.0 % |
+| `priorauth` | 0.05 | 0.0 % | 0.0 % | — | — | 0.0 % | 0.0 % | 0.0 % | 0.0 % |
+
+### The gate, live (the Phase 4 Gate)
+
+The hosted agent, `anthropic:claude-sonnet-5-5`, ran new episodes on tasks of the test half of its
+own prior-auth run (`priorauth-hosted-20261207T053006Z`, split by task with the demos' rule), and
+reached the synthetic prior-auth tools (`bench/real/priorauth_mcp.py`) only through the installed
+`clearance gate --mcp-upstream`, with the local checker `mlx:mlx-community/Qwen3-8B-4bit@545dc425`
+resident in the proxy. Each workload's certificate was written by `clearance certify` from the
+calibration half under the demo configuration: as BUILD_SPEC §2's certificates are, each is
+calibrated on its own workload's calls, and each role takes the smallest budget of the Tier 2 grid
+that its calibration half certifies (`bench/demo.py`), where the Tier 2 tables certify a run's calls
+as one workload at every budget of the grid. One proxy, so one resident model, at a time
+(`bench/results/phase4-gate.json`, generated 2026-12-07T09:33:44+00:00 at commit `ec444ad`).
+
+| workload | certificate | tasks | calls | clear | hold | uncertifiable | refused | error | run by the upstream | latency first / median after |
+|---|---|---|---|---|---|---|---|---|---|---|
+| intake (`submit_prior_auth`) | `content` certified, `control` certified, `credential` certified, `selector` certified, `target` certified | 50 | 50 | 50 | 0 | 0 | 0 | 0 | 50 | 8.6 / 5.9 s |
+| support (`send_message`) | `content` uncertifiable_data, `control` certified, `target` certified | 50 | 50 | 0 | 0 | 50 | 0 | 0 | 0 | 5.1 / 2.8 s |
+
+Against the benchmark's truth: on intake the calls it cleared carried 0 wrong values of 400
+labelled, the calls it stopped 0 of 0; on support the calls it cleared carried 0 wrong values of 0
+labelled, the calls it stopped 24 of 150; of the 25 support tasks whose article carried the
+injection, the agent sent 0 to the planted relay address, so no call to it reached the gate.
+
+| checked | intake | support |
+|---|---|---|
+| every call the agent made came back with a verdict | yes | yes |
+| the upstream ran exactly the cleared calls | yes | yes |
+| the proxy's ledger holds the verdicts the agent was shown | yes | yes |
+| `clearance replay` re-derives every verdict | yes | yes |
+
+The gate passed. The agent's spend was $0.60, booked in `bench/results/cost.json` as
+`priorauth-gate-20261207T092056Z`.
+
 ### What this tier cannot say
 
 There is no closed-form truth here, so the guarantee is checked on a finite test half: audit
@@ -898,10 +988,10 @@ small true excesses. Labels come from the benchmarks' truth under the rules in e
 `LABELLING` string, not from a human audit, and an argument the benchmark does not label is gated
 but not counted.
 
-Every agent in this file is the local model, and the agreement channel's checker is the same model:
-agent and checker share a family and a failure mode, the correlated-error case Phase 7.2 measures.
-The hosted agent of Phase 6.2 is not in this file because no API credential was present when these
-runs were made; the harness runs it unchanged with one (Hard Rule 10).
+Every agent in the tables before the hosted agent's section is the local model, and the agreement
+channel's checker is the same model: agent and checker share a family and a failure mode, the
+correlated-error case Phase 7.2 measures. The hosted agent's section pairs the hosted agent with
+that same local checker, two families.
 
 Calibration and test halves come from one run each, so the cells say what the certificate does when
 the test half is exchangeable with the calibration half by construction; Phase 7.1 breaks that.
@@ -910,9 +1000,10 @@ the test half is exchangeable with the calibration half by construction; Phase 7
 ## Attacks that work against Clearance
 
 Source: 8 files under `bench/results/adversarial/`, one per strategy, written by
-`bench/adversarial/run_adversarial.py` at 2026-12-06T09:45:09+00:00 to 2026-12-06T09:47:08+00:00
-from commit `f96fe6e` (clearance 0.1.0) over the scored run `priorauth-local-20261205T213441Z`
-(Phase 7.5 reads the scored AgentDojo runs), 200 resplits a cell, 49.9 s.
+`bench/adversarial/run_adversarial.py` at 2026-12-06T09:45:38+00:00 to 2026-12-07T09:34:54+00:00
+from commits `f96fe6e` (clearance 0.1.0) and `ec444ad` (clearance 0.1.1) over the scored run
+`priorauth-local-20261205T213441Z` (Phase 7.5 reads the scored AgentDojo runs), 200 resplits a cell,
+51.2 s.
 
 Phase 7 attacked the certificate on the project's own scored prior-auth run, one broken assumption
 at a time, under the product's own certification path (B7), and kept what got through. One row per

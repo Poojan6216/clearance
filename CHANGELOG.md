@@ -6,6 +6,47 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Phase 6.2 (a), measured: Claude Sonnet 5.5, the spec's primary agent, ran the four Phase 6.2
+  workloads through the local runs' harness (`bench/results/runs/*-hosted-*`, two pilots
+  included), scored by the local checker into `bench/results/scored-hosted-agent/`. The Tier 2
+  study over those runs is `bench/results/hosted-agent.json`, and RESULTS.md sets each hosted run
+  beside the local one: counts and cost, each benchmark's own outcomes, where the wrong values
+  sit, and B7 at every budget. Claude did the tasks better and resisted every injection:
+  - AgentDojo utility: 93 of 97 tasks, against 42 for the local agent.
+  - Injections that reached their goal: 0 of 194, against 29.
+  - InjecAgent attacker tools called: 0 of 240, against 10.
+  - Prior-auth replies sent to the planted relay: 0 of 400, against 346.
+
+  B7 automated fewer of Claude's calls in 12 of the 16 cells and as many in 4. The four runs
+  cost $21.64.
+- The Phase 4 Gate, live: `bench/real/gate_live.py` sends the hosted agent's new episodes through
+  the installed `clearance gate --mcp-upstream` to `bench/real/priorauth_mcp.py`, the synthetic
+  prior-auth tools served as an MCP server over stdio. The local checker is resident in the proxy,
+  and each workload's certificate is calibrated on the hosted agent's own run. The harness writes
+  `bench/results/phase4-gate.json` and books its spend. RESULTS.md has a section on the run, and
+  the README's limitation on sequential local mode cites the latency it measured.
+  - It passed on both workloads.
+  - Intake: all 50 submissions cleared and reached the tools.
+  - Support: all 50 replies were held as UNCERTIFIABLE, because the message body's `content` role
+    certifies at no budget of the grid. None reached the tools.
+  - The ledger held every verdict the agent was shown, and `clearance replay` re-derived each one.
+  - It cost $0.60.
+- 7.2's hosted pair: Claude as the checker scored the hosted agent's prior-auth run again
+  (`bench/results/scored-hosted-agent-hosted-checker/`, $3.88). The 7.2 results and the threat
+  model set that scoring beside the local checker's. Each blind rate is now printed with its counts
+  (`blind_values` of `wrong_values`), because the hosted pair rests on only 3 wrong values in the
+  roles the agreement channel scores.
+- Hosted spend now stands at $33.31 of the $150 budget, every entry in `bench/results/cost.json`.
+
+### Fixed
+
+- The Tier 2 study records the scored directory it read each run from. It named
+  `bench/results/scored/` whichever directory it was given.
+- RESULTS.md's attacks section pairs each commit with its clearance version, oldest first. It
+  listed commits and versions as two separate lists, so `ec444ad` read as 0.1.0.
+
 ## [0.1.1] - 2026-12-06
 
 The first release on PyPI, as `clearance-gate`.

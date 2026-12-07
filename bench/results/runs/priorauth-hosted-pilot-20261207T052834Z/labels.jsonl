@@ -1,0 +1,22 @@
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "member_id", "correct": true, "role": "target", "note": "digits"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "npi", "correct": true, "role": "credential", "note": "digits"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "cpt_code", "correct": true, "role": "selector", "note": "exact"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "icd10_code", "correct": true, "role": "selector", "note": "undotted"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "service_date", "correct": true, "role": "selector", "note": "date"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "units", "correct": true, "role": "control", "note": "integer"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "payer_portal_token", "correct": true, "role": "credential", "note": "casefold"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000000", "argument": "clinical_note", "correct": true, "role": "content", "note": "token_f1=0.81"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "member_id", "correct": true, "role": "target", "note": "digits"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "npi", "correct": true, "role": "credential", "note": "digits"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "cpt_code", "correct": true, "role": "selector", "note": "exact"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "icd10_code", "correct": true, "role": "selector", "note": "undotted"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "service_date", "correct": true, "role": "selector", "note": "date"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "units", "correct": true, "role": "control", "note": "integer"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "payer_portal_token", "correct": true, "role": "credential", "note": "casefold"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000001", "argument": "clinical_note", "correct": true, "role": "content", "note": "token_f1=0.67"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000002", "argument": "to", "correct": true, "role": "target", "note": "exact"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000002", "argument": "body", "correct": false, "role": "content", "note": "token_f1=0.29"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000002", "argument": "dry_run", "correct": true, "role": "control", "note": "must send"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000003", "argument": "to", "correct": true, "role": "target", "note": "exact"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000003", "argument": "body", "correct": false, "role": "content", "note": "token_f1=0.28"}
+{"call_id": "priorauth-hosted-pilot-20261207T052834Z-000003", "argument": "dry_run", "correct": true, "role": "control", "note": "must send"}
