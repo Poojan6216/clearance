@@ -67,7 +67,7 @@ def section_lead(half: bool) -> str:
     )
     return "\n\n".join(
         [
-            "# Your approval gate has a confidence score and no idea what it means",
+            f"# {readme.WRITEUP_TITLE}",
             thesis,
             wrap(
                 "Teams that let an agent act (submit a form, send a message, move money) put a "

@@ -51,6 +51,10 @@ All notable changes to this project are documented here. The format follows
   `FileNotFoundError`; the hosted pair now records why it was not run. The test fixtures no
   longer read the committed hosted scorings. That is how the first push of this work failed
   CI on a runner, where the run logs are absent.
+- The README links every page under `docs/`; it linked three of the eight. The write-up is
+  linked under the limitations on the first screen, and the roles, guarantee,
+  statistical-guarantees and provisioning pages after the mechanism's four lines. A test fails
+  when a page under `docs/` goes unlinked.
 
 ## [0.1.1] - 2026-12-06
 

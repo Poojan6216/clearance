@@ -236,6 +236,23 @@ def test_readme_follows_the_spec_order_and_leads_with_the_refusal() -> None:
     assert "verdict=UNCERTIFIABLE" in first_block, "Demo 3 must lead with the refusal"
 
 
+def test_readme_links_every_page_under_docs() -> None:
+    text = readme.TARGET.read_text(encoding="utf-8")
+    pages = sorted(p.relative_to(readme.ROOT).as_posix() for p in readme.ROOT.glob("docs/*.md"))
+    assert pages
+    unlinked = [page for page in pages if f"]({readme.BLOB}{page})" not in text]
+    assert not unlinked, f"README.md does not link {unlinked}"
+
+
+def test_readme_links_the_writeup_before_demo3_under_its_title() -> None:
+    flat = " ".join(readme.TARGET.read_text(encoding="utf-8").split())
+    link = f"*[{readme.WRITEUP_TITLE}]({readme.BLOB}{readme.WRITEUP})*"
+    assert flat.index("**Known limitations, first.**") < flat.index(link)
+    assert flat.index(link) < flat.index("## Demo 3")
+    page = writeup.TARGET.read_text(encoding="utf-8").splitlines()
+    assert f"# {readme.WRITEUP_TITLE}" in page
+
+
 def test_readme_credits_prior_art_where_the_spec_says() -> None:
     text = readme.TARGET.read_text(encoding="utf-8")
     prior = text.split("## Prior art", 1)[1].split("\n## ", 1)[0]

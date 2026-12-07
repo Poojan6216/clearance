@@ -17,6 +17,9 @@ cannot; it does not make an agent safe.
 > role stays UNCERTIFIABLE until it has them. All 13 limitations, with the measured rates, are
 > [below](#known-limitations).
 
+The whole argument in prose, from the refusal to the attacks that beat it, is the write-up: *[Your
+approval gate has a confidence score and no idea what it means](https://github.com/Poojan6216/clearance/blob/main/docs/writeup.md)*.
+
 ## Demo 3: the refusal
 
 A clinic's prior-authorization agent submits forms. A new payer's form carries a `credential` (a
@@ -120,6 +123,12 @@ threshold, and refuses more as n shrinks) and the real-agent study.
   certified threshold; otherwise it is **HOLD** (a human looks) or **UNCERTIFIABLE**
   (the data cannot support a certificate for that role at that budget, and here is
   how many more labelled runs it needs).
+
+The pages behind these lines: [roles](https://github.com/Poojan6216/clearance/blob/main/docs/roles.md), what each one carries and how an argument is
+given one; [the guarantee](https://github.com/Poojan6216/clearance/blob/main/docs/guarantee.md), the one claim a certificate makes and how it is
+computed; [statistical guarantees](https://github.com/Poojan6216/clearance/blob/main/docs/statistical-guarantees.md), our own measurements of that
+claim; and [provisioning](https://github.com/Poojan6216/clearance/blob/main/docs/provisioning.md), how many labelled runs a role needs before it can
+be certified.
 
 ## Install
 
