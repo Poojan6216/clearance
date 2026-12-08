@@ -26,9 +26,9 @@ refusal message quotes the floor first.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 from numpy.typing import NDArray
@@ -53,6 +53,14 @@ GROWTH = 1.1
 """Candidate sizes grow by this factor from the floor upward."""
 MAX_MULTIPLE = 200
 """The search gives up above MAX_MULTIPLE × n_floor and says the budget is out of reach."""
+EVALUATION_CELLS = 1 << 22
+"""At most this many (resample, call) values in one block of an evaluation. The search looks at
+its largest candidate first, just under MAX_MULTIPLE × n_floor, which at α = 0.001 is about a
+million calls per resample: held whole, 300 such resamples peaked at 15 GB, and the nightly
+simulation lost its runner to it. A ``BlockSource`` (both built-in sources are) hands the
+resamples over a block of rows at a time instead, drawn from the same numbers in the same order,
+so the answer is the same at any block size. An evaluation then holds one block's arrays however
+large n grows, and for an assumed source the labels too, at one bit per value."""
 
 
 class Source(Protocol):
@@ -69,6 +77,17 @@ class Source(Protocol):
     ) -> tuple[NDArray[np.float64], NDArray[np.int64]]: ...
 
     def automation_on_grid(self, grid: Sequence[float]) -> NDArray[np.float64]: ...
+
+
+@runtime_checkable
+class BlockSource(Source, Protocol):
+    """A source that can also hand ``sample_many``'s rows over a block at a time: the same values,
+    drawn in the same order, so the blocks concatenate to exactly what ``sample_many`` returns. The
+    calculator evaluates such a source block by block; any other source is drawn whole."""
+
+    def sample_blocks(
+        self, rng: np.random.Generator, resplits: int, n: int, rows: int
+    ) -> Iterator[tuple[NDArray[np.float64], NDArray[np.int64]]]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +111,11 @@ class AssumedSource:
         self, rng: np.random.Generator, resplits: int, n: int
     ) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
         return self.model.sample_many(rng, resplits, n)
+
+    def sample_blocks(
+        self, rng: np.random.Generator, resplits: int, n: int, rows: int
+    ) -> Iterator[tuple[NDArray[np.float64], NDArray[np.int64]]]:
+        return self.model.sample_blocks(rng, resplits, n, rows)
 
     def automation_on_grid(self, grid: Sequence[float]) -> NDArray[np.float64]:
         return np.asarray([self.model.automation_rate(float(g)) for g in grid], dtype=np.float64)
@@ -136,6 +160,16 @@ class EmpiricalSource:
     ) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
         picks = rng.integers(0, self.scores.size, size=(resplits, n))
         return self.scores[picks], self.labels[picks]
+
+    def sample_blocks(
+        self, rng: np.random.Generator, resplits: int, n: int, rows: int
+    ) -> Iterator[tuple[NDArray[np.float64], NDArray[np.int64]]]:
+        """``sample_many``'s picks, at most ``rows`` resplits at a time, in the same order."""
+        if rows < 1:
+            raise ValueError(f"rows must be at least 1, got {rows}")
+        for lo in range(0, resplits, rows):
+            picks = rng.integers(0, self.scores.size, size=(min(rows, resplits - lo), n))
+            yield self.scores[picks], self.labels[picks]
 
     def automation_on_grid(self, grid: Sequence[float]) -> NDArray[np.float64]:
         grid_array = np.asarray(grid, dtype=np.float64)
@@ -269,8 +303,16 @@ def _evaluate(
     automation_grid: NDArray[np.float64],
 ) -> tuple[int, float]:
     """(number of successful resamples, mean automation at their thresholds)."""
-    scores, labels = source.sample_many(rng, resamples, n)
-    idx = learn_then_test_batch(scores, labels, alpha, delta, starts=starts)
+    blocks: Iterable[tuple[NDArray[np.float64], NDArray[np.int64]]]
+    if isinstance(source, BlockSource):
+        blocks = source.sample_blocks(rng, resamples, n, max(1, EVALUATION_CELLS // n))
+    else:
+        blocks = [source.sample_many(rng, resamples, n)]
+    # learn_then_test_batch answers each row on its own, so a block's rows answer as they would
+    # inside the whole draw
+    idx = np.concatenate(
+        [learn_then_test_batch(s, y, alpha, delta, starts=starts) for s, y in blocks]
+    )
     success = idx >= 0
     automation = float(automation_grid[idx[success]].mean()) if success.any() else 0.0
     return int(success.sum()), automation
@@ -385,6 +427,7 @@ def provision(
 
 __all__ = [
     "AssumedSource",
+    "BlockSource",
     "EmpiricalSource",
     "Provision",
     "Source",

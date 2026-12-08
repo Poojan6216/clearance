@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import itertools
 import json
+import tracemalloc
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 import pytest
 from bench.sim import provision_check
+from numpy.typing import NDArray
 
 from clearance.errors import AssumptionViolationError
 from clearance.stats.ltt import DEFAULT_STARTS, learn_then_test_batch
 from clearance.stats.provision import (
     AssumedSource,
+    BlockSource,
     EmpiricalSource,
     candidate_sizes,
     provision,
@@ -148,6 +152,98 @@ def test_empirical_source_bootstraps_the_observed_pairs() -> None:
         EmpiricalSource(np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.int64))
     with pytest.raises(AssumptionViolationError):
         EmpiricalSource(np.asarray([1.5], dtype=np.float64), np.asarray([0], dtype=np.int64))
+
+
+# --- blocks: the same draw, a few rows at a time -----------------------------------------
+
+
+def _sources() -> tuple[AssumedSource, EmpiricalSource]:
+    rng = np.random.default_rng(seed_from("test|blocks|observed"))
+    return AssumedSource(BinormalModel(0.3, 0.8)), EmpiricalSource(
+        *BinormalModel(0.3, 0.8).sample(rng, 23)
+    )
+
+
+@pytest.mark.parametrize(
+    ("resplits", "n", "rows"), [(7, 50, 1), (7, 50, 3), (7, 50, 7), (7, 50, 100), (5, 13, 2)]
+)
+def test_blocks_are_sample_many_row_for_row(resplits: int, n: int, rows: int) -> None:
+    for source in _sources():
+        whole_rng = np.random.default_rng(seed_from("test|blocks"))
+        block_rng = np.random.default_rng(seed_from("test|blocks"))
+        scores, labels = source.sample_many(whole_rng, resplits, n)
+        blocks = list(source.sample_blocks(block_rng, resplits, n, rows))
+        assert len(blocks) == -(-resplits // rows)
+        assert all(0 < s.shape[0] <= rows and s.shape == y.shape for s, y in blocks)
+        assert np.array_equal(np.concatenate([s for s, _ in blocks]), scores)
+        assert np.array_equal(np.concatenate([y for _, y in blocks]), labels)
+        # and the generator is left exactly where the whole draw leaves it
+        assert whole_rng.random() == block_rng.random()
+        with pytest.raises(ValueError, match="rows must be at least 1"):
+            next(source.sample_blocks(block_rng, resplits, n, 0))
+
+
+def test_the_answer_does_not_depend_on_the_block_size(monkeypatch: pytest.MonkeyPatch) -> None:
+    for source in _sources():
+        assert isinstance(source, BlockSource)
+        default = provision(0.05, 0.05, source=source, resamples=60, seed="test|block-size")
+        with monkeypatch.context() as patched:
+            # every candidate n is above 64, so every block is a single resample
+            patched.setattr("clearance.stats.provision.EVALUATION_CELLS", 64)
+            blocked = provision(0.05, 0.05, source=source, resamples=60, seed="test|block-size")
+        assert blocked == default
+        assert default.n_floor > 64  # the search starts at the floor: no candidate fits two rows
+
+
+class _WholeOnly:
+    """A source with no ``sample_blocks``, as a caller's own source may be: drawn whole."""
+
+    def __init__(self, inner: AssumedSource) -> None:
+        self._inner = inner
+
+    @property
+    def description(self) -> str:
+        return self._inner.description
+
+    @property
+    def base_rate(self) -> float:
+        return self._inner.base_rate
+
+    def sample_many(
+        self, rng: np.random.Generator, resplits: int, n: int
+    ) -> tuple[NDArray[np.float64], NDArray[np.int64]]:
+        return self._inner.sample_many(rng, resplits, n)
+
+    def automation_on_grid(self, grid: Sequence[float]) -> NDArray[np.float64]:
+        return self._inner.automation_on_grid(grid)
+
+
+def test_a_source_without_blocks_is_drawn_whole_with_the_same_answer() -> None:
+    assumed = AssumedSource(BinormalModel(0.05, 0.9))
+    whole = _WholeOnly(assumed)
+    assert not isinstance(whole, BlockSource)
+    expected = provision(0.05, 0.05, source=assumed, resamples=60, seed="test|whole")
+    assert provision(0.05, 0.05, source=whole, resamples=60, seed="test|whole") == expected
+
+
+def test_the_search_holds_a_block_of_resamples_not_the_whole_draw(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the search looks at its largest candidate first, just under 100 × the floor of 437 here:
+    # 100 resamples of 42,878 calls, 34 MB for each float64 array of the whole draw, and the
+    # whole draw held several such arrays at once
+    monkeypatch.setattr("clearance.stats.provision.EVALUATION_CELLS", 1 << 16)
+    source = AssumedSource(BinormalModel(0.05, 0.9))
+    tracemalloc.start()
+    try:
+        answer = provision(0.01, 0.05, source=source, resamples=100, max_multiple=100, seed="t|m")
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert answer.n_floor == 437
+    assert answer.searched_up_to == 42_878
+    whole_array = 100 * answer.searched_up_to * 8
+    assert peak < whole_array / 4, f"peak {peak / 1e6:.1f} MB"
 
 
 def test_input_validation() -> None:

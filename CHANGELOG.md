@@ -55,6 +55,18 @@ All notable changes to this project are documented here. The format follows
   linked under the limitations on the first screen, and the roles, guarantee,
   statistical-guarantees and provisioning pages after the mechanism's four lines. A test fails
   when a page under `docs/` goes unlinked.
+- The provisioning calculator holds a block of resamples at a time. It drew all 300 at once, and
+  its search looks first at its largest candidate, about a million calls per resample at
+  α = 0.001. On the 16 GB runner the nightly simulation's provisioning curve peaked at 15 GB,
+  within 0.1 GB of running out with swap in use, and three nightly runs in a row lost their
+  runner ("The hosted runner lost communication with the server", which takes the log with it).
+  Telemetry posted from eight diagnostic runs to check runs of their own, which outlive a runner,
+  showed the spike in every run that computed the curve. Both built-in sources now hand the
+  resamples over in blocks (`BlockSource.sample_blocks`) drawn from the same numbers in the same
+  order, so every answer is the same to the last digit: the curve recomputed on this code equals
+  the committed baseline's, and its heaviest row peaks at 346 MB of arrays. A caller's own
+  `Source` without `sample_blocks` is drawn whole, as before. `clearance provision` runs the same
+  search, so it no longer needs gigabytes at small α either.
 
 ## [0.1.1] - 2026-12-06
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -65,6 +65,25 @@ class BinormalModel:
         z = rng.standard_normal((resplits, n)) - self.separation * labels
         scores = np.asarray(norm.cdf(z), dtype=np.float64)
         return scores, labels
+
+    def sample_blocks(
+        self, rng: np.random.Generator, resplits: int, n: int, rows: int
+    ) -> Iterator[tuple[NDArray[np.float64], NDArray[np.int64]]]:
+        """``sample_many`` a block of at most ``rows`` resplits at a time, for when (resplits, n)
+        is too large to hold at once. The blocks are its rows, drawn from the same numbers in the
+        same order (every label's uniform first, then every latent normal), so they concatenate
+        to exactly what ``sample_many`` returns and leave ``rng`` where it would. Only the labels
+        are held whole, one bit per value. Consume every block, in order."""
+        if rows < 1:
+            raise ValueError(f"rows must be at least 1, got {rows}")
+        spans = [(lo, min(lo + rows, resplits)) for lo in range(0, resplits, rows)]
+        wrong = np.empty((resplits, (n + 7) // 8), dtype=np.uint8)
+        for lo, hi in spans:
+            wrong[lo:hi] = np.packbits(rng.random((hi - lo, n)) < self.base_rate, axis=1)
+        for lo, hi in spans:
+            labels = np.unpackbits(wrong[lo:hi], axis=1, count=n).astype(np.int64)
+            z = rng.standard_normal((hi - lo, n)) - self.separation * labels
+            yield np.asarray(norm.cdf(z), dtype=np.float64), labels
 
     def clear_rate_given(self, wrong: bool, threshold: float) -> float:
         """P(s ≥ λ | y) in closed form."""
