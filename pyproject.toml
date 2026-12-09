@@ -1,6 +1,6 @@
 [project]
 name = "clearance-gate"
-version = "0.1.1"
+version = "0.1.2"
 description = "Certified autonomy gate for LLM agent tool calls: per-role finite-sample error bounds, and the honesty to refuse when the data cannot support one."
 readme = "README.md"
 authors = [{ name = "Poojan Patel", email = "ppatel17@binghamton.edu" }]

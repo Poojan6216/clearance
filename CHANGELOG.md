@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
+The provisioning calculator no longer needs gigabytes at a small α, and Claude is measured as the
+agent.
+
 ### Added
 
 - Phase 6.2 (a), measured: Claude Sonnet 5.5, the spec's primary agent, ran the four Phase 6.2
