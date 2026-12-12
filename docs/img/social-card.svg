@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title">
+  <title id="title">Clearance: a certified approval gate for AI agents' tool calls</title>
+  <!-- The repository's social preview, the image a link to it shows. social-card.png is this file
+       rendered at 1280 × 640 by a headless browser; GitHub takes the PNG by hand, under the
+       repository's Settings, Social preview. -->
+  <defs>
+    <radialGradient id="glow" cx="1120" cy="90" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1f6feb" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#1f6feb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+  </style>
+
+  <rect width="1280" height="640" fill="#0d1117"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+
+  <text x="80" y="118" font-size="25" fill="#9198a1" class="mono">github.com/Poojan6216/clearance</text>
+  <text x="76" y="248" font-size="124" font-weight="800" fill="#f0f6fc" letter-spacing="-2">Clearance</text>
+  <text x="80" y="322" font-size="42" font-weight="500" fill="#e6edf3">A certified approval gate for AI agents' tool calls</text>
+  <text x="80" y="378" font-size="30" fill="#9198a1">It clears a call only when its error rate is certified.</text>
+
+  <rect x="80" y="424" width="132" height="54" rx="27" fill="rgba(46, 160, 67, 0.16)" stroke="#3fb950" stroke-width="2"/>
+  <text x="146" y="460" text-anchor="middle" font-size="24" font-weight="700" letter-spacing="1.2" fill="#3fb950">CLEAR</text>
+  <rect x="230" y="424" width="118" height="54" rx="27" fill="rgba(187, 128, 9, 0.16)" stroke="#d29922" stroke-width="2"/>
+  <text x="289" y="460" text-anchor="middle" font-size="24" font-weight="700" letter-spacing="1.2" fill="#d29922">HOLD</text>
+  <rect x="366" y="424" width="268" height="54" rx="27" fill="rgba(171, 125, 248, 0.16)" stroke="#ab7df8" stroke-width="2"/>
+  <text x="500" y="460" text-anchor="middle" font-size="24" font-weight="700" letter-spacing="1.2" fill="#ab7df8">UNCERTIFIABLE</text>
+
+  <rect x="80" y="530" width="496" height="60" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="2"/>
+  <text x="104" y="569" font-size="26" fill="#e6edf3" class="mono"><tspan fill="#9198a1">$</tspan> pip install clearance-gate</text>
+  <text x="1200" y="569" text-anchor="end" font-size="26" fill="#9198a1">MCP proxy · CLI · Apache-2.0</text>
+</svg>

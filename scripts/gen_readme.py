@@ -8,6 +8,10 @@ mechanism in four lines; install; the results table; the attacks that work again
 prior art, the preprint credited in the first sentence and VerifyDoc in the second paragraph; the
 known limitations, which also open the page so that they are on its first screen.
 
+Between the thesis and Demo 3, the first screen is written for a reader with thirty seconds:
+badges, the problem in plain words, the gate as a diagram (``docs/img/gate.svg``), one measured
+result from the simulation and one from the live gate, then the limitations and the write-up.
+
     PYTHONPATH=. uv run python scripts/gen_readme.py            # rewrite README.md
     PYTHONPATH=. uv run python scripts/gen_readme.py --check    # fail if it is out of date
 """
@@ -44,14 +48,22 @@ import gen_results as results  # noqa: E402
 import gen_threat_model as threats  # noqa: E402
 
 TARGET = ROOT / "README.md"
-BLOB = (
-    tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["urls"][
-        "Homepage"
-    ]
-    + "/blob/main/"
-)
+PROJECT: dict[str, Any] = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+    "project"
+]
+HOME: str = PROJECT["urls"]["Homepage"]
+BLOB = HOME + "/blob/main/"
 """Where GitHub shows a file of the repository. PyPI renders this README as the package's page,
 where a relative link would point into pypi.org, so links to the repository's files are absolute."""
+RAW = HOME.replace("https://github.com/", "https://raw.githubusercontent.com/", 1) + "/main/"
+"""Where GitHub serves a file's bytes. An image on the README comes from here, on GitHub and on
+PyPI alike: a ``blob/`` link is a page about the file, not the image."""
+DIAGRAM = "docs/img/gate.svg"
+DIAGRAM_ALT = (
+    "An agent's tool call goes through Clearance, which returns CLEAR, HOLD or UNCERTIFIABLE "
+    "from a certificate learned on labelled runs"
+)
+CI_WORKFLOW = ".github/workflows/ci.yml"
 RELATIVE_LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)\s]+)\)")
 DEMO_PAGE = ROOT / "docs" / "demo.md"
 WRITEUP = "docs/writeup.md"
@@ -122,24 +134,128 @@ def load_inputs() -> dict[str, Any]:
 LIMITS_ANCHOR = "#known-limitations"
 
 
+NAMING = (
+    "*Clearance* is what an action has when it is permitted to proceed without further "
+    "authorization, and what a role has when the evidence supports it. An action without "
+    "clearance waits. Clearance certifies the error rate of what it lets through, under stated "
+    "assumptions, and refuses when it cannot; it does not make an agent safe."
+)
+"""BUILD_SPEC §3's naming sentence. It opens the mechanism, where it explains the verdicts."""
+
+
+def section_badges() -> str:
+    """Shields that read the live state: the release on PyPI, its Python versions, CI on `main`
+    and the licence. They print no number of ours, so there is nothing on them to trace."""
+    package = PROJECT["name"]
+    pypi = f"https://pypi.org/project/{package}/"
+    ci = f"{HOME}/actions/workflows/{Path(CI_WORKFLOW).name}"
+    return " ".join(
+        [
+            f"[![PyPI](https://img.shields.io/pypi/v/{package})]({pypi})",
+            f"[![Python](https://img.shields.io/pypi/pyversions/{package})]({pypi})",
+            f"[![CI]({ci}/badge.svg)]({ci})",
+            f"[![License](https://img.shields.io/pypi/l/{package})](LICENSE)",
+        ]
+    )
+
+
 def section_thesis() -> str:
     return "\n\n".join(
         [
             "# Clearance",
+            section_badges(),
             wrap(
                 "**Clearance tells you whether an agent's tool call can run without a human, with "
                 "a finite-sample error bound per argument role, and refuses to certify what the "
                 "data cannot support.**"
             ),
-            wrap(
-                "*Clearance* is what an action has when it is permitted to proceed without further "
-                "authorization, and what a role has when the evidence supports it. An action "
-                "without clearance waits. Clearance certifies the error rate of what it lets "
-                "through, under stated assumptions, and refuses when it cannot; it does not make "
-                "an agent safe."
-            ),
         ]
     )
+
+
+def section_plainly() -> str:
+    """The problem and the answer in plain words, for a reader who has not met α or a role."""
+    return wrap(
+        "Teams that let an agent act (submit a form, send a message, move money) gate its tool "
+        "calls: a person approves every write, or anything above a confidence threshold somebody "
+        "typed runs on its own. Neither says what error rate gets through. Clearance learns, from "
+        "your labelled runs, a threshold for each kind of argument (a recipient, a credential, a "
+        "message body) whose error rate is certified to stay within your budget; when the data "
+        "cannot support one, it holds the call and says how many more labels it needs."
+    )
+
+
+def section_diagram() -> str:
+    return f"![{DIAGRAM_ALT}]({RAW}{DIAGRAM})"
+
+
+def model_name(model: str) -> str:
+    """A model id as people write it, ``claude-sonnet-5-5`` as Claude Sonnet 5.5: the words
+    capitalised, the version's numbers joined by points. The id is committed data, so the version
+    it prints is data, recorded as such."""
+    parts = model.split("-")
+    words = [p.capitalize() for p in parts if not p.isdigit()]
+    version = ".".join(p for p in parts if p.isdigit())
+    return datum(" ".join([*words, version]) if version else " ".join(words))
+
+
+def live_gate_result(real: dict[str, Any]) -> str:
+    """What the live gate did with each workload's calls, in one sentence, or "" when the live
+    gate record was not loaded."""
+    gate = real.get("_gate_live")
+    if not gate:
+        return ""
+    clauses = []
+    for name, w in gate["workloads"].items():
+        calls = w["calls"]
+        cleared = w["verdicts"].get("clear", 0)
+        ok, held = w["values"]["cleared"], w["values"]["not_cleared"]
+        what = f"{show(name)} calls (`{show(w['tool'])}`)"
+        if cleared == calls:
+            clauses.append(
+                f"cleared all {show(calls)} {what}, which carried {show(ok['wrong_values'])} wrong "
+                f"values among {show(ok['labelled_values'])} labelled"
+            )
+            continue
+        if cleared:
+            clauses.append(f"cleared {show(cleared)} of {show(calls)} {what}")
+            continue
+        refused = sorted(
+            role
+            for role, rc in w["certificate"]["roles"].items()
+            if rc["status"].startswith("uncertifiable")
+        )
+        because = ""
+        if refused and w["verdicts"].get("uncertifiable", 0) == calls:
+            named = " and ".join(f"`{show(role)}`" for role in refused)
+            roles = "role" if len(refused) == 1 else "roles"
+            because = f", because their {named} {roles} could not be certified"
+        clauses.append(
+            f"held all {show(calls)} {what}, {show(held['calls_with_a_wrong_value'])} of which "
+            f"carried a wrong value{because}"
+        )
+    return (
+        f"- **Live, gating {model_name(gate['agent']['model'])} through the MCP proxy** on "
+        f"synthetic prior-auth tools: it {'. It '.join(clauses)}."
+    )
+
+
+def section_proof(sim: dict[str, Any], real: dict[str, Any]) -> str:
+    """One measured result from the simulation, where the truth is known, and one from the gate
+    run live; the sections below have the rest."""
+    h = headline_numbers(sim)
+    simulated = (
+        "- **In simulation, where the truth is known:** a fixed "
+        f"{number(h['vendor'], '.2f')} confidence threshold let through more errors than the "
+        f"budget allowed in {pct(h['b3_mean'])} of trials on average; Clearance did in at most "
+        f"{pct(h['b7_max'])} of trials in any setting, within the {pct(h['delta'], 0)} its "
+        "certificate allows."
+    )
+    bullets = [simulated]
+    live = live_gate_result(real)
+    if live:
+        bullets.append(live)
+    return "\n".join(wrap(b, 98).replace("\n", "\n  ") for b in bullets)
 
 
 def section_limits_first(count: int) -> str:
@@ -159,10 +275,20 @@ def section_limits_first(count: int) -> str:
 
 
 def section_writeup() -> str:
-    """The write-up, linked on the first screen under its own title."""
-    return wrap(
-        "The whole argument in prose, from the refusal to the attacks that beat it, is the "
-        f"write-up: *[{WRITEUP_TITLE}]({WRITEUP})*."
+    """The write-up, linked on the first screen under its own title, and where to start."""
+    return "\n\n".join(
+        [
+            wrap(
+                "The whole argument in prose, from the refusal to the attacks that beat it, is "
+                f"the write-up: *[{WRITEUP_TITLE}]({WRITEUP})*."
+            ),
+            wrap(
+                f"To try it, `pip install {PROJECT['name']}`. [Install](#install) has the "
+                "first-use commands, from a trace of your agent's tool calls to a certificate, and "
+                "the `mcp` extra puts the gate in front of a live MCP server with `clearance gate "
+                "--mcp-upstream`."
+            ),
+        ]
     )
 
 
@@ -295,6 +421,8 @@ def section_mechanism() -> str:
     return "\n".join(
         [
             "## The mechanism, in four lines",
+            "",
+            wrap(NAMING),
             "",
             "- Split every tool-call argument into a **role**: `target`, `credential`, `command`,",
             "  `selector`, `control`, `content`.",
@@ -738,6 +866,9 @@ def render(inputs: dict[str, Any]) -> str:
     parts = [
         GENERATED,
         section_thesis(),
+        section_plainly(),
+        section_diagram(),
+        section_proof(inputs["sim"], inputs["real"]),
         section_limits_first(len(items)),
         section_writeup(),
         section_demo3(inputs["demo"]),

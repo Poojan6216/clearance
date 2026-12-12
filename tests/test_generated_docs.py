@@ -5,8 +5,11 @@ guarantee, roles and provisioning pages and the Phase 9.5 write-up."""
 from __future__ import annotations
 
 import re
+import struct
 import sys
 from pathlib import Path
+from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
@@ -269,6 +272,101 @@ def test_readme_claims_nothing_the_spec_forbids() -> None:
     assert "makes agents safe" not in flat
     assert "make agents safe" not in flat
     assert "it does not make an agent safe" in flat
+
+
+def test_readme_first_screen_shows_the_gate_and_a_result_of_each_kind() -> None:
+    """The thirty-second screen: badges over the thesis, then the diagram, served from the
+    repository's own bytes, and one simulated and one live result, all above the limitations."""
+    text = readme.TARGET.read_text(encoding="utf-8")
+    limits = text.index("**Known limitations, first.**")
+    assert text.index("[![CI](") < text.index("**Clearance tells you")
+    assert (readme.ROOT / readme.CI_WORKFLOW).is_file()
+    image = f"]({readme.RAW}{readme.DIAGRAM})"
+    assert image in text
+    assert text.index(image) < limits
+    assert text.index("**In simulation, where the truth is known:**") < limits
+    assert text.index("**Live, gating ") < limits
+
+
+SVG = "{http://www.w3.org/2000/svg}"
+
+
+def test_the_gate_diagram_is_described_and_states_no_figure() -> None:
+    """check_numbers reads pages, not images, so the README's diagram may state no measured
+    figure: its only digits are the three step markers and the 1 − δ of the notation. A screen
+    reader gets its title and description."""
+    root = ElementTree.parse(readme.ROOT / readme.DIAGRAM).getroot()
+    title, desc = root.find(f"{SVG}title"), root.find(f"{SVG}desc")
+    assert title is not None
+    assert desc is not None
+    texts = ["".join(t.itertext()) for t in root.iter(f"{SVG}text")]
+    assert [t for t in texts if t.isdigit()] == ["1", "2", "3"]
+    words = [t for t in texts if not t.isdigit()] + [title.text or "", desc.text or ""]
+    rest = " ".join(words).replace("1 − δ", "")
+    assert not re.search(r"\d", rest), rest
+
+
+def test_the_social_card_is_the_size_github_asks_for() -> None:
+    """GitHub's social preview: 1280 × 640, under 1 MB, rendered from social-card.svg."""
+    data = (readme.ROOT / "docs" / "img" / "social-card.png").read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", data[16:24]) == (1280, 640)
+    assert len(data) < 1_000_000
+    assert (readme.ROOT / "docs" / "img" / "social-card.svg").is_file()
+
+
+def test_model_name_reads_the_version_from_the_id() -> None:
+    assert readme.model_name("claude-sonnet-5-5") == "Claude Sonnet 5.5"
+    assert readme.model_name("claude-opus-5") == "Claude Opus 5"
+    assert readme.model_name("local") == "Local"
+
+
+def _workload(
+    tool: str, calls: int, verdicts: dict[str, int], roles: dict[str, str], **values: int
+) -> dict[str, Any]:
+    return {
+        "tool": tool,
+        "calls": calls,
+        "verdicts": verdicts,
+        "values": {
+            "cleared": {
+                "wrong_values": values.get("wrong", 0),
+                "labelled_values": values.get("labelled", 0),
+            },
+            "not_cleared": {"calls_with_a_wrong_value": values.get("held_wrong", 0)},
+        },
+        "certificate": {"roles": {role: {"status": s} for role, s in roles.items()}},
+    }
+
+
+def test_live_gate_result_says_what_happened_to_each_workload() -> None:
+    record = {
+        "agent": {"model": "claude-sonnet-5-5"},
+        "workloads": {
+            "intake": _workload(
+                "submit_prior_auth", 4, {"clear": 4}, {"target": "certified"}, labelled=9
+            ),
+            "support": _workload(
+                "send_message",
+                3,
+                {"uncertifiable": 3},
+                {"content": "uncertifiable_data", "target": "certified"},
+                held_wrong=2,
+            ),
+            "mixed": _workload("lookup", 5, {"clear": 2, "hold": 3}, {"selector": "certified"}),
+            "held": _workload("pay", 2, {"hold": 2}, {"target": "certified"}, held_wrong=1),
+        },
+    }
+    text = readme.live_gate_result({"_gate_live": record})
+    assert text.startswith("- **Live, gating Claude Sonnet 5.5 through the MCP proxy**")
+    assert (
+        "it cleared all 4 intake calls (`submit_prior_auth`), which carried 0 wrong values "
+        "among 9 labelled. It held all 3 support calls (`send_message`), 2 of which carried a "
+        "wrong value, because their `content` role could not be certified. It cleared 2 of 5 "
+        "mixed calls (`lookup`). It held all 2 held calls (`pay`), 1 of which carried a wrong "
+        "value." in text
+    )
+    assert readme.live_gate_result({}) == ""
 
 
 # --- the guarantee, roles and provisioning pages (Phase 9.2) --------------------------------------

@@ -2,13 +2,27 @@
 
 # Clearance
 
+[![PyPI](https://img.shields.io/pypi/v/clearance-gate)](https://pypi.org/project/clearance-gate/) [![Python](https://img.shields.io/pypi/pyversions/clearance-gate)](https://pypi.org/project/clearance-gate/) [![CI](https://github.com/Poojan6216/clearance/actions/workflows/ci.yml/badge.svg)](https://github.com/Poojan6216/clearance/actions/workflows/ci.yml) [![License](https://img.shields.io/pypi/l/clearance-gate)](https://github.com/Poojan6216/clearance/blob/main/LICENSE)
+
 **Clearance tells you whether an agent's tool call can run without a human, with a finite-sample
 error bound per argument role, and refuses to certify what the data cannot support.**
 
-*Clearance* is what an action has when it is permitted to proceed without further authorization, and
-what a role has when the evidence supports it. An action without clearance waits. Clearance
-certifies the error rate of what it lets through, under stated assumptions, and refuses when it
-cannot; it does not make an agent safe.
+Teams that let an agent act (submit a form, send a message, move money) gate its tool calls: a
+person approves every write, or anything above a confidence threshold somebody typed runs on its
+own. Neither says what error rate gets through. Clearance learns, from your labelled runs, a
+threshold for each kind of argument (a recipient, a credential, a message body) whose error rate is
+certified to stay within your budget; when the data cannot support one, it holds the call and says
+how many more labels it needs.
+
+![An agent's tool call goes through Clearance, which returns CLEAR, HOLD or UNCERTIFIABLE from a certificate learned on labelled runs](https://raw.githubusercontent.com/Poojan6216/clearance/main/docs/img/gate.svg)
+
+- **In simulation, where the truth is known:** a fixed 0.90 confidence threshold let through more
+  errors than the budget allowed in 85.4 % of trials on average; Clearance did in at most 1.1 % of
+  trials in any setting, within the 5 % its certificate allows.
+- **Live, gating Claude Sonnet 5.5 through the MCP proxy** on synthetic prior-auth tools: it
+  cleared all 50 intake calls (`submit_prior_auth`), which carried 0 wrong values among 400
+  labelled. It held all 50 support calls (`send_message`), 24 of which carried a wrong value,
+  because their `content` role could not be certified.
 
 > **Known limitations, first.** The guarantee is marginal over the calibration distribution and
 > assumes exchangeability, so a new payer, tool version or traffic mix breaks it until
@@ -19,6 +33,10 @@ cannot; it does not make an agent safe.
 
 The whole argument in prose, from the refusal to the attacks that beat it, is the write-up: *[Your
 approval gate has a confidence score and no idea what it means](https://github.com/Poojan6216/clearance/blob/main/docs/writeup.md)*.
+
+To try it, `pip install clearance-gate`. [Install](#install) has the first-use commands, from a
+trace of your agent's tool calls to a certificate, and the `mcp` extra puts the gate in front of a
+live MCP server with `clearance gate --mcp-upstream`.
 
 ## Demo 3: the refusal
 
@@ -111,6 +129,11 @@ cell, all eight methods, the two anti-results (Clearance automates less than the
 threshold, and refuses more as n shrinks) and the real-agent study.
 
 ## The mechanism, in four lines
+
+*Clearance* is what an action has when it is permitted to proceed without further authorization, and
+what a role has when the evidence supports it. An action without clearance waits. Clearance
+certifies the error rate of what it lets through, under stated assumptions, and refuses when it
+cannot; it does not make an agent safe.
 
 - Split every tool-call argument into a **role**: `target`, `credential`, `command`,
   `selector`, `control`, `content`.

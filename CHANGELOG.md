@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The README's first screen is written for a reader with thirty seconds. Under the thesis it now
+  has badges (the release on PyPI, its Python versions, CI, the licence), the problem in plain
+  words, the gate as a diagram (`docs/img/gate.svg`, served from the repository so that PyPI shows
+  it too), and two measured results above the limitations: the simulation's guarantee against the
+  fixed confidence threshold, and the live MCP gate in front of Claude. Every number on it is
+  printed from the committed results and traced by `scripts/check_numbers.py`, as before. Demo 3
+  is still the first section, and the naming sentence now opens the mechanism.
+
+### Added
+
+- `docs/img/social-card.png`, the repository's social preview, rendered at 1280 × 640 from
+  `docs/img/social-card.svg`.
+
 ## [0.1.2] - 2026-12-08
 
 The provisioning calculator no longer needs gigabytes at a small α, and Claude is measured as the
